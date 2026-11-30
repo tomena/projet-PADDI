@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Stethoscope, MapPin, GraduationCap, School } from "lucide-react";
 import { chargerLocalisation, pointsDansZone, correspond, type Point } from "../lib/localisation";
 import { chargerEducation, ecolesDansZone, type Ecole } from "../lib/education";
+import { usePopulation, PopulationBandeau } from "./Population";
 
 type Hop = { region: string; district: string; type: string; nom: string; bloc_operatoire: boolean };
 type Csb = { region: string; district: string; commune: string; type: string; nom: string };
@@ -179,6 +180,7 @@ export default function SanteFormations({ region, district, commune }: Props) {
   const [erreur, setErreur] = useState(false);
   const [loc, setLoc] = useState<Point[] | null>(null);
   const [edu, setEdu] = useState<Ecole[] | null>(null);
+  const pop = usePopulation({region: region ?? null, district: district ?? null,commune: commune ?? null,});
 
   useEffect(() => {
     fetch("/data/formations-sante.json")
@@ -334,6 +336,7 @@ export default function SanteFormations({ region, district, commune }: Props) {
           <p>{fil || "Ensemble du pays"}</p>
         </div>
         <div className="sf-hero-totaux">
+          <PopulationBandeau pop={pop} />
           <div className="sf-total">
             <span>Santé</span>
             <b>{nb(totalSante)}</b>
