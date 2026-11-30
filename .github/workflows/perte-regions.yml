@@ -1,0 +1,28 @@
+name: Générer perte_regions.json
+
+on:
+  workflow_dispatch:   # se lance uniquement à la main
+
+permissions:
+  contents: write      # autorise le script à committer le fichier
+
+jobs:
+  generer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Calculer la perte par région
+        run: node scripts/generer-perte-regions.mjs
+
+      - name: Committer le fichier
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add public/data/perte_regions.json
+          git diff --cached --quiet || git commit -m "Mise à jour perte_regions.json"
+          git push
