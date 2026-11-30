@@ -105,6 +105,42 @@ export const POP_CSS = `
 .pop-tcam.down{background:rgba(178,58,46,.14);color:#9a2b20}
 .pop-muted{font-size:13px;color:var(--text-3,#7a867f)}
 `;
+export const POP_BANDEAU_CSS = `
+.popb{display:flex;flex-direction:column;gap:2px;padding-right:18px;margin-right:18px;border-right:1px solid rgba(255,255,255,.35);white-space:nowrap;color:#fff}
+.popb-lib{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.popb-val{display:flex;align-items:baseline;gap:8px;font-family:'Newsreader',Georgia,serif;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.popb-val small{font-family:inherit;font-size:13px;font-weight:600;opacity:.9}
+.popb-tc{font-family:system-ui,sans-serif;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.22)}
+`;
+
+/** Version pour le bandeau bleu (texte blanc). */
+export function PopulationBandeau({ pop }: { pop: ReturnType<typeof usePopulation> }) {
+  const s = pop.stat;
+  const tc = s?.tcam ?? null;
+  return (
+    <div className="popb">
+      <style>{POP_BANDEAU_CSS}</style>
+      <span className="popb-lib">Population</span>
+      {pop.erreur ? (
+        <span className="popb-val"><small>Indisponible</small></span>
+      ) : pop.chargement || !s ? (
+        <span className="popb-val">…</span>
+      ) : (
+        <span className="popb-val">
+          {fmt(s.total)} <small>hab.</small>
+          {tc != null && (
+            <span
+              className="popb-tc"
+              title={`TCAM ${ANNEE_DEBUT}–${ANNEE_REF} (RGPH3) : variation totale ${fmt(s.variation ?? 0, 1)} %`}
+            >
+              TC : {tc >= 0 ? "+" : ""}{fmt(tc, 2)} %
+            </span>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function PopulationInline({ pop }: { pop: ReturnType<typeof usePopulation> }) {
   const s = pop.stat;
