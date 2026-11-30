@@ -115,40 +115,23 @@ export const POP_BANDEAU_CSS = `
 .sf-total.popb small.popb-src{display:block;margin-top:3px;font-size:11px;opacity:.8;text-transform:none;letter-spacing:0;white-space:nowrap}
 `;
 
-/** Deux blocs séparés par une barre : Population 2018 | Croissance. */
+/** Population 2018 (RGPH3), avec sa source. */
 export function PopulationBandeau({ pop }: { pop: ReturnType<typeof usePopulation> }) {
   const s = pop.stat;
-  const tc = s?.tcam ?? null;
   const attente = pop.chargement || !s;
-
   return (
-    <>
+    <div className="sf-total popb">
       <style>{POP_BANDEAU_CSS}</style>
-
-      <div className="sf-total popb">
-        <span>Population {ANNEE_REF}</span>
-        {pop.erreur ? (
-          <b className="sf-vide">—</b>
-        ) : attente ? (
-          <b className="sf-vide">…</b>
-        ) : (
-          <b>{fmt(s!.total)}<small className="popb-u">hab.</small></b>
-        )}
-        <small className="popb-src">RGPH3 {ANNEE_REF}</small>
-      </div>
-
-      <div className="sf-total popb">
-        <span>Croissance</span>
-        {attente || tc == null ? (
-          <b className="sf-vide">{attente ? "…" : "—"}</b>
-        ) : (
-          <b title={`TCAM ${ANNEE_DEBUT}–${ANNEE_REF} : variation totale ${fmt(s!.variation ?? 0, 1)} %`}>
-            {tc >= 0 ? "+" : ""}{fmt(tc, 2)} %<small className="popb-u">/ an</small>
-          </b>
-        )}
-        <small className="popb-src">TCAM {ANNEE_DEBUT}–{ANNEE_REF}</small>
-      </div>
-    </>
+      <span>Population {ANNEE_REF}</span>
+      {pop.erreur ? (
+        <b className="sf-vide">—</b>
+      ) : attente ? (
+        <b className="sf-vide">…</b>
+      ) : (
+        <b>{fmt(s!.total)}<small className="popb-u">hab.</small></b>
+      )}
+      <small className="popb-src">RGPH3 {ANNEE_REF}</small>
+    </div>
   );
 }
 
