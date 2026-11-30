@@ -294,6 +294,29 @@ const UC_PAR_ANTENNE: Record<string, string> = {
   "Tanà": "UCT", "Amoron'i Mania": "UCR-A", "Boeny": "UCR-B",
   "Diana": "UCR-D", "Atsimo-Atsinanana": "UCR-F", "Anosy": "UCR-FD",
 };
+/** Nom de région (normalisé) -> antenne. Les clés sont sans accents, sans espaces ni apostrophes. */
+const ANTENNE_PAR_REGION: Record<string, string> = {
+  diana: "Diana",
+  boeny: "Boeny",
+  amoronimania: "Amoron'i Mania",
+  vakinankaratra: "Tanà",
+  vakinakaratra: "Tanà", // orthographe tolérée
+  atsimoatsinanana: "Atsimo-Atsinanana",
+  anosy: "Anosy",
+};
+
+const normaliserNom = (s?: string) =>
+  (s ?? "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^region/, "")
+    .replace(/[^a-z]/g, "");
+
+const estRegion = (p: any) => {
+  const niveau = String(p?.admin_leve ?? p?.admin_level ?? "");
+  if (niveau) return niveau === "4";
+  return String(p?.admin_type ?? "").toLowerCase().startsWith("reg");
+};
 
 // "Amoron'i Mania" n'avait pas de couleur (il tombait en gris) : ajoutée.
 const ANTENNE_COLORS: Record<string, string> = {
@@ -559,7 +582,21 @@ export default function Dashboard(_props: { data?: unknown }) {
   const [userName, setUserName] = useState("");
   const [token, setToken] = useState("");
 
-  const regionsData = useGeoJSON("/data/madagascar_24_region.geojson");
+  const regionsBrut = useGeoJSON("/data/24_Region_114_district_Mada.geojson");
+
+// Ne garde que les régions et recrée les propriétés `antenne` et `actif` que le reste du code attend.
+const regionsData = useMemo(() => {
+  if (!regionsBrut?.features) return null;
+  const features = regionsBrut.features
+    .filter((f: any) => estRegion(f.properties))
+    .map((f: any) => {
+      const antenne = ANTENNE_PAR_REGION[normaliserNom(f.properties?.name)];
+      return { ...f, properties: { ...f.properties, antenne, actif: Boolean(antenne) } };
+    });
+  console.info("[régions]", features.length, "régions,",
+    features.filter((f: any) => f.properties.actif).length, "actives");
+  return { type: "FeatureCollection", features };
+}, [regionsBrut]);
   const bureauData = useGeoJSON("/data/localisation_bureau_paddi.geojson");
   const aireProtegeeData = useGeoJSON("/data/aire_protegee_paddi.geojson");
   const base = useGeoJSON("/data/Base_Indicateurs.geojson") as Base | null;
