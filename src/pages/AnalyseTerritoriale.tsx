@@ -1,5 +1,9 @@
 /**
- * AnalyseTerritoriale.tsx — version 2.6 (aide à la décision, multilingue, 3 onglets)
+ * AnalyseTerritoriale.tsx — version 2.7 (aide à la décision, multilingue, 3 onglets)
+ *
+ * Nouveauté 2.7 : régions (ADM1) et districts (ADM2) lus depuis le fichier local
+ * /data/24_Region_114_district_Mada.geojson (24 régions, 114 districts, données OSM).
+ * Les communes (ADM3) restent chargées depuis geoBoundaries.
  *
  * Onglets (lus dans l'URL, la sélection géographique reste identique) :
  *   /dashboard/analyse-territoriale               -> Environnement (par défaut)
@@ -41,8 +45,9 @@ type LevelKey = "ADM1" | "ADM2" | "ADM3";
 type Onglet = "environnement" | "economie" | "social";
 type Fond = "sat" | "topo" | "osm";
 
-const VERSION = "2.6";
+const VERSION = "2.7";
 const DELAI_MS = 20000;
+const DELAI_LIMITES_MS = 90000; // le fichier local des limites peut être lourd
 const DELAI_FEUX_MAJ_MS = 3 * 3600e3;
 const REV = "9469f09";
 
@@ -81,8 +86,19 @@ const esriUrl = (b: Box, W: number, H: number, year: number) =>
 const lossUrl = (from: number, to: number) =>
   `https://tiles.globalforestwatch.org/umd_tree_cover_loss/latest/dynamic/{z}/{x}/{y}.png?start_year=${from}&end_year=${to}&tcd=30&render_type=true_color`;
 
+/* ----- Limites administratives ----- */
+
+/** Régions et districts : fichier local (données OSM), à placer dans public/data/. */
+const FICHIER_LIMITES = "/data/24_Region_114_district_Mada.geojson";
+/** Correspondance niveau -> valeurs lues dans le fichier (admin_type en priorité, sinon admin_leve). */
+const LIMITES_LOCALES: Partial<Record<LevelKey, { type: string; niveau: string }>> = {
+  ADM1: { type: "region", niveau: "4" },
+  ADM2: { type: "district", niveau: "6" },
+};
+
+/** Communes (ADM3) : geoBoundaries, pas de source OSM disponible. */
 const GH = "wmgeolab/geoBoundaries";
-const sources = (l: LevelKey) => {
+const sourcesGB = (l: LevelKey) => {
   const f = `releaseData/gbOpen/MDG/${l}/geoBoundaries-MDG-${l}_simplified.geojson`;
   return [`https://raw.githubusercontent.com/${GH}/${REV}/${f}`, `https://cdn.jsdelivr.net/gh/${GH}@${REV}/${f}`,
     `https://media.githubusercontent.com/media/${GH}/${REV}/${f}`];
@@ -129,12 +145,12 @@ function errMsg(e: Err | unknown, t: Dict): string {
 }
 
 /** fetch avec délai maximum, annulation externe et validation du JSON. */
-async function fetchJSON<T>(url: string, signal?: AbortSignal, init: RequestInit = {}): Promise<T> {
+async function fetchJSON<T>(url: string, signal?: AbortSignal, init: RequestInit = {}, delai: number = DELAI_MS): Promise<T> {
   if (signal?.aborted) throw abortError();
   const ctl = new AbortController();
   const annule = () => ctl.abort();
   signal?.addEventListener("abort", annule);
-  const minuteur = setTimeout(() => ctl.abort(), DELAI_MS);
+  const minuteur = setTimeout(() => ctl.abort(), delai);
   try {
     const r = await fetch(url, { ...init, signal: ctl.signal });
     const corps = await r.json().catch(() => null);
@@ -244,20 +260,54 @@ function simple(f: Feat) {
 const CACHE: Partial<Record<LevelKey, Feat[]>> = {};
 const ENCOURS: Partial<Record<LevelKey, Promise<Feat[]>>> = {};
 
-function loadLevel(l: LevelKey): Promise<Feat[]> {
-  if (CACHE[l]) return Promise.resolve(CACHE[l]!);
-  if (ENCOURS[l]) return ENCOURS[l]!;
-  const essais = sources(l).map(async (u) => {
+/** Fichier local (régions + districts) : téléchargé une seule fois, partagé entre les deux niveaux. */
+let FICHIER_LOCAL: Promise<Feat[]> | null = null;
+function chargerFichierLocal(): Promise<Feat[]> {
+  if (!FICHIER_LOCAL) {
+    FICHIER_LOCAL = fetchJSON<any>(FICHIER_LIMITES, undefined, {}, DELAI_LIMITES_MS).then((j) =>
+      (j?.features ?? []).filter((f: Feat) => f?.geometry && /Polygon/.test(f.geometry.type)));
+    FICHIER_LOCAL.catch(() => { FICHIER_LOCAL = null; });
+  }
+  return FICHIER_LOCAL;
+}
+
+/** Régions et districts : filtre sur admin_type, ou à défaut sur admin_leve / admin_level. */
+function depuisFichierLocal(l: LevelKey): Promise<Feat[]> {
+  const cfg = LIMITES_LOCALES[l]!;
+  return chargerFichierLocal().then((tous) => {
+    const feats = tous.filter((f) => {
+      const pr = f.properties ?? {};
+      const type = String(pr.admin_type ?? "").toLowerCase();
+      const niveau = String(pr.admin_leve ?? pr.admin_level ?? "");
+      return type ? type === cfg.type : niveau === cfg.niveau;
+    });
+    if (!feats.length) throw new ErreurSource("fichierVide");
+    return feats;
+  });
+}
+
+/** Communes : plusieurs miroirs geoBoundaries, le premier qui répond l'emporte. */
+function depuisGeoBoundaries(l: LevelKey): Promise<Feat[]> {
+  const essais = sourcesGB(l).map(async (u) => {
     const j = await fetchJSON<any>(u);
     const feats: Feat[] = (j?.features ?? []).filter((f: Feat) => f?.geometry && /Polygon/.test(f.geometry.type));
     if (!feats.length) throw new ErreurSource("fichierVide");
     return feats;
   });
-  const p = new Promise<Feat[]>((ok, ko) => {
+  return new Promise<Feat[]>((ok, ko) => {
     let reste = essais.length;
-    essais.forEach((e) => e.then((v) => { CACHE[l] = v; ok(v); })
-      .catch(() => { if (--reste === 0) ko(new ErreurSource("limits", { l })); }));
-  }).finally(() => { delete ENCOURS[l]; });
+    essais.forEach((e) => e.then(ok).catch(() => { if (--reste === 0) ko(new Error("gb")); }));
+  });
+}
+
+function loadLevel(l: LevelKey): Promise<Feat[]> {
+  if (CACHE[l]) return Promise.resolve(CACHE[l]!);
+  if (ENCOURS[l]) return ENCOURS[l]!;
+  const source = LIMITES_LOCALES[l] ? depuisFichierLocal(l) : depuisGeoBoundaries(l);
+  const p = source
+    .then((feats) => { CACHE[l] = feats; return feats; })
+    .catch(() => { throw new ErreurSource("limits", { l }); })
+    .finally(() => { delete ENCOURS[l]; });
   ENCOURS[l] = p;
   return p;
 }
@@ -683,7 +733,7 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   const [showLoss, setShowLoss] = useState(true), [dfFrom, setDfFrom] = useState(2015), [dfTo, setDfTo] = useState(LOSS_LAST);
   const [showFires, setShowFires] = useState(true), [fPeriod, setFPeriod] = useState<24 | 48 | 72>(72), [conf, setConf] = useState<"l" | "n" | "h">("l");
   const [mask, setMask] = useState(true);
-    const [pointsAff, setPointsAff] = useState<"tous" | "sante" | "educ" | "aucun">("tous");
+  const [pointsAff, setPointsAff] = useState<"tous" | "sante" | "educ" | "aucun">("tous");
   const [show, setShow] = useState(false);
   const [themeF, setThemeF] = useState<"Toutes" | Theme>("Toutes");
   const [loadErr, setLoadErr] = useState("");
@@ -892,23 +942,23 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
 
   useSanteMap(
     map,
-      {
-        region: rF ? nameOf(rF) : null,
-        district: dF ? nameOf(dF) : null,
-        commune: cF ? nameOf(cF) : null,
-      },
-        onglet === "social" && (pointsAff === "tous" || pointsAff === "sante"),
+    {
+      region: rF ? nameOf(rF) : null,
+      district: dF ? nameOf(dF) : null,
+      commune: cF ? nameOf(cF) : null,
+    },
+    onglet === "social" && (pointsAff === "tous" || pointsAff === "sante"),
   );
 
   useEducationMap(
-      map,
-      {
-        region: rF ? nameOf(rF) : null,
-        district: dF ? nameOf(dF) : null,
-        commune: cF ? nameOf(cF) : null,
-      },
-        onglet === "social" && (pointsAff === "tous" || pointsAff === "educ"),
-    );
+    map,
+    {
+      region: rF ? nameOf(rF) : null,
+      district: dF ? nameOf(dF) : null,
+      commune: cF ? nameOf(cF) : null,
+    },
+    onglet === "social" && (pointsAff === "tous" || pointsAff === "educ"),
+  );
 
   /* entités cliquables du niveau suivant */
   useEffect(() => {
@@ -1371,19 +1421,19 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
               </div>
             )}
           </div>
-            {onglet === "social" && (
-              <div className="at-mtools">
-                <MiseAJour
-                  mapRef={map}
-                  zone={{
-                    region: rF ? nameOf(rF) : null,
-                    district: dF ? nameOf(dF) : null,
-                    commune: cF ? nameOf(cF) : null,
-                  }}
-                />
-                <DeplacerPoint mapRef={map} />
-              </div>
-            )}
+          {onglet === "social" && (
+            <div className="at-mtools">
+              <MiseAJour
+                mapRef={map}
+                zone={{
+                  region: rF ? nameOf(rF) : null,
+                  district: dF ? nameOf(dF) : null,
+                  commune: cF ? nameOf(cF) : null,
+                }}
+              />
+              <DeplacerPoint mapRef={map} />
+            </div>
+          )}
           <div className="at-mbox">
             <div ref={elMap} className="at-map" />
             <div className="at-ctl at-hint">{hint}</div>
