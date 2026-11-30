@@ -38,6 +38,7 @@ import { useSanteMap } from "../lib/localisation";
 import { useEducationMap } from "../lib/education";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
+import { usePopulation, PopulationBar } from "./Population";
 
 /* ===================== CONFIGURATION ===================== */
 
@@ -778,6 +779,8 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   const res = current.res;
   const lossS = useLoss(env ? selected : null);
   const zoneKm2 = useMemo(() => (selected ? areaKm2(selected) : 0), [selected]);
+  const popZone = useMemo(() => ({region: rF ? nameOf(rF) : null,district: dF ? nameOf(dF) : null,commune: cF ? nameOf(cF) : null,}), [rF, dF, cF]);
+  const pop = usePopulation(popZone);
 
   const list = !rF ? regs : !dF ? dists : coms;
   const kidLevel: LevelKey = !rF ? "ADM1" : !dF ? "ADM2" : "ADM3";
@@ -1361,20 +1364,26 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
 
                   <button type="button" className="at-go" disabled={!res} onClick={openAnalysis}>{t.voirOrient}</button>
                 </>
-              ) : (
+                            ) : (
                 /* Onglets Économie et Social : seules ces cartes changent, la carte et les filtres restent identiques */
-                <PanneauIndicateurs
-                  theme={onglet}
-                  lang={lang}
-                  zone={{
-                    niveau: cF ? "ADM3" : dF ? "ADM2" : rF ? "ADM1" : null,
-                    nom: nameOf(selected),
-                    region: rF ? nameOf(rF) : null,
-                    district: dF ? nameOf(dF) : null,
-                    commune: cF ? nameOf(cF) : null,
-                    geometry: selected.geometry
-                  }}
-                />
+                <>
+                  {onglet === "social" && (
+                    <PopulationBar nom={nameOf(selected)} pop={pop} />
+                  )}
+
+                  <PanneauIndicateurs
+                    theme={onglet}
+                    lang={lang}
+                    zone={{
+                      niveau: cF ? "ADM3" : dF ? "ADM2" : rF ? "ADM1" : null,
+                      nom: nameOf(selected),
+                      region: rF ? nameOf(rF) : null,
+                      district: dF ? nameOf(dF) : null,
+                      commune: cF ? nameOf(cF) : null,
+                      geometry: selected.geometry
+                    }}
+                  />
+                </>
               )}
             </>
           )}
