@@ -1025,7 +1025,11 @@ export default function Deforestation() {
   const gfw = useGfwCommunes(ap, useGfw);
 
   // Régions : on ne garde que le niveau région (les districts du même fichier sont exclus)
-  const regionsZ = useMemo(() => toZones(regionsF.filter(estRegion), PROP.region, "Région"), [regionsF]);
+  const regionsZ = useMemo(() => {
+    const z = toZones(regionsF.filter(estRegion), PROP.region, "Région");
+    console.info("[déforestation] régions chargées :", regionsF.length, "entités,", z.length, "régions retenues");
+    return z;
+  }, [regionsF]);
   const apZ = useMemo(() => toZones(airesF, PROP.ap, ""), [airesF]);
   const periphZ = useMemo(() => toZones(periphF, PROP.periph, ""), [periphF]);
   const communesGeoZ = useMemo(() => toZones(communesGeoF, PROP.commune, ""), [communesGeoF]);
@@ -1053,7 +1057,11 @@ export default function Deforestation() {
     () => Object.fromEntries(apNames.map((n) => [n, regionsZ.filter((r) => apGeo[n].some((z) => zoneIn(z, r))).map((r) => r.nom)])) as Record<string, string[]>,
     [apNames, apGeo, regionsZ]
   );
-  const regionOptions = useMemo(() => Array.from(new Set(Object.values(regionsOfAp).flat())).sort((a, b) => a.localeCompare(b, "fr")), [regionsOfAp]);
+  // toutes les régions chargées depuis le fichier (et non seulement celles qui recoupent une aire protégée)
+  const regionOptions = useMemo(
+    () => Array.from(new Set(regionsZ.map((r) => r.nom))).sort((a, b) => a.localeCompare(b, "fr")),
+    [regionsZ]
+  );
   const apsIn = (r: string) => { const l = r === "all" ? apNames : apNames.filter((n) => regionsOfAp[n]?.includes(r)); return l.length ? l : apNames; };
   const apOptions = apsIn(region);
   useEffect(() => {
