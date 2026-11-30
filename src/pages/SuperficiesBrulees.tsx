@@ -528,7 +528,7 @@ export default function SuperficiesBrulees({ data }: any) {
         </div>
       </header>
 
-      {/* ============ CORPS : panneau à gauche, carte pleine hauteur à droite ============ */}
+      {/* ============ CORPS : panneau à gauche, carte calée sur la hauteur du panneau ============ */}
       <div className="sbr-body">
         <aside className="sbr-panel">
           <div className="sbr-grid">
@@ -683,9 +683,9 @@ export default function SuperficiesBrulees({ data }: any) {
           </div>
         </aside>
 
-        {/* ---------- CARTE : toute la hauteur à droite ---------- */}
+        {/* ---------- CARTE : même hauteur que le panneau de gauche, sans le dépasser ---------- */}
         <main className="sbr-map">
-          <MapContainer bounds={MADAGASCAR} zoomControl={false} style={{ height: '100%', width: '100%' }}>
+          <MapContainer bounds={MADAGASCAR} zoomControl={false} className="sbr-leaflet">
             <TileLayer key={fond} url={FONDS[fond].url} attribution="© Esri" />
             <ScaleControl position="bottomleft" imperial={false} />
             <ZoomControl position="bottomright" />
@@ -749,7 +749,9 @@ const CSS = `
 .sbr *{box-sizing:border-box}
 .sbr button,.sbr select{font-family:inherit}
 .sbr button:focus-visible,.sbr select:focus-visible,.sbr a:focus-visible{outline:2px solid var(--rouge);outline-offset:2px}
-.sbr-in{height:calc(100dvh - var(--sbr-offset,0px));min-height:560px;display:flex;flex-direction:column}
+
+/* La hauteur n'est plus fixée à l'écran : elle suit le contenu du panneau de gauche */
+.sbr-in{height:auto;min-height:0;display:flex;flex-direction:column}
 
 /* ---- En-tête ---- */
 .sbr-top{background:var(--fond-entete);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -781,12 +783,15 @@ const CSS = `
 .sbr-pop-item:hover{background:var(--hover)}
 .sbr-print-titre{display:none}
 
-/* ---- Corps ---- */
-.sbr-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,66%) minmax(0,1fr)}
-.sbr-panel{container-type:inline-size;container-name:sbrp;overflow-y:auto;padding:16px;
-  background:var(--fond-panneau);border-right:1px solid var(--ligne);min-width:0}
-.sbr-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.sbr-map{position:relative;min-height:0;min-width:0;isolation:isolate;height:100%}
+/* ---- Corps : la ligne prend la hauteur du panneau de gauche ---- */
+.sbr-body{flex:none;display:grid;grid-template-columns:minmax(0,66%) minmax(0,1fr);align-items:stretch}
+.sbr-panel{container-type:inline-size;container-name:sbrp;overflow:visible;padding:16px;
+  background:var(--fond-panneau);border-right:0;min-width:0}
+.sbr-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+
+/* La carte ne contribue pas à la hauteur : son contenu est en absolute */
+.sbr-map{position:relative;min-height:0;min-width:0;isolation:isolate;height:auto;
+  background:var(--fond-panneau)}
 
 .sbr-footer{grid-column:1/-1}
 
@@ -827,8 +832,8 @@ const CSS = `
 .sbr-chip.off{opacity:.45;text-decoration:line-through;background:var(--tuile)}
 .sbr-chip:hover{background:var(--hover)}
 
-/* ---- Classement ---- */
-.sbr-rang{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+/* ---- Classement : la liste s'étire pour remplir la carte, sans vide en dessous ---- */
+.sbr-rang{list-style:none;margin:0;padding:0;display:grid;gap:4px;flex:1;align-content:space-between}
 .sbr-rang button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 12px;
   align-items:center;width:100%;padding:6px 10px;border:0;border-radius:8px;background:transparent;
   cursor:pointer;text-align:left;font-size:12.5px;color:var(--txt)}
@@ -848,17 +853,21 @@ const CSS = `
   color:var(--txt);text-decoration:none;font-size:13px}
 .sbr-footer strong{margin-left:auto;color:var(--title-green);text-decoration:underline}
 
+/* ---- Carte Leaflet : calée exactement sur le haut et le bas des cartes (marge 16px = padding du panneau) ---- */
+.sbr .sbr-map .sbr-leaflet{position:absolute;top:16px;bottom:16px;left:0;right:16px;
+  height:auto;width:auto;border-radius:14px;border:1px solid var(--ligne)}
+
 /* ---- Carte : fond Esri clair dans les deux thèmes -> contrôles en couleurs claires FIXES ---- */
 .sbr .leaflet-container{background:#e5e7eb;font-family:var(--corps)}
 .sbr .sbr-ap-label{background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:5px;font-size:12px;font-weight:700;
   box-shadow:0 2px 8px rgba(0,0,0,.2);padding:3px 7px}
 .sbr .sbr-ap-label:before{display:none}
-.sbr-outils{position:absolute;top:12px;right:12px;z-index:1000;display:flex;border-radius:10px;overflow:hidden;
+.sbr-outils{position:absolute;top:28px;right:28px;z-index:1000;display:flex;border-radius:10px;overflow:hidden;
   border:1px solid rgba(15,23,42,.18);background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .sbr-outils button{padding:9px 12px;border:0;background:transparent;font-size:13px;font-weight:700;cursor:pointer;color:#0f172a}
 .sbr-outils button+button{border-left:1px solid rgba(15,23,42,.15)}
 .sbr-outils button.on{background:var(--rouge);color:#fff}
-.sbr-legende{position:absolute;right:12px;bottom:64px;z-index:1000;padding:10px 13px;border-radius:12px;
+.sbr-legende{position:absolute;right:28px;bottom:76px;z-index:1000;padding:10px 13px;border-radius:12px;
   background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border:1px solid rgba(15,23,42,.15);font-size:12px;color:#0f172a;display:flex;flex-direction:column;gap:6px;
   box-shadow:0 3px 12px rgba(0,0,0,.15);max-width:200px}
@@ -885,6 +894,9 @@ const CSS = `
   .sbr-body{grid-template-columns:minmax(0,68%) minmax(0,1fr)}
   .sbr-panel{padding:20px}
   .sbr-grid{gap:16px}
+  .sbr .sbr-map .sbr-leaflet{top:20px;bottom:20px;right:20px}
+  .sbr-outils{top:32px;right:32px}
+  .sbr-legende{right:32px;bottom:80px}
 }
 @container sbr (min-width:2200px){
   .sbr-in{font-size:16px}
@@ -898,6 +910,9 @@ const CSS = `
   .sbr-body{display:flex;flex-direction:column;flex:none}
   .sbr-map{order:-1;height:56vh;min-height:320px;flex:none}
   .sbr-panel{overflow:visible;border-right:0}
+  .sbr .sbr-map .sbr-leaflet{top:0;bottom:0;left:0;right:0;border-radius:0;border:0}
+  .sbr-outils{top:12px;right:12px}
+  .sbr-legende{right:12px;bottom:64px}
   .sbr-export{order:1;margin-left:auto;align-self:center}
   .sbr-filtres{order:2;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
   .sbr-champ,.sbr-reset{flex:none}
