@@ -63,6 +63,7 @@ function calculer(lignes: Ligne[], z: Zone): Stat | null {
 
   const variation = pop09 && pop09 > 0 ? (total / pop09 - 1) * 100 : null;
   const tcam = pop09 && pop09 > 0 && total > 0 ? ((total / pop09) ** (1 / ANNEES) - 1) * 100 : null;
+  console.info("[pop]", { zone: z, total, pop09, rapport: pop09 ? +(total / pop09).toFixed(4) : null, tcam });
 
   return { total, pop09, tcam, variation };
 }
@@ -106,39 +107,45 @@ export const POP_CSS = `
 .pop-muted{font-size:13px;color:var(--text-3,#7a867f)}
 `;
 export const POP_BANDEAU_CSS = `
-.popb{display:flex;flex-direction:column;gap:2px;padding-right:18px;margin-right:18px;border-right:1px solid rgba(255,255,255,.35);white-space:nowrap;color:#fff}
-.popb-lib{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
-.popb-val{display:flex;align-items:baseline;gap:8px;font-family:'Newsreader',Georgia,serif;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
-.popb-val small{font-family:inherit;font-size:13px;font-weight:600;opacity:.9}
-.popb-tc{font-family:system-ui,sans-serif;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.22)}
+.sf-total.popb{padding-right:18px;border-right:1px solid rgba(255,255,255,.45)}
+.sf-total.popb b small.popb-u{font-size:13px;font-weight:600;opacity:.9;margin-left:4px}
+.sf-total.popb small.popb-src{display:block;margin-top:3px;font-size:11px;opacity:.8;text-transform:none;letter-spacing:0;white-space:nowrap}
 `;
 
-/** Version pour le bandeau bleu (texte blanc). */
+/** Deux blocs séparés par une barre : Population 2018 | Croissance. */
 export function PopulationBandeau({ pop }: { pop: ReturnType<typeof usePopulation> }) {
   const s = pop.stat;
   const tc = s?.tcam ?? null;
+  const attente = pop.chargement || !s;
+
   return (
-    <div className="popb">
+    <>
       <style>{POP_BANDEAU_CSS}</style>
-      <span className="popb-lib">Population</span>
-      {pop.erreur ? (
-        <span className="popb-val"><small>Indisponible</small></span>
-      ) : pop.chargement || !s ? (
-        <span className="popb-val">…</span>
-      ) : (
-        <span className="popb-val">
-          {fmt(s.total)} <small>hab.</small>
-          {tc != null && (
-            <span
-              className="popb-tc"
-              title={`TCAM ${ANNEE_DEBUT}–${ANNEE_REF} (RGPH3) : variation totale ${fmt(s.variation ?? 0, 1)} %`}
-            >
-              TC : {tc >= 0 ? "+" : ""}{fmt(tc, 2)} %
-            </span>
-          )}
-        </span>
-      )}
-    </div>
+
+      <div className="sf-total popb">
+        <span>Population {ANNEE_REF}</span>
+        {pop.erreur ? (
+          <b className="sf-vide">—</b>
+        ) : attente ? (
+          <b className="sf-vide">…</b>
+        ) : (
+          <b>{fmt(s!.total)}<small className="popb-u">hab.</small></b>
+        )}
+        <small className="popb-src">RGPH3 {ANNEE_REF}</small>
+      </div>
+
+      <div className="sf-total popb">
+        <span>Croissance</span>
+        {attente || tc == null ? (
+          <b className="sf-vide">{attente ? "…" : "—"}</b>
+        ) : (
+          <b title={`TCAM ${ANNEE_DEBUT}–${ANNEE_REF} : variation totale ${fmt(s!.variation ?? 0, 1)} %`}>
+            {tc >= 0 ? "+" : ""}{fmt(tc, 2)} %<small className="popb-u">/ an</small>
+          </b>
+        )}
+        <small className="popb-src">TCAM {ANNEE_DEBUT}–{ANNEE_REF}</small>
+      </div>
+    </>
   );
 }
 
