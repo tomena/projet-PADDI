@@ -361,9 +361,9 @@ const CSS = `
   display:flex;flex-direction:column;align-items:center;gap:8px;border-top-width:3px;min-width:0;text-align:center}
 .bp-icard-head{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.03em;
   text-transform:uppercase;color:var(--text);line-height:1.25;min-height:26px}
-.bp-icard-stats{width:100%;display:flex;flex-direction:column}
-.bp-stat{padding:6px 0;min-width:0}
-.bp-stat+.bp-stat{border-top:1px solid var(--border)}
+.bp-icard-stats{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.bp-stat{padding:2px 6px;min-width:0;text-align:center}
+.bp-stat+.bp-stat{border-left:1px solid var(--border)}
 .bp-stat-l{font-size:9px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase}
 .bp-stat-v{font-size:12px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
