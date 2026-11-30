@@ -296,15 +296,17 @@ const TEXT: Record<string, Txt> = { fr, mg, en, de };
 const LOCALES: Record<string, string> = { fr: "fr-FR", en: "en-GB", de: "de-DE", mg: "fr-FR" };
 
 /* ============================ CHEMINS DES DONNÉES (à adapter) ============================
-   Les 4 fichiers géographiques sont les mêmes que ceux de la page « Analyse des feux ». */
+   Les 4 fichiers géographiques sont les mêmes que ceux de la page « Analyse des feux ».
+   Les régions viennent désormais de la base 24_Region_114_district_Mada, comme le tableau de bord :
+   elle contient à la fois les 24 régions et les 114 districts, seules les régions sont gardées. */
 const DATA = {
   deforestation: "/data/Bases_Deforestation.geojson", // AP, Source, Commune, Couverture2000, 2001…2025
-  regions: "/data/madagascar_24_region.geojson",
+  regions: "/data/24_Region_114_district_Mada.geojson",
   aires: "/data/aire_protegee_paddi.geojson",
   peripheries: "/data/peripherie_5km_paddi.geojson",
   communesGeo: "/data/madagascar_communes.json",
 };
-const PROP = { region: "nom_reg", ap: "nom_ap", periph: "nom_ap", commune: "NAME_4" };
+const PROP = { region: "name", ap: "nom_ap", periph: "nom_ap", commune: "NAME_4" };
 
 const MADAGASCAR: L.LatLngBoundsExpression = [[-26, 42.3], [-11.5, 50.9]];
 const FONDS: Record<string, { url: string; attr: string }> = {
@@ -346,6 +348,14 @@ const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\
 const sameArea = (a: unknown, b: unknown) => {
   const x = norm(a), y = norm(b);
   return x.length >= 4 && y.length >= 4 && (x === y || x.includes(y) || y.includes(x));
+};
+
+/* Même règle que le tableau de bord : on ne garde que les features de niveau « région ».
+   Le fichier 24_Region_114_district_Mada contient aussi les districts (niveau 5). */
+const estRegion = (p: any) => {
+  const niveau = String(p?.admin_leve ?? p?.admin_level ?? "");
+  if (niveau) return niveau === "4";
+  return String(p?.admin_type ?? "").toLowerCase().startsWith("reg");
 };
 
 const makeFmt = (loc: string) => ({
@@ -1014,7 +1024,8 @@ export default function Deforestation() {
   const [communesGeoF] = useGeo(DATA.communesGeo);
   const gfw = useGfwCommunes(ap, useGfw);
 
-  const regionsZ = useMemo(() => toZones(regionsF, PROP.region, "Région"), [regionsF]);
+  // Régions : on ne garde que le niveau région (les districts du même fichier sont exclus)
+  const regionsZ = useMemo(() => toZones(regionsF.filter(estRegion), PROP.region, "Région"), [regionsF]);
   const apZ = useMemo(() => toZones(airesF, PROP.ap, ""), [airesF]);
   const periphZ = useMemo(() => toZones(periphF, PROP.periph, ""), [periphF]);
   const communesGeoZ = useMemo(() => toZones(communesGeoF, PROP.commune, ""), [communesGeoF]);
