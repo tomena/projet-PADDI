@@ -63,10 +63,6 @@ function calculer(lignes: Ligne[], z: Zone): Stat | null {
 
   const variation = pop09 && pop09 > 0 ? (total / pop09 - 1) * 100 : null;
   const tcam = pop09 && pop09 > 0 && total > 0 ? ((total / pop09) ** (1 / ANNEES) - 1) * 100 : null;
-  console.info(
-  `[pop] ${z.region ?? "-"} / ${z.district ?? "-"} / ${z.commune ?? "-"} : ` +
-  `2018=${total} 2009=${pop09} rapport=${pop09 ? (total / pop09).toFixed(4) : "null"} tcam=${tcam?.toFixed(3) ?? "null"}`
-);
 
   return { total, pop09, tcam, variation };
 }
