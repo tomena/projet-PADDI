@@ -1,13 +1,13 @@
-// src/pages/SanteFormations.tsx — version 12
+// src/pages/SanteFormations.tsx — version 13
 // Onglet Social.
+// Bandeau : population RGPH3 2018, total santé, total éducation.
 // Santé : hôpitaux, CSB1 et CSB2 comptés dans formations-sante.json ; pharmacies dans la base de localisation.
 // Éducation : universités, lycées, collèges et écoles primaires comptés dans la base éducation.
-// Chaque type d'établissement scolaire est une carte au contour coloré ; sa liste s'écrit en petits
-// caractères gris, sur plusieurs colonnes à l'intérieur de la même carte.
 import { useEffect, useMemo, useState } from "react";
 import { Stethoscope, MapPin, GraduationCap, School } from "lucide-react";
 import { chargerLocalisation, pointsDansZone, correspond, type Point } from "../lib/localisation";
 import { chargerEducation, ecolesDansZone, type Ecole } from "../lib/education";
+import { norm } from "../lib/alias";
 import { usePopulation, PopulationBandeau } from "./Population";
 
 type Hop = { region: string; district: string; type: string; nom: string; bloc_operatoire: boolean };
@@ -20,14 +20,7 @@ type Props = {
   commune?: string | null;
 };
 
-// Compare sans casse, sans accents et sans ponctuation : « Ranotsara Nord » = « Ranotsara nord ».
-const norm = (s?: string | null) =>
-  (s ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+// Compare sans casse, sans accents, sans ponctuation, et avec les alias (Tôlanaro = Taolagnaro).
 const same = (a?: string | null, b?: string | null) => !!b && norm(a) === norm(b);
 
 // Garde les lignes dont le champ correspond : écriture exacte d'abord, sinon noms proches (Boeni ↔ Boeny).
@@ -124,7 +117,7 @@ const STYLE = `
 .sf-muted{font-size:12px;color:var(--text-3,#6b7770);line-height:1.5}
 .sf-empty{padding:14px;border-radius:12px;background:var(--surface-2,#f1efe8);font-size:13px;line-height:1.5}
 .sf-note{font-size:11.5px;color:var(--text-3,#6b7770);line-height:1.5;border-top:1px dashed var(--border,#d8d4c8);padding-top:10px;margin:0}
-@media (max-width:760px){.sf-pair,.sf-duo{grid-template-columns:1fr}.sf-hero-totaux{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.5);padding-top:12px;width:100%}}
+@media (max-width:760px){.sf-pair,.sf-duo{grid-template-columns:1fr}.sf-hero-totaux{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.5);padding-top:12px;width:100%;flex-wrap:wrap}}
 @media (max-width:420px){.sf-grid{grid-template-columns:1fr}}
 `;
 
@@ -136,10 +129,7 @@ function Pastille({ type }: { type: string }) {
   );
 }
 
-/**
- * Une carte par type d'établissement scolaire, contour de sa couleur.
- * La liste est sur plusieurs colonnes, en petits caractères gris : nom, puis fokontany ou commune.
- */
+/** Une carte par type d'établissement scolaire, contour de sa couleur. */
 function CarteGroupe({ titre, items, couleur }: { titre: string; items: Ecole[]; couleur: string }) {
   return (
     <div className="sf-groupe" style={{ ["--c" as any]: couleur }}>
@@ -180,7 +170,13 @@ export default function SanteFormations({ region, district, commune }: Props) {
   const [erreur, setErreur] = useState(false);
   const [loc, setLoc] = useState<Point[] | null>(null);
   const [edu, setEdu] = useState<Ecole[] | null>(null);
-  const pop = usePopulation({region: region ?? null, district: district ?? null,commune: commune ?? null,});
+
+  // Population RGPH3 : avant tout return conditionnel (règle des hooks).
+  const pop = usePopulation({
+    region: region ?? null,
+    district: district ?? null,
+    commune: commune ?? null,
+  });
 
   useEffect(() => {
     fetch("/data/formations-sante.json")
@@ -491,11 +487,10 @@ export default function SanteFormations({ region, district, commune }: Props) {
       </div>
 
       <p className="sf-note">
-        <strong>Méthode.</strong> Santé : hôpitaux, CSB1 et CSB2 comptés dans la page communautaire OpenStreetMap
-        « Formations Sanitaires / Suivi ». Les hôpitaux sont comptés au niveau du district, car la liste ne donne
-        pas leur commune. Pharmacies et établissements scolaires : comptés dans les bases de localisation. Les
-        chiffres ne tiennent compte ni de la population ni de l'état de fonctionnement. Sources : OpenStreetMap Wiki
-        (CC BY-SA), données OSM (ODbL).
+        <strong>Méthode.</strong> Population : recensement RGPH3 2018. Santé : hôpitaux, CSB1 et CSB2 comptés dans la
+        page communautaire OpenStreetMap « Formations Sanitaires / Suivi ». Les hôpitaux sont comptés au niveau du
+        district, car la liste ne donne pas leur commune. Pharmacies et établissements scolaires : comptés dans les
+        bases de localisation.        Sources : OpenStreetMap Wiki (CC BY-SA), données OSM (ODbL).
         {data?.genere_le && ` Extraction santé du ${data.genere_le}.`}
       </p>
     </section>
