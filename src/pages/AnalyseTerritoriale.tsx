@@ -42,7 +42,6 @@ import { useSanteMap } from "../lib/localisation";
 import { useEducationMap } from "../lib/education";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
-import { usePopulation, Population } from "./Population";
 
 /* ===================== CONFIGURATION ===================== */
 
@@ -764,13 +763,6 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   const selected = parcel || admin;
   const hi = parcel ? CYAN : LAURITE;
 
-  // Population RGPH3 : recalculée à chaque région, district et commune (hook appelé au niveau du composant).
-  const popZone = useMemo(() => ({
-    region: rF ? nameOf(rF) : null,
-    district: dF ? nameOf(dF) : null,
-    commune: cF ? nameOf(cF) : null,
-  }), [rF, dF, cF]);
-  const pop = usePopulation(popZone);
 
   // Les calculs environnementaux ne tournent que sur l'onglet Environnement.
   // La sélection géographique, elle, reste identique sur les trois onglets.
@@ -1409,7 +1401,6 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
                 </>
               )}
               <label className="at-chk"><input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} />{t.carte.estomper}</label>
-              {onglet === "social" && <PopulationInline pop={pop} />}
               {onglet === "social" && (
                 <label className="at-chk">
                   <span>Points</span>
