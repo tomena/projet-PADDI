@@ -788,15 +788,16 @@ const DecadeChart = ({ blocks, ap, t, f }: any) => (
 );
 
 /* ============================ CARTE INTERACTIVE ============================ */
-const Layer = ({ zones, style, cle, tip }: any) => {
+const Layer = ({ zones, style, cle, tip, pane }: any) => {
   const map = useMap();
   const st = useRef(style), tp = useRef(tip);
   st.current = style; tp.current = tip;
   useEffect(() => {
     if (!zones.length) return;
+    if (pane && !map.getPane(pane)) map.createPane(pane).style.zIndex = "330"; // au-dessus du voile
     const g = L.featureGroup();
     zones.forEach((z: any) => {
-      const l = L.geoJSON(z.feature, { style: () => st.current(z) });
+      const l = L.geoJSON(z.feature, { style: () => st.current(z), ...(pane ? { pane } : {}) });
       const html = tp.current ? tp.current(z) : null;
       if (html) l.bindTooltip(html, { sticky: true });
       l.addTo(g);
@@ -879,7 +880,8 @@ const MasqueZones = ({ zones }: { zones: Zone[] }) => {
       const polys: number[][][][] = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
       polys.forEach((p) => trous.push(p[0].map(([x, y]) => [y, x] as L.LatLngTuple)));
     });
-    const c = L.polygon([monde, ...trous], { stroke: false, fillColor: "#f1f4f7", fillOpacity: 0.82, interactive: false }).addTo(map);
+    if (!map.getPane("masque")) map.createPane("masque").style.zIndex = "320"; // au-dessus des pixels GFW, sous les communes
+    const c = L.polygon([monde, ...trous], { stroke: false, fillColor: "#f1f4f7", fillOpacity: 0.82, interactive: false, pane: "masque" }).addTo(map);
     return () => { map.removeLayer(c); };
   }, [zones, map]);
   return null;
@@ -956,13 +958,14 @@ const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZ
           <Resize />
           <Focus zones={focus} />
           {show.pixels && <CouchePerte debut={metric === "cum" ? years[0] : year} fin={year} />}
-          {show.pixels && focus.length > 0 && <MasqueZones zones={focus} />}
+          {show.pixels && focus.length > 0 && <MasqueZones zones={regionZone ? [regionZone] : focus} />}
           {(show.regions || regionZone) && <Layer zones={regions} cle={regionZone?.nom || "all"} style={(z: Zone) => ({ interactive: false, color: regionZone && z.nom === regionZone.nom ? "#0f766e" : "#475569", weight: regionZone && z.nom === regionZone.nom ? 2.5 : 1, fillColor: "#0f766e", fillOpacity: regionZone && z.nom === regionZone.nom ? 0.12 : 0.03 })} />}
           {show.communes && (
             <Layer
               zones={communes}
               cle={`c${ap}${year}${metric}${show.pixels}`}
               tip={tip}
+              pane="communes"
               style={(z: any) => ({
                 color: show.pixels ? "#334155" : "#fff",
                 weight: show.pixels ? 1.5 : 1.2,
