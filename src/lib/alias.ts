@@ -1,14 +1,18 @@
+// src/lib/alias.ts
 // Noms différents d'un même lieu : le premier de chaque groupe sert de forme de référence.
+// Ajoute ici d'autres groupes quand un nom du filtre ne correspond pas à celui de la donnée.
 const GROUPES: string[][] = [
   ["Tôlanaro", "Taolagnaro", "Taolanaro", "Tolagnaro"],
-  // ajoute d'autres groupes ici, par exemple :
-  // ["Boeny", "Boeni"],
+  ["Boeny", "Boeni"],
 ];
 
 const brut = (s: unknown) =>
   String(s ?? "")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 const TABLE = new Map<string, string>();
 GROUPES.forEach((g) => {
