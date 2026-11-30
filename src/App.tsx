@@ -31,6 +31,7 @@ import EconomieDiagnostic from "./pages/EconomieDiagnostic";
 import EconomieSimulateur from "./pages/EconomieSimulateur";
 import SocialDiagnostic from "./pages/SocialDiagnostic";
 import SocialPriorites from "./pages/SocialPriorites";
+import BudgetProgramme from "./pages/BudgetProgramme";
 
 export default function App() {
   const data = {
