@@ -42,7 +42,7 @@ import { useSanteMap } from "../lib/localisation";
 import { useEducationMap } from "../lib/education";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
-import { usePopulation, PopulationInline } from "./Population";
+import { usePopulation, Population } from "./Population";
 
 /* ===================== CONFIGURATION ===================== */
 
