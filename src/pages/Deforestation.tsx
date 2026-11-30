@@ -935,7 +935,7 @@ const Resize = () => {
   return null;
 };
 
-const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZones, periph, regions, regionZone, apStats, regionArea, insetAps }: any) => {
+const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZones, periph, regions, regionZone, apStats, regionArea, insetAps, regionPerte, perteErreur }: any) => {
   const [fond, setFond] = useState("topo");
   const [metric, setMetric] = useState<"cum" | "year">("cum");
   const [show, setShow] = useState<any>({ communes: true, labels: true, bubbles: true, ap: true, periph: true, regions: false, pixels: true });
@@ -1026,7 +1026,17 @@ const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZ
             <div className="df-inset-t">
               <b>{regionZone.nom}</b>
               <span>{f.int(regionArea)} km² · {f.int(regionArea * 100)} ha</span>
-              {insetAps.length > 0 && <span>{insetAps.length} {insetAps.length > 1 ? "aires protégées" : "aire protégée"}</span>}
+              {regionPerte ? (
+                <>
+                  <span><b>Perte {year} : {f.ha(regionPerte.annee)}</b></span>
+                  <span>Cumul depuis 2001 : {f.ha(regionPerte.cum)}</span>
+                  <span>Source : GFW (couvert ≥ 30 %)</span>
+                </>
+              ) : perteErreur ? (
+                <span>Perte GFW indisponible pour cette région</span>
+              ) : (
+                <span>Calcul de la perte GFW…</span>
+              )}
             </div>
           </div>
         )}
@@ -1121,6 +1131,33 @@ export default function Deforestation() {
   const regionZone = useMemo(() => regionsZ.find((z) => z.nom === region) || null, [region, regionsZ]);
   const regionArea = useMemo(() => (regionZone ? aireKm2(regionZone.feature.geometry) : 0), [regionZone]);
   const insetAps = useMemo(() => (regionZone ? apZ.filter((z) => zoneIn(z, regionZone)) : []), [regionZone, apZ]);
+  // perte annuelle de la région, calculée par GFW à partir de son contour (valable même sans aire protégée)
+  const [perteRegionBrute, setPerteRegionBrute] = useState<{ nom: string; annees: { annee: number; ha: number }[] } | null>(null);
+  const [perteErreur, setPerteErreur] = useState(false);
+  useEffect(() => {
+    if (!regionZone) return;
+    const nom = regionZone.nom;
+    let on = true;
+    setPerteErreur(false);
+    fetch("/api/gfw-perte", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ geometry: regionZone.feature.geometry }),
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => { if (on) setPerteRegionBrute({ nom, annees: j.annees || [] }); })
+      .catch(() => { if (on) setPerteErreur(true); });
+    return () => { on = false; };
+  }, [regionZone]);
+  // on ne montre que les données de la région actuellement choisie
+  const regionPerte = useMemo(() => {
+    if (!perteRegionBrute || !regionZone || perteRegionBrute.nom !== regionZone.nom) return null;
+    const a = perteRegionBrute.annees;
+    return {
+      annee: a.find((x) => x.annee === year)?.ha ?? 0,
+      cum: a.filter((x) => x.annee <= year).reduce((s, x) => s + x.ha, 0),
+    };
+  }, [perteRegionBrute, regionZone, year]);
   // aires concernées : une seule, ou toutes celles de la région choisie
   const apSel = isAll ? apsIn(region) : [ap];
   const apZones = isAll
@@ -1375,7 +1412,7 @@ export default function Deforestation() {
 
             <DefMap
               t={t} f={f} ap={ap} year={year} years={years} setYear={setYear} playing={playing} onPlay={onPlay}
-              communes={communesMap} apZones={apZones} periph={periphSel} regions={regionsZ} regionZone={regionZone} apStats={apStats} regionArea={regionArea} insetAps={insetAps}
+              communes={communesMap} apZones={apZones} periph={periphSel} regions={regionsZ} regionZone={regionZone} apStats={apStats} regionArea={regionArea} insetAps={insetAps} regionPerte={regionPerte} perteErreur={perteErreur}
             />
           </div>
         </>
