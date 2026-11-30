@@ -1026,7 +1026,7 @@ export default function Deforestation() {
 
   // Régions : on ne garde que le niveau région (les districts du même fichier sont exclus)
   const regionsZ = useMemo(() => {
-    const z = toZones(regionsF.filter(estRegion), PROP.region, "Région");
+    const z = toZones(regionsF.filter((f) => estRegion(f.properties)), PROP.region, "Région");
     console.info("[déforestation] régions chargées :", regionsF.length, "entités,", z.length, "régions retenues");
     return z;
   }, [regionsF]);
