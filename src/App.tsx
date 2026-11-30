@@ -85,6 +85,10 @@ export default function App() {
           element={<BudgetCommunaux />}
         />
         <Route
+          path="budget-programme"
+          element={<BudgetProgramme />}
+        />
+        <Route
           path="revenus-producteurs"
           element={<RevenusProducteurs />}
         />
