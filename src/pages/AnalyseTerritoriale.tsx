@@ -279,8 +279,11 @@ function depuisFichierLocal(l: LevelKey): Promise<Feat[]> {
       const pr = f.properties ?? {};
       const type = String(pr.admin_type ?? "").toLowerCase();
       const niveau = String(pr.admin_leve ?? pr.admin_level ?? "");
-      return type ? type === cfg.type : niveau === cfg.niveau;
+      if (niveau) return niveau === cfg.niveau;
+      return cfg.type === "region" ? /^r[eé]g/.test(type) : type.startsWith("dist");
     });
+    console.info(`[limites] ${l} : ${feats.length} entités sur ${tous.length}`,
+      [...new Set(tous.map((f) => `${f.properties?.admin_type}/${f.properties?.admin_leve}`))]);
     if (!feats.length) throw new ErreurSource("fichierVide");
     return feats;
   });
@@ -306,7 +309,10 @@ function loadLevel(l: LevelKey): Promise<Feat[]> {
   const source = LIMITES_LOCALES[l] ? depuisFichierLocal(l) : depuisGeoBoundaries(l);
   const p = source
     .then((feats) => { CACHE[l] = feats; return feats; })
-    .catch(() => { throw new ErreurSource("limits", { l }); })
+    .catch((e) => {
+      console.error(`[limites] ${l} :`, e);
+      throw new ErreurSource("limits", { l });
+    })
     .finally(() => { delete ENCOURS[l]; });
   ENCOURS[l] = p;
   return p;
