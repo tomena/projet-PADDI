@@ -31,8 +31,7 @@ const TEXT: any = {
     comparisonHint: 'Touchez un code pour afficher ou masquer une courbe',
     legend: 'Légende', protectedLegend: 'Aire protégée', periphLegend: 'Périphérie 5 km', basemap: 'Fond de carte',
     topo: 'Topographique', sat: 'Satellite', noData: 'Pas de données', trajectory: 'Trajectoire attendue', ranking: 'Classement des aires protégées', rankingSub: 'Variation par rapport à la référence · repère noir à -25 %', remaining: 'Reste à réduire', apsReached: 'Aires ayant atteint la cible', reached: 'Cible atteinte', onTrack: 'En bonne voie', toReinforce: 'À renforcer', late: 'En retard', export: 'Exporter', exportCsv: 'Données (CSV)', exportCsvSub: 'Les 4 graphiques · tableaux de valeurs', exportPdf: 'Imprimer / PDF', exportPdfSub: 'Les 4 cartes sur une page',
-    footer: 'Analyse détaillée par aire protégée, commune et micro-bassin versant',
-    dashboard: 'Tableaux de bord PADDI.xlsx', ahead: 'au-delà', delay: 'de retard',
+    ahead: 'au-delà', delay: 'de retard',
   },
   mg: {
     pageTitle: "Fanaraha-maso ny doro tanety ao anatin’ny 5 km manodidina ny Faritra Arovana",
@@ -51,8 +50,7 @@ const TEXT: any = {
     comparisonHint: 'Tsindrio ny kaody mba haseho na afenina ny tsipika',
     legend: 'Maribolana', protectedLegend: 'Faritra arovana', periphLegend: 'Manodidina 5 km', basemap: 'Sarintany fototra',
     topo: 'Topografika', sat: 'Zanabolana', noData: 'Tsy misy angona', trajectory: 'Làlana andrasana', ranking: 'Laharan’ny faritra arovana', rankingSub: 'Fiovana raha oharina amin’ny fototra · tondro mainty amin’ny -25%', remaining: 'Mbola hotsaraina', apsReached: 'Faritra tratra ny tanjona', reached: 'Tanjona tratra', onTrack: 'Eo am-pandrosoana', toReinforce: 'Ilaina ny fanamafisana', late: 'Tara', export: 'Alefa', exportCsv: 'Angona (CSV)', exportCsvSub: 'Sary 4 · tabilao sanda', exportPdf: 'Pirinty / PDF', exportPdfSub: 'Karatra 4 amin’ny pejy iray',
-    footer: "Famakafakana amin'ny antsipiriany isaky ny Faritra Arovana, Kaominina ary mikro-basinina",
-    dashboard: 'Takelaka PADDI.xlsx', ahead: 'mihoatra ny tanjona', delay: 'tara',
+    ahead: 'mihoatra ny tanjona', delay: 'tara',
   },
   en: {
     pageTitle: 'Fire monitoring within the 5 km buffer around protected areas',
@@ -71,8 +69,7 @@ const TEXT: any = {
     comparisonHint: 'Tap a code to show or hide a line',
     legend: 'Legend', protectedLegend: 'Protected area', periphLegend: '5 km buffer', basemap: 'Basemap',
     topo: 'Topographic', sat: 'Satellite', noData: 'No data', trajectory: 'Expected trajectory', ranking: 'Protected-area ranking', rankingSub: 'Variation vs baseline · black marker at -25%', remaining: 'Left to reduce', apsReached: 'Areas that reached the target', reached: 'Target reached', onTrack: 'On track', toReinforce: 'Needs effort', late: 'Behind', export: 'Export', exportCsv: 'Data (CSV)', exportCsvSub: 'The 4 charts · value tables', exportPdf: 'Print / PDF', exportPdfSub: 'The 4 cards on one page',
-    footer: 'Detailed analysis by protected area, municipality and micro-watershed',
-    dashboard: 'PADDI Dashboard.xlsx', ahead: 'ahead', delay: 'behind schedule',
+    ahead: 'ahead', delay: 'behind schedule',
   },
   de: {
     pageTitle: 'Brandüberwachung im 5-km-Puffer um Schutzgebiete',
@@ -91,8 +88,7 @@ const TEXT: any = {
     comparisonHint: 'Kürzel antippen, um eine Linie ein- oder auszublenden',
     legend: 'Legende', protectedLegend: 'Schutzgebiet', periphLegend: '5-km-Puffer', basemap: 'Hintergrundkarte',
     topo: 'Topografisch', sat: 'Satellit', noData: 'Keine Daten', trajectory: 'Erwarteter Verlauf', ranking: 'Rangliste der Schutzgebiete', rankingSub: 'Veränderung ggü. Referenz · schwarze Marke bei -25 %', remaining: 'Noch zu reduzieren', apsReached: 'Schutzgebiete mit erreichtem Ziel', reached: 'Ziel erreicht', onTrack: 'Auf Kurs', toReinforce: 'Nachsteuern', late: 'Im Rückstand', export: 'Export', exportCsv: 'Daten (CSV)', exportCsvSub: 'Die 4 Diagramme · Wertetabellen', exportPdf: 'Drucken / PDF', exportPdfSub: 'Die 4 Karten auf einer Seite',
-    footer: 'Detaillierte Analyse nach Schutzgebiet, Gemeinde und Mikroeinzugsgebiet',
-    dashboard: 'PADDI-Dashboard.xlsx', ahead: 'über dem Ziel', delay: 'Rückstand',
+    ahead: 'über dem Ziel', delay: 'Rückstand',
   },
 };
 
@@ -684,14 +680,6 @@ export default function SuperficiesBrulees({ data }: any) {
               })}
             </ul>
           </section>
-
-          <a className="sbr-footer"
-             href="https://gizonline.sharepoint.com/:x:/r/sites/PADDIwithguests-01SEetSIG/Freigegebene%20Dokumente/Equipe%20Technique/03.%20Op%C3%A9rations/R%C3%A9alisation%20PO%20(par%20unit%C3%A9)/UCT%20Tan%C3%A0/Composante%200/SIG/2025-10-06_Tableau_de_Bord_Feux/TB_et_BDD/Tableau_de_Bord_PADDI.xlsx?d=w35ed3c1299264334a65aa1d2729d3042&csf=1&web=1&e=pze1XJ"
-             target="_blank" rel="noreferrer">
-            <FileSpreadsheet size={18} color="#16a34a" />
-            <span>{t.footer}</span>
-            <strong>{t.dashboard}</strong>
-          </a>
           </div>
         </aside>
 
