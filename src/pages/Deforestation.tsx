@@ -360,6 +360,21 @@ const estRegion = (p: any) => {
   return String(p?.admin_type ?? "").toLowerCase().startsWith("reg");
 };
 
+/* Superficie d'une géométrie (Polygon / MultiPolygon) en km², formule sphérique (rayon terrestre 6371 km) */
+const aireKm2 = (g: any): number => {
+  const anneau = (r: number[][]) => {
+    let s = 0;
+    for (let i = 0; i < r.length - 1; i++) {
+      const [x1, y1] = r[i], [x2, y2] = r[i + 1];
+      s += ((x2 - x1) * Math.PI) / 180 * (2 + Math.sin((y1 * Math.PI) / 180) + Math.sin((y2 * Math.PI) / 180));
+    }
+    return Math.abs((s * 6371 * 6371) / 2);
+  };
+  if (g?.type === "Polygon") return anneau(g.coordinates[0]);
+  if (g?.type === "MultiPolygon") return g.coordinates.reduce((a: number, p: number[][][]) => a + anneau(p[0]), 0);
+  return 0;
+};
+
 const makeFmt = (loc: string) => ({
   ha: (v: number) => `${v.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ha`,
   int: (v: number) => Math.round(v).toLocaleString(loc),
@@ -529,6 +544,11 @@ const CSS = `
 .df-lbl{background:none;border:0}
 .df-lbl span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;color:#0f172a;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
 .df-load{padding:30px;text-align:center;color:var(--bleu);font-weight:600}
+.df-inset{position:absolute;right:8px;top:8px;z-index:1000;width:min(210px,40%);background:rgba(255,255,255,.95);color:#0f172a;border-radius:10px;padding:6px;box-shadow:0 1px 6px rgba(0,0,0,.28);font-size:11px}
+.df-inset-map{position:relative;height:150px;border-radius:6px;overflow:hidden;margin-bottom:5px}
+.df-inset-t{display:flex;flex-direction:column;gap:2px;padding:0 2px}
+.df-inset-t b{font-size:12px;color:#14532d}
+.df-inset-t span{color:#475569}
 .df .leaflet-tooltip{font-size:12px;font-weight:600;line-height:1.5}
 @media(max-width:560px){.df-lg{font-size:10px;padding:4px 6px}.df-legend{max-width:80%}.df-apbox{max-width:75%}}
 @media(prefers-reduced-motion:reduce){.df *{transition:none!important}}
@@ -915,16 +935,17 @@ const Resize = () => {
   return null;
 };
 
-const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZones, periph, regions, regionZone, apStats }: any) => {
+const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZones, periph, regions, regionZone, apStats, regionArea, insetAps }: any) => {
   const [fond, setFond] = useState("topo");
   const [metric, setMetric] = useState<"cum" | "year">("cum");
   const [show, setShow] = useState<any>({ communes: true, labels: true, bubbles: true, ap: true, periph: true, regions: false, pixels: true });
   const scale = metric === "cum" ? SCALE_CUM : SCALE_YEAR;
   // mémorisé : sinon le masque serait recréé à chaque rendu
   const focus = useMemo(
-    () => (apZones.length ? [...apZones, ...periph] : regionZone ? [regionZone] : []),
+    () => (regionZone ? [regionZone] : apZones.length ? [...apZones, ...periph] : []),
     [apZones, periph, regionZone]
   );
+  const regionArr = useMemo(() => (regionZone ? [regionZone] : []), [regionZone]);
   const layers: [string, string][] = [["communes", t.lCommunes], ["labels", t.lLabels], ["bubbles", t.lBubbles], ["pixels", t.lPixels], ["ap", t.lAP], ["periph", t.lPeriph], ["regions", t.lRegions]];
   const tip = (z: any) =>
     `<b>${z.nom}</b><br/>${t.tipLoss} ${year} : ${f.ha(z.lossYear)}<br/>${t.tipCum} : ${f.ha(z.cum)}${z.pctCum != null ? ` (${f.pct(z.pctCum)})` : ""}<br/>${t.tipCover} : ${f.ha(z.cover)}<br/>${t.tipRemaining} : ${f.ha(z.remaining)}`;
@@ -985,6 +1006,28 @@ const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZ
             <b>{ap}</b><span>{t.apBox}</span>
             <div><span>{t.tipLoss} {year}</span><strong>{f.ha(apStats.loss)}</strong></div>
             <div><span>{t.tipCum}</span><strong>{f.ha(apStats.cum)}{apStats.pct != null ? ` (${f.pct(apStats.pct)})` : ""}</strong></div>
+          </div>
+        )}
+
+        {regionZone && (
+          <div className="df-inset">
+            {insetAps.length > 0 && (
+              <div className="df-inset-map">
+                <MapContainer
+                  bounds={MADAGASCAR} style={{ height: "100%", width: "100%" }} zoomControl={false} attributionControl={false}
+                  dragging={false} scrollWheelZoom={false} doubleClickZoom={false} touchZoom={false} boxZoom={false} keyboard={false}
+                >
+                  <TileLayer url={FONDS.topo.url} />
+                  <Layer zones={regionArr} cle={`ir${regionZone.nom}`} style={() => ({ interactive: false, color: "#0f766e", weight: 1.5, fillColor: "#0f766e", fillOpacity: 0.2 })} />
+                  <Layer zones={insetAps} cle={`ia${regionZone.nom}`} style={() => ({ interactive: false, color: "#052e16", weight: 1, fillColor: "#22c55e", fillOpacity: 0.8 })} />
+                </MapContainer>
+              </div>
+            )}
+            <div className="df-inset-t">
+              <b>{regionZone.nom}</b>
+              <span>{f.int(regionArea)} km² · {f.int(regionArea * 100)} ha</span>
+              {insetAps.length > 0 && <span>{insetAps.length} {insetAps.length > 1 ? "aires protégées" : "aire protégée"}</span>}
+            </div>
           </div>
         )}
 
@@ -1076,6 +1119,8 @@ export default function Deforestation() {
   const onRegion = (r: string) => { setRegion(r); const l = apsIn(r); if (ap !== TOUTES && !l.includes(ap)) setAp(l[0]); };
 
   const regionZone = useMemo(() => regionsZ.find((z) => z.nom === region) || null, [region, regionsZ]);
+  const regionArea = useMemo(() => (regionZone ? aireKm2(regionZone.feature.geometry) : 0), [regionZone]);
+  const insetAps = useMemo(() => (regionZone ? apZ.filter((z) => zoneIn(z, regionZone)) : []), [regionZone, apZ]);
   // aires concernées : une seule, ou toutes celles de la région choisie
   const apSel = isAll ? apsIn(region) : [ap];
   const apZones = isAll
@@ -1330,7 +1375,7 @@ export default function Deforestation() {
 
             <DefMap
               t={t} f={f} ap={ap} year={year} years={years} setYear={setYear} playing={playing} onPlay={onPlay}
-              communes={communesMap} apZones={apZones} periph={periphSel} regions={regionsZ} regionZone={regionZone} apStats={apStats}
+              communes={communesMap} apZones={apZones} periph={periphSel} regions={regionsZ} regionZone={regionZone} apStats={apStats} regionArea={regionArea} insetAps={insetAps}
             />
           </div>
         </>
