@@ -9,7 +9,7 @@ import {
   LayoutDashboard, BarChart3, Flame, Trees, Users, Globe2, Landmark, MapPinned,
   Library, ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Home,
   FolderKanban, Database, Briefcase, DollarSign, Gavel, Activity, Store,
-  Wallet, CalendarCheck, LogOut, Menu, X, ShieldAlert, Mountain, TrendingUp, Calculator, Bell,
+  Wallet, CalendarCheck, LogOut, Menu, X, ShieldAlert, Mountain, TrendingUp, Calculator, Bell, Coins,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -41,6 +41,7 @@ const sidebarTxt = {
     microEnterprises: "Micro-entreprises",
 
     costMonitoring: "Suivi des coûts",
+    programBudget: "Budget du programme",
     annualActivityMonitoring: "Suivi des activités annuelles",
 
     library: "Bibliothèque",
@@ -100,6 +101,7 @@ const sidebarTxt = {
     microEnterprises: "Orinasa madinika",
 
     costMonitoring: "Fanaraha-maso ny fandaniana",
+    programBudget: "Tetibolan'ny programa",
     annualActivityMonitoring: "Fanaraha-maso ny asa isan-taona",
 
     library: "Tranomboky",
@@ -158,6 +160,7 @@ const sidebarTxt = {
     microEnterprises: "Micro-enterprises",
 
     costMonitoring: "Cost Monitoring",
+    programBudget: "Programme budget",
     annualActivityMonitoring: "Annual Activity Monitoring",
 
     library: "Library",
@@ -216,6 +219,7 @@ const sidebarTxt = {
     microEnterprises: "Kleinstunternehmen",
 
     costMonitoring: "Kostenüberwachung",
+    programBudget: "Programmbudget",
     annualActivityMonitoring: "Jährliche Aktivitätsüberwachung",
 
     library: "Bibliothek",
@@ -297,7 +301,10 @@ const MENUS: Record<string, Entree[]> = {
         lien("micro", Store, "microEnterprises", "micro-entreprises"),
       ]),
     ]),
-    lien("couts", Wallet, "costMonitoring", "suivi-couts"),
+    // « Suivi des coûts » est une page ET un groupe : il ouvre sa page et déplie ses sous-pages
+    groupe("couts", Wallet, "costMonitoring", [
+      lien("budget-programme", Coins, "programBudget", "budget-programme"),
+    ], "suivi-couts"),
     lien("annuel", CalendarCheck, "annualActivityMonitoring", "suivi-activites-annuelles"),
     lien("biblio", Library, "library", "bibliotheque"),
   ],
