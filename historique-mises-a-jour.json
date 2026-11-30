@@ -1,6 +1,34 @@
 {
   "entries": [
     {
+      "id": "1796043547191-j81gpj",
+      "date": "2026-11-30T12:59:07.191Z",
+      "utilisateur": "Zo",
+      "identifiant": "Zo",
+      "annee": 2031,
+      "mois": "Décaissement par instrument",
+      "uc": "Programme",
+      "nombreColonnesModifiees": 2,
+      "changements": [
+        {
+          "colonne": "Novembre 2026 — Frais généraux + TVA GER",
+          "ancienneValeur": 141725.43,
+          "nouvelleValeur": 157940.63,
+          "uc": "Décaissement par instrument",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre 2026 — Total",
+          "ancienneValeur": 1123648.79,
+          "nouvelleValeur": 1139863.99,
+          "uc": "Décaissement par instrument",
+          "annee": 2026,
+          "mois": "Novembre"
+        }
+      ]
+    },
+    {
       "id": "1796026550939-Toky",
       "date": "2026-11-30T08:15:50.939Z",
       "utilisateur": "Toky",
