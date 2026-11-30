@@ -309,6 +309,8 @@ const DATA = {
 const PROP = { region: "name", ap: "nom_ap", periph: "nom_ap", commune: "NAME_4" };
 
 const MADAGASCAR: L.LatLngBoundsExpression = [[-26, 42.3], [-11.5, 50.9]];
+// valeur spéciale du filtre « Aire protégée » : toutes les aires de la région choisie
+const TOUTES = "Toutes les aires protégées";
 const FONDS: Record<string, { url: string; attr: string }> = {
   topo: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri" },
   satellite: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri" },
@@ -955,7 +957,7 @@ const DefMap = ({ t, f, ap, year, years, setYear, playing, onPlay, communes, apZ
           <Focus zones={focus} />
           {show.pixels && <CouchePerte debut={metric === "cum" ? years[0] : year} fin={year} />}
           {show.pixels && focus.length > 0 && <MasqueZones zones={focus} />}
-          {show.regions && <Layer zones={regions} cle={regionZone?.nom || "all"} style={(z: Zone) => ({ interactive: false, color: regionZone && z.nom === regionZone.nom ? "#0f766e" : "#475569", weight: regionZone && z.nom === regionZone.nom ? 2.5 : 1, fillColor: "#0f766e", fillOpacity: regionZone && z.nom === regionZone.nom ? 0.12 : 0.03 })} />}
+          {(show.regions || regionZone) && <Layer zones={regions} cle={regionZone?.nom || "all"} style={(z: Zone) => ({ interactive: false, color: regionZone && z.nom === regionZone.nom ? "#0f766e" : "#475569", weight: regionZone && z.nom === regionZone.nom ? 2.5 : 1, fillColor: "#0f766e", fillOpacity: regionZone && z.nom === regionZone.nom ? 0.12 : 0.03 })} />}
           {show.communes && (
             <Layer
               zones={communes}
@@ -1022,7 +1024,8 @@ export default function Deforestation() {
   const [airesF] = useGeo(DATA.aires);
   const [periphF] = useGeo(DATA.peripheries);
   const [communesGeoF] = useGeo(DATA.communesGeo);
-  const gfw = useGfwCommunes(ap, useGfw);
+  const isAll = ap === TOUTES;
+  const gfw = useGfwCommunes(ap, useGfw && !isAll);
 
   // Régions : on ne garde que le niveau région (les districts du même fichier sont exclus)
   const regionsZ = useMemo(() => {
@@ -1065,12 +1068,16 @@ export default function Deforestation() {
   const apsIn = (r: string) => { const l = r === "all" ? apNames : apNames.filter((n) => regionsOfAp[n]?.includes(r)); return l.length ? l : apNames; };
   const apOptions = apsIn(region);
   useEffect(() => {
-    if (apNames.length && !apNames.includes(ap)) setAp(apNames.includes("Ankarafantsika") ? "Ankarafantsika" : apNames[0]);
+    if (apNames.length && ap !== TOUTES && !apNames.includes(ap)) setAp(apNames.includes("Ankarafantsika") ? "Ankarafantsika" : apNames[0]);
   }, [apNames]);
-  const onRegion = (r: string) => { setRegion(r); const l = apsIn(r); if (!l.includes(ap)) setAp(l[0]); };
+  const onRegion = (r: string) => { setRegion(r); const l = apsIn(r); if (ap !== TOUTES && !l.includes(ap)) setAp(l[0]); };
 
   const regionZone = useMemo(() => regionsZ.find((z) => z.nom === region) || null, [region, regionsZ]);
-  const apZones = apGeo[ap] || [];
+  // aires concernées : une seule, ou toutes celles de la région choisie
+  const apSel = isAll ? apsIn(region) : [ap];
+  const apZones = isAll
+    ? apZ.filter((z) => apSel.some((n) => sameArea(z.nom, n)))
+    : apGeo[ap] || [];
   const periphSel = useMemo(() => {
     if (!apZones.length) return [];
     const byName = periphZ.filter((p) => sameArea(p.nom, ap) || apZones.some((a) => sameArea(p.nom, a.nom)));
@@ -1087,7 +1094,11 @@ export default function Deforestation() {
   const onPlay = () => { if (!playing && year >= maxYear) setYear(minYear); setPlaying((p) => !p); };
 
   /* ===================== CALCULS ===================== */
-  const P = useMemo(() => baseDef.filter((ft) => same(ft.properties.AP, ap)).map((ft) => ft.properties), [baseDef, ap]);
+  const P = useMemo(
+    () => baseDef.filter((ft) => apSel.some((n) => same(ft.properties.AP, n))).map((ft) => ft.properties),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseDef, apSel.join("|")]
+  );
 
   // Communes riveraines : la perte annuelle de la base est remplacée, année par année,
   // par celle de Global Forest Watch quand elle est disponible.
@@ -1208,6 +1219,7 @@ export default function Deforestation() {
     const near = communesGeoZ.filter((z) => touch(z.bbox, box));
     let list = near.filter((z) => names.has(norm(z.nom)));
     if (!list.length) list = near.filter((z) => apZones.some((a) => around(z, a)));
+    console.info("[déforestation] communes géo :", communesGeoZ.length, "au total,", near.length, "proches,", list.length, "retenues (noms de la base :", names.size, ")");
     return list.map((z) => { const c = L.geoJSON(z.feature).getBounds().getCenter(); return { ...z, center: [c.lat, c.lng] as [number, number] }; });
   }, [communesGeoZ, apZones, periphSel, com]);
 
@@ -1273,6 +1285,7 @@ export default function Deforestation() {
           <div className="df-f">
             <label htmlFor="df-ap"><MapPin size={14} />{t.protectedArea}</label>
             <select id="df-ap" value={ap} onChange={(e) => setAp(e.target.value)}>
+              <option value={TOUTES}>{TOUTES}</option>
               {apOptions.map((a) => <option key={a}>{a}</option>)}
             </select>
           </div>
