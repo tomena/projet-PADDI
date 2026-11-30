@@ -299,8 +299,7 @@ const ANTENNE_PAR_REGION: Record<string, string> = {
   diana: "Diana",
   boeny: "Boeny",
   amoronimania: "Amoron'i Mania",
-  vakinankaratra: "Tanà",
-  vakinakaratra: "Tanà", // orthographe tolérée
+  vakinankaratra: "Amoron'i Mania",
   atsimoatsinanana: "Atsimo-Atsinanana",
   anosy: "Anosy",
 };
