@@ -1,14 +1,13 @@
 /**
- * PanneauIndicateurs.tsx — version corrigée
+ * PanneauIndicateurs.tsx
  *
  * - Économie : marchés et routes, issus d'OpenStreetMap (OsmIndicateurs).
- * - Social   : santé issue du wiki OSM « Formations Sanitaires / Suivi » (SanteFormations).
- *              OsmIndicateurs n'est plus appelé pour le social, donc plus de requête Overpass ici.
- *
- * La carte de Madagascar et les filtres région / district / commune ne changent pas.
+ * - Social   : santé et éducation (SanteFormations). La population RGPH3 est
+ *              affichée dans le bandeau de la zone, avant Santé / Éducation.
  */
 import OsmIndicateurs from "./OsmIndicateurs";
 import SanteFormations from "./SanteFormations";
+import { usePopulation, PopulationBandeau } from "./Population";
 import { TERR_TEXTS, type Lang } from "./territoireTexts";
 
 export type ZoneSel = {
@@ -31,6 +30,13 @@ export default function PanneauIndicateurs({
 }) {
   const tx = TERR_TEXTS[lang];
 
+  // Hook appelé avant tout return conditionnel (règle des hooks).
+  const pop = usePopulation({
+    region: zone.region,
+    district: zone.district,
+    commune: zone.commune,
+  });
+
   if (!zone.niveau) return <p className="at-note">{tx.choisir}</p>;
   if (zone.niveau === "parcelle") {
     return <p className="at-alert" role="alert">{tx.parcelleNonSupportee}</p>;
@@ -42,6 +48,7 @@ export default function PanneauIndicateurs({
         region={zone.region}
         district={zone.district}
         commune={zone.commune}
+        population={<PopulationBandeau pop={pop} />}
       />
     );
   }
