@@ -4,7 +4,7 @@
 const GROUPES: string[][] = [
   ["Tôlanaro", "Taolagnaro", "Taolanaro", "Tolagnaro"],
   ["Boeny", "Boeni"],
-  ["Toliara", "Toliary"],
+  ["Toliara I", "Toliary-I"],
 ];
 
 const brut = (s: unknown) =>
