@@ -1,9 +1,10 @@
-// Population.tsx : population RGPH3 (2018) par région, district et commune
+// Population.tsx : population RGPH3 (T_TL, 2018) par région, district et commune
 import { useEffect, useMemo, useState } from "react";
 
 export const POP_URL = "/data/nombre_population_mada_rgph3.geojson";
 const ANNEE_REF = 2018;   // T_TL = recensement RGPH3
 const ANNEE_DEBUT = 2009; // T_TL_2009
+const ANNEES = ANNEE_REF - ANNEE_DEBUT;
 
 type Ligne = { r: string; d: string; c: string; pop: number; pop09: number | null };
 export type Zone = { region: string | null; district: string | null; commune: string | null };
@@ -47,28 +48,26 @@ function charger(): Promise<Ligne[]> {
   return CHARGE;
 }
 
-/* ----- calcul : somme des lignes ADM4 de la zone ----- */
+/* ----- calcul : somme des lignes ADM4 de la zone (sans sélection = Madagascar) ----- */
 function calculer(lignes: Ligne[], z: Zone): Stat | null {
-  if (!z.region) return null;
-  const r = norm(z.region);
+  const r = z.region ? norm(z.region) : null;
   const d = z.district ? norm(z.district) : null;
   const c = z.commune ? norm(z.commune) : null;
 
-  const sel = lignes.filter((l) => l.r === r && (!d || l.d === d) && (!c || l.c === c));
+  const sel = lignes.filter((l) => (!r || l.r === r) && (!d || l.d === d) && (!c || l.c === c));
   if (!sel.length) return null;
 
   const total = sel.reduce((s, l) => s + l.pop, 0);
   const complet = sel.every((l) => l.pop09 != null);
   const pop09 = complet ? sel.reduce((s, l) => s + (l.pop09 as number), 0) : null;
 
-  const annees = ANNEE_REF - ANNEE_DEBUT;
   const variation = pop09 && pop09 > 0 ? (total / pop09 - 1) * 100 : null;
-  const tcam = pop09 && pop09 > 0 && total > 0 ? ((total / pop09) ** (1 / annees) - 1) * 100 : null;
+  const tcam = pop09 && pop09 > 0 && total > 0 ? ((total / pop09) ** (1 / ANNEES) - 1) * 100 : null;
 
   return { total, pop09, tcam, variation };
 }
 
-/* ----- hook ----- */
+/* ----- hook : à appeler dans le composant parent, jamais dans le JSX ----- */
 export function usePopulation(zone: Zone) {
   const [lignes, setLignes] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState(false);
@@ -90,58 +89,47 @@ export function usePopulation(zone: Zone) {
     stat,
     chargement: !lignes && !erreur,
     erreur,
-    nonApparie: !!lignes && !!zone.region && stat === null,
   };
 }
 
-/* ----- affichage ----- */
+/* ----- affichage compact : population | TC : x % ----- */
 const fmt = (n: number, d = 0) =>
   n.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
 
 export const POP_CSS = `
-.pop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 14px;
-  background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:14px;
-  color:var(--text,#1c2822);font-size:14px}
-.pop-nom{font-family:'Newsreader',Georgia,serif;font-size:18px;font-weight:500}
-.pop-sep{width:1px;height:20px;background:var(--border,#d8d4c8)}
-.pop-val{font-family:'Newsreader',Georgia,serif;font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
-.pop-val small{font-size:13px;color:var(--text-3,#7a867f);margin-left:3px}
-.pop-tcam{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px}
+.pop-inline{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text,#1c2822)}
+.pop-inline b{font-weight:600;font-variant-numeric:tabular-nums}
+.pop-inline .pop-sep{width:1px;height:16px;background:var(--border,#d8d4c8)}
+.pop-tcam{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
 .pop-tcam.up{background:rgba(127,176,105,.22);color:#3f6b2c}
 .pop-tcam.down{background:rgba(178,58,46,.14);color:#9a2b20}
-.pop-src{margin-left:auto;font-size:11.5px;color:var(--text-3,#7a867f)}
 .pop-muted{font-size:13px;color:var(--text-3,#7a867f)}
 `;
 
-export function PopulationBar({ nom, pop }: { nom: string; pop: ReturnType<typeof usePopulation> }) {
+export function PopulationInline({ pop }: { pop: ReturnType<typeof usePopulation> }) {
   const s = pop.stat;
+  if (pop.erreur) {
+    return <span className="pop-inline pop-muted"><style>{POP_CSS}</style>Population indisponible</span>;
+  }
+  if (pop.chargement || !s) {
+    return <span className="pop-inline pop-muted"><style>{POP_CSS}</style>…</span>;
+  }
+  const tc = s.tcam;
   return (
-    <div className="pop-bar">
+    <span className="pop-inline">
       <style>{POP_CSS}</style>
-      <span className="pop-nom">{nom}</span>
+      <b>{fmt(s.total)} hab.</b>
       <span className="pop-sep" aria-hidden />
-      {pop.erreur ? (
-        <span className="pop-muted">Population indisponible</span>
-      ) : pop.chargement ? (
-        <span className="pop-muted">…</span>
-      ) : s ? (
-        <>
-          <span className="pop-val">
-            {fmt(s.total)}<small>habitants</small>
-          </span>
-          {s.tcam != null && (
-            <span
-              className={`pop-tcam ${s.tcam >= 0 ? "up" : "down"}`}
-              title={`Variation totale ${fmt(s.variation ?? 0, 1)} % entre ${ANNEE_DEBUT} et ${ANNEE_REF}`}
-            >
-              TCAM {ANNEE_DEBUT}–{ANNEE_REF} : {s.tcam >= 0 ? "+" : ""}{fmt(s.tcam, 2)} %/an
-            </span>
-          )}
-        </>
+      {tc != null ? (
+        <span
+          className={`pop-tcam ${tc >= 0 ? "up" : "down"}`}
+          title={`TCAM ${ANNEE_DEBUT}–${ANNEE_REF} (RGPH3) : variation totale ${fmt(s.variation ?? 0, 1)} %`}
+        >
+          TC : {tc >= 0 ? "+" : ""}{fmt(tc, 2)} %
+        </span>
       ) : (
-        <span className="pop-muted">Non apparié à la base RGPH3</span>
+        <span className="pop-muted">TC : —</span>
       )}
-      <span className="pop-src">RGPH3 · {ANNEE_REF}</span>
-    </div>
+    </span>
   );
 }
