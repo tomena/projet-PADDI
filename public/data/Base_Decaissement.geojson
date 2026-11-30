@@ -641,8 +641,8 @@
         "Construction (LP 005)": 0,
         "Financements": 0,
         "Charges de fonctionnement et divers": 69586.55,
-        "Frais généraux + TVA GER": 141725.43,
-        "Total": 1123648.79,
+        "Frais généraux + TVA GER": 157940.63,
+        "Total": 1139863.99,
         "Output 0": null,
         "Output 1": null,
         "Output 2": null,
@@ -1833,6 +1833,6 @@
   },
   "dates_source": {
     "composante": "23/11/2026",
-    "instrument": "26/11/2026"
+    "instrument": "30/11/2026"
   }
 }
