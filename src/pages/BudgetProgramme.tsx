@@ -33,6 +33,7 @@ const fr = {
   month: "Mois",
   all: "Tous",
   reset: "Réinitialiser",
+  filters: "Filtres",
 
   budgetTotal: "Budget total",
   cumulative: "Décaissé cumulé",
@@ -85,6 +86,7 @@ const mg: Txt = {
   month: "Volana",
   all: "Rehetra",
   reset: "Avereno",
+  filters: "Sivana",
 
   budgetTotal: "Tetibola manontolo",
   cumulative: "Voavoaka vokatra",
@@ -135,6 +137,7 @@ const en: Txt = {
   month: "Month",
   all: "All",
   reset: "Reset",
+  filters: "Filters",
 
   budgetTotal: "Total budget",
   cumulative: "Cumulative disbursed",
@@ -185,6 +188,7 @@ const de: Txt = {
   month: "Monat",
   all: "Alle",
   reset: "Zurücksetzen",
+  filters: "Filter",
 
   budgetTotal: "Gesamtbudget",
   cumulative: "Kumulierte Auszahlung",
@@ -309,7 +313,7 @@ const CSS = `
 @media (min-width:2560px){.bp-wrap{zoom:1.5}}
 
 /* en-tête */
-.bp-hero{position:relative;overflow:hidden;border-radius:16px;padding:20px 22px;color:#fff;
+.bp-hero{position:relative;overflow:hidden;border-radius:16px;padding:18px 22px;color:#fff;
   background:linear-gradient(120deg,#0b2a66 0%,#0a4cb3 60%,#1e6fe0 100%);
   display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
 .bp-hero::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
@@ -317,11 +321,15 @@ const CSS = `
 .bp-logo{width:52px;height:52px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .bp-h1{font-size:clamp(17px,1.2vw + 10px,24px);font-weight:900;letter-spacing:-.3px;line-height:1.15}
 .bp-sub{font-size:13px;opacity:.85;margin-top:3px}
-.bp-chip{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;
+.bp-hero-right{position:relative;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bp-chip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;
   background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);font-size:12px;font-weight:700;white-space:nowrap}
+.bp-btn-hero{height:36px;padding:0 14px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;
+  gap:6px;cursor:pointer;border:1px solid #fff;background:#fff;color:#0a4cb3;white-space:nowrap;font-family:inherit}
+.bp-btn-hero:hover{background:#dbeafe}
 
-/* indicateurs clés */
-.bp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+/* rangée d'indicateurs : filtres + 3 KPI */
+.bp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
 .bp-kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;
   display:flex;gap:12px;align-items:center;min-width:0}
 .bp-kpi-ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -330,31 +338,32 @@ const CSS = `
 .bp-kpi-val{font-size:clamp(15px,.8vw + 10px,20px);font-weight:900;color:var(--text);margin-top:3px;white-space:nowrap}
 .bp-kpi-sub{font-size:11px;color:var(--text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* barre de filtres */
-.bp-toolbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;background:var(--surface);
-  border:1px solid var(--border);border-radius:14px;padding:12px}
-.bp-field{display:flex;flex-direction:column;gap:4px;min-width:140px}
+.bp-filter{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:8px;min-width:0}
+.bp-filter-row{display:flex;gap:8px;align-items:flex-end;min-width:0}
+.bp-field{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 .bp-field label{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase}
-.bp-select{height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
-  padding:0 10px;font-size:14px;font-weight:700;font-family:inherit}
-.bp-spacer{flex:1}
-.bp-date{font-size:11px;color:var(--text-3);font-weight:600;align-self:center}
-.bp-date strong{color:var(--text-2);font-weight:800}
-.bp-btn{height:36px;padding:0 14px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;
-  gap:6px;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);color:var(--text);white-space:nowrap;font-family:inherit}
+.bp-select{height:34px;width:100%;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+  padding:0 8px;font-size:13px;font-weight:700;font-family:inherit;box-sizing:border-box;min-width:0}
+.bp-btn{height:30px;padding:0 10px;border-radius:8px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+  white-space:nowrap;font-family:inherit;align-self:flex-start}
 .bp-btn:hover{border-color:var(--accent)}
-.bp-btn-primary{background:var(--accent);color:#fff;border-color:transparent}
-.bp-btn-primary:hover{filter:brightness(1.08)}
-.bp-select:focus-visible,.bp-btn:focus-visible,.bp-cta-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bp-select:focus-visible,.bp-btn:focus-visible,.bp-btn-hero:focus-visible,.bp-cta-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* grille principale */
-.bp-main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+/* grille principale : colonne gauche empilée, carte droite étirée à la même hauteur */
+.bp-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.bp-left{display:flex;flex-direction:column;gap:14px;min-width:0}
 .bp-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;min-width:0;
   display:flex;flex-direction:column;gap:12px}
-.bp-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .bp-card-title{font-size:13px;font-weight:900;letter-spacing:.02em;color:var(--text)}
 .bp-card-note{font-size:11px;color:var(--text-3);font-weight:600}
 .bp-unit{font-size:11px;color:var(--text-3);font-weight:700}
+
+/* décaissement annuel : graphique + donut du taux */
+.bp-annual-body{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}
+.bp-rate{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.bp-rate-lbl{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
 
 /* répartition par instrument */
 .bp-inst-list{display:flex;flex-direction:column}
@@ -374,29 +383,23 @@ const CSS = `
 .bp-total-val{font-size:14px;font-weight:900;color:var(--text);white-space:nowrap}
 .bp-total-pct{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff;white-space:nowrap}
 
-/* titre de section */
-.bp-section{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);
-  display:flex;align-items:center;gap:10px}
-.bp-section::after{content:"";flex:1;height:1px;background:var(--border)}
-
-/* cartes par instrument */
-.bp-icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.bp-icard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;
-  display:flex;flex-direction:column;gap:12px;border-top-width:3px;min-width:0}
+/* cartes par instrument (dans la colonne de gauche) */
+.bp-icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.bp-icard{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;
+  display:flex;flex-direction:column;gap:10px;border-top-width:3px;min-width:0}
 .bp-icard-head{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;letter-spacing:.03em;
   text-transform:uppercase;color:var(--text);line-height:1.25}
-.bp-icard-body{display:flex;align-items:center;gap:14px}
-.bp-icard-stats{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.bp-icard-body{display:flex;align-items:center;gap:12px}
+.bp-icard-stats{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .bp-stat-l{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase}
 .bp-stat-v{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap}
 
 /* pied de page */
 .bp-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:stretch}
-.bp-legend{display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:700;color:var(--text-2)}
-.bp-legend-items{display:flex;flex-wrap:wrap;gap:8px 14px}
+.bp-legend-items{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;font-weight:700;color:var(--text-2)}
 .bp-legend-item{display:flex;align-items:center;gap:6px}
 .bp-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
-.bp-info{display:flex;gap:8px;font-size:11px;color:var(--text-2);line-height:1.5}
+.bp-info{display:flex;gap:8px;font-size:11px;color:var(--text-2);line-height:1.5;margin-top:4px}
 .bp-cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--green-soft);
   border:1px solid var(--border);border-radius:14px;padding:14px 16px}
 .bp-cta-ico{width:38px;height:38px;border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -414,7 +417,8 @@ const CSS = `
 }
 @container bp (max-width:560px){
   .bp-kpis{grid-template-columns:minmax(0,1fr)}
-  .bp-chip{width:100%;justify-content:center}
+  .bp-annual-body{grid-template-columns:minmax(0,1fr)}
+  .bp-rate{flex-direction:row;justify-content:center}
 }
 @media (max-width:640px){.bp-select{font-size:16px}}
 `;
@@ -448,12 +452,12 @@ function InstrumentCard({ title, color, icon: Icon, percent, dec, plan, labels, 
     <div className="bp-icard" style={{ borderTopColor: color }}>
       <div className="bp-icard-head">
         <span className="bp-inst-ico" style={{ background: `${color}1f` }}>
-          <Icon size={15} color={color} />
+          <Icon size={14} color={color} />
         </span>
         <span>{title}</span>
       </div>
       <div className="bp-icard-body">
-        <Ring percent={percent} color={c} size={100} inner={28} outer={46} font={15} />
+        <Ring percent={percent} color={c} size={92} inner={25} outer={42} font={14} />
         <div className="bp-icard-stats">
           <div>
             <div className="bp-stat-l">{labels.disbursed}</div>
@@ -469,7 +473,7 @@ function InstrumentCard({ title, color, icon: Icon, percent, dec, plan, labels, 
   );
 }
 
-function KpiCard({ icon: Icon, tint, label, value, sub, children }: any) {
+function KpiCard({ icon: Icon, tint, label, value, sub }: any) {
   return (
     <div className="bp-kpi">
       <div className="bp-kpi-ico" style={{ background: `${tint}1f` }}>
@@ -479,7 +483,6 @@ function KpiCard({ icon: Icon, tint, label, value, sub, children }: any) {
         <div className="bp-kpi-lbl">{label}</div>
         <div className="bp-kpi-val">{value}</div>
         {sub && <div className="bp-kpi-sub">{sub}</div>}
-        {children}
       </div>
     </div>
   );
@@ -615,7 +618,7 @@ export default function BudgetProgramme() {
       <style>{CSS}</style>
       <div className="bp-wrap">
 
-        {/* ============ EN-TÊTE ============ */}
+        {/* ============ EN-TÊTE : titre à gauche ; date + bouton à droite ============ */}
         <header className="bp-hero">
           <div className="bp-brand">
             <div className="bp-logo"><IconeSuiviCouts size={44} /></div>
@@ -624,95 +627,104 @@ export default function BudgetProgramme() {
               <div className="bp-sub">{t.subtitle}</div>
             </div>
           </div>
-          <div className="bp-chip">
-            <CalendarDays size={16} aria-hidden="true" />
-            {t.updated} : {dateAffichee}
+          <div className="bp-hero-right">
+            <div className="bp-chip">
+              <CalendarDays size={16} aria-hidden="true" />
+              {t.updated} : {dateAffichee}
+            </div>
+            <button type="button" className="bp-btn-hero" onClick={() => setShowLogin(true)}>
+              <RefreshCw size={14} />{t.update}
+            </button>
           </div>
         </header>
 
-        {/* ============ INDICATEURS CLÉS ============ */}
+        {/* ============ RANGÉE : filtres + Budget total + Décaissé cumulé + Reste à décaisser ============ */}
         <section className="bp-kpis" aria-label="Indicateurs clés">
+          <div className="bp-filter">
+            <div className="bp-filter-row">
+              <div className="bp-field">
+                <label htmlFor="bp-annee">{t.year}</label>
+                <select id="bp-annee" className="bp-select" value={annee}
+                  onChange={(e) => setAnnee(Number(e.target.value))}>
+                  {annees.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </div>
+              <div className="bp-field">
+                <label htmlFor="bp-mois">{t.month}</label>
+                <select id="bp-mois" className="bp-select" value={mois} onChange={(e) => setMois(e.target.value)}>
+                  <option value="Tous">{t.all}</option>
+                  {moisListe.map((m) => <option key={m} value={m}>{t.months[m] || m}</option>)}
+                </select>
+              </div>
+            </div>
+            <button type="button" className="bp-btn" onClick={handleReset}>
+              <RotateCcw size={13} />{t.reset}
+            </button>
+          </div>
+
           <KpiCard icon={Wallet} tint="#2563eb" label={t.budgetTotal} value={eur(budgetTotalProjet)} />
           <KpiCard icon={TrendingUp} tint="#16a34a" label={t.cumulative} value={eur(cumul)}
             sub={`${taux.toFixed(1)}% ${t.ofBudget}`} />
           <KpiCard icon={Target} tint="#f59e0b" label={t.remaining} value={eur(reste)}
             sub={`${(100 - taux).toFixed(1)}% ${t.remainingSub}`} />
-          <KpiCard icon={ArrowUpRight} tint={getProgressColor(taux)} label={t.rate}>
-            <div style={{ marginTop: 6 }}>
-              <div className="bp-bar" style={{ gridColumn: "auto" }}>
-                <div style={{ width: `${taux}%`, background: getProgressColor(taux) }} />
-              </div>
-            </div>
-          </KpiCard>
         </section>
-
-        {/* ============ FILTRES ============ */}
-        <div className="bp-toolbar">
-          <div className="bp-field">
-            <label htmlFor="bp-annee">{t.year}</label>
-            <select id="bp-annee" className="bp-select" value={annee}
-              onChange={(e) => setAnnee(Number(e.target.value))}>
-              {annees.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </div>
-          <div className="bp-field">
-            <label htmlFor="bp-mois">{t.month}</label>
-            <select id="bp-mois" className="bp-select" value={mois} onChange={(e) => setMois(e.target.value)}>
-              <option value="Tous">{t.all}</option>
-              {moisListe.map((m) => <option key={m} value={m}>{t.months[m] || m}</option>)}
-            </select>
-          </div>
-          <button type="button" className="bp-btn" onClick={handleReset}>
-            <RotateCcw size={14} />{t.reset}
-          </button>
-          <div className="bp-spacer" />
-          <button type="button" className="bp-btn bp-btn-primary" onClick={() => setShowLogin(true)}>
-            <RefreshCw size={14} />{t.update}
-          </button>
-        </div>
 
         {/* ============ GRILLE PRINCIPALE ============ */}
         <div className="bp-main">
-          {/* Évolution annuelle */}
-          <div className="bp-card">
-            <div className="bp-card-head">
+          {/* Colonne gauche : décaissement annuel + avancement par instrument, empilés */}
+          <div className="bp-left">
+            <div className="bp-card">
               <div>
                 <div className="bp-card-title">{t.annualTitle}</div>
                 <div className="bp-unit">{t.unit}</div>
               </div>
+              <div className="bp-annual-body">
+                <ResponsiveContainer width="100%" height={230}>
+                  <BarChart data={yearlyData} margin={{ top: 28, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <XAxis dataKey="year" tickLine={false} axisLine={{ stroke: "var(--border)" }}
+                      tick={{ fontSize: 12, fill: "var(--text-2)", fontWeight: 700 }} />
+                    <YAxis width={44} domain={[0, "auto"]} tickLine={false} axisLine={false}
+                      tickFormatter={(v) => (v === 0 ? "0" : `${v}M`)}
+                      tick={{ fontSize: 11, fill: "var(--text-3)", fontWeight: 700 }} />
+                    <Tooltip
+                      cursor={{ fill: "var(--surface-2)" }}
+                      contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
+                      formatter={(v: any, _n: any, p: any) => [`${Number(v).toFixed(2)} M€ (${p?.payload?.percent ?? 0}%)`, t.cumulative]}
+                    />
+                    <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={38}>
+                      {yearlyData.map((entry, index) => (
+                        <Cell key={index} fill={entry.value === maxYear ? "var(--accent)" : "var(--text-3)"} fillOpacity={entry.value === maxYear ? 1 : 0.45} />
+                      ))}
+                      <LabelList dataKey="value" position="top"
+                        formatter={(v: any) => `${Number(v).toFixed(2)}M`}
+                        style={{ fontSize: 11, fontWeight: 800, fill: "var(--text-2)" }} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+
+                <div className="bp-rate">
+                  <div className="bp-rate-lbl">{t.rate}</div>
+                  <Ring percent={taux} color={getProgressColor(taux)} size={130} inner={38} outer={60} font={18} />
+                </div>
+              </div>
             </div>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={yearlyData} margin={{ top: 28, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="year" tickLine={false} axisLine={{ stroke: "var(--border)" }}
-                  tick={{ fontSize: 12, fill: "var(--text-2)", fontWeight: 700 }} />
-                <YAxis width={44} domain={[0, "auto"]} tickLine={false} axisLine={false}
-                  tickFormatter={(v) => (v === 0 ? "0" : `${v}M`)}
-                  tick={{ fontSize: 11, fill: "var(--text-3)", fontWeight: 700 }} />
-                <Tooltip
-                  cursor={{ fill: "var(--surface-2)" }}
-                  contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
-                  formatter={(v: any, _n: any, p: any) => [`${Number(v).toFixed(2)} M€ (${p?.payload?.percent ?? 0}%)`, t.cumulative]}
-                />
-                <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={38}>
-                  {yearlyData.map((entry, index) => (
-                    <Cell key={index} fill={entry.value === maxYear ? "var(--accent)" : "var(--text-3)"} fillOpacity={entry.value === maxYear ? 1 : 0.45} />
-                  ))}
-                  <LabelList dataKey="value" position="top"
-                    formatter={(v: any) => `${Number(v).toFixed(2)}M`}
-                    style={{ fontSize: 11, fontWeight: 800, fill: "var(--text-2)" }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+
+            <div className="bp-card">
+              <div className="bp-card-title">{t.progressTitle}</div>
+              <div className="bp-icards">
+                {cartesInstruments.map((item, i) => (
+                  <InstrumentCard key={i} {...item} labels={rateLabels} eur={eur} />
+                ))}
+              </div>
+            </div>
           </div>
 
-          {/* Répartition par instrument */}
+          {/* Colonne droite : décaissement par instrument, étirée à la hauteur de la colonne gauche */}
           <div className="bp-card">
-            <div className="bp-card-head">
-              <div>
-                <div className="bp-card-title">{t.byInstrument}</div>
-                <div className="bp-card-note">{t.lastUpdateOn} {dateInstruments}</div>
-              </div>
+            <div>
+              <div className="bp-card-title">{t.byInstrument}</div>
+              <div className="bp-card-note">{t.lastUpdateOn} {dateInstruments}</div>
             </div>
 
             <div className="bp-inst-list">
@@ -746,26 +758,16 @@ export default function BudgetProgramme() {
           </div>
         </div>
 
-        {/* ============ AVANCEMENT PAR INSTRUMENT ============ */}
-        <div className="bp-section">{t.progressTitle}</div>
-        <div className="bp-icards">
-          {cartesInstruments.map((item, i) => (
-            <InstrumentCard key={i} {...item} labels={rateLabels} eur={eur} />
-          ))}
-        </div>
-
         {/* ============ PIED : LÉGENDE, INFO, ACTION ============ */}
         <div className="bp-footer">
           <div className="bp-card">
             <div className="bp-card-title">{t.legendTitle}</div>
-            <div className="bp-legend">
-              <div className="bp-legend-items">
-                {[["#ef4444", "0 – 25%"], ["#f59e0b", "25 – 50%"], ["#22c55e", "50 – 75%"], ["#2563eb", "75 – 100%"]].map(([c, label]) => (
-                  <span key={label} className="bp-legend-item">
-                    <span className="bp-dot" style={{ background: c }} />{label}
-                  </span>
-                ))}
-              </div>
+            <div className="bp-legend-items">
+              {[["#ef4444", "0 – 25%"], ["#f59e0b", "25 – 50%"], ["#22c55e", "50 – 75%"], ["#2563eb", "75 – 100%"]].map(([c, label]) => (
+                <span key={label} className="bp-legend-item">
+                  <span className="bp-dot" style={{ background: c }} />{label}
+                </span>
+              ))}
             </div>
             <div className="bp-info">
               <Info size={15} color="#16a34a" style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
