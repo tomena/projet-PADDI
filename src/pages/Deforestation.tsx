@@ -1134,21 +1134,43 @@ export default function Deforestation() {
   // perte annuelle de la région, calculée par GFW à partir de son contour (valable même sans aire protégée)
   const [perteRegionBrute, setPerteRegionBrute] = useState<{ nom: string; annees: { annee: number; ha: number }[] } | null>(null);
   const [perteErreur, setPerteErreur] = useState(false);
+  // régions déjà calculées (fichier committé par scripts/generer-perte-regions.mjs) ; null = pas encore lu
+  const [perteStock, setPerteStock] = useState<Record<string, { annee: number; ha: number }[]> | null>(null);
   useEffect(() => {
-    if (!regionZone) return;
+    fetch("/data/perte_regions.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setPerteStock(j?.regions ?? {}))
+      .catch(() => setPerteStock({}));
+  }, []);
+
+  useEffect(() => {
+    if (!regionZone || perteStock === null) return;
     const nom = regionZone.nom;
-    let on = true;
     setPerteErreur(false);
+
+    // 1. déjà dans le fichier : rien à calculer
+    if (perteStock[nom]) {
+      setPerteRegionBrute({ nom, annees: perteStock[nom] });
+      return;
+    }
+
+    // 2. absente : calcul GFW, puis gardé pour la session
+    let on = true;
     fetch("/api/gfw-perte", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ geometry: regionZone.feature.geometry }),
     })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((j) => { if (on) setPerteRegionBrute({ nom, annees: j.annees || [] }); })
+      .then((j) => {
+        if (!on) return;
+        const annees = j.annees || [];
+        setPerteRegionBrute({ nom, annees });
+        setPerteStock((s) => ({ ...(s ?? {}), [nom]: annees }));
+      })
       .catch(() => { if (on) setPerteErreur(true); });
     return () => { on = false; };
-  }, [regionZone]);
+  }, [regionZone, perteStock]);
   // on ne montre que les données de la région actuellement choisie
   const regionPerte = useMemo(() => {
     if (!perteRegionBrute || !regionZone || perteRegionBrute.nom !== regionZone.nom) return null;
