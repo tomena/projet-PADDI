@@ -1,5 +1,9 @@
 /**
- * AnalyseTerritoriale.tsx — version 2.7 (aide à la décision, multilingue, 3 onglets)
+ * AnalyseTerritoriale.tsx — version 2.8 (aide à la décision, multilingue, 3 onglets)
+ *
+ * Nouveauté 2.8 : population RGPH3 (Population.tsx) affichée dans la barre de la carte,
+ * juste avant le filtre Points, sur l'onglet Social. Le total et le TC (TCAM 2009–2018)
+ * changent à chaque région, district et commune.
  *
  * Nouveauté 2.7 : régions (ADM1) et districts (ADM2) lus depuis le fichier local
  * /data/24_Region_114_district_Mada.geojson (24 régions, 114 districts, données OSM).
@@ -38,7 +42,7 @@ import { useSanteMap } from "../lib/localisation";
 import { useEducationMap } from "../lib/education";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
-import { usePopulation, PopulationBar } from "./Population";
+import { usePopulation, PopulationInline } from "./Population";
 
 /* ===================== CONFIGURATION ===================== */
 
@@ -46,7 +50,7 @@ type LevelKey = "ADM1" | "ADM2" | "ADM3";
 type Onglet = "environnement" | "economie" | "social";
 type Fond = "sat" | "topo" | "osm";
 
-const VERSION = "2.7";
+const VERSION = "2.8";
 const DELAI_MS = 20000;
 const DELAI_LIMITES_MS = 90000; // le fichier local des limites peut être lourd
 const DELAI_FEUX_MAJ_MS = 3 * 3600e3;
@@ -760,6 +764,14 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   const selected = parcel || admin;
   const hi = parcel ? CYAN : LAURITE;
 
+  // Population RGPH3 : recalculée à chaque région, district et commune (hook appelé au niveau du composant).
+  const popZone = useMemo(() => ({
+    region: rF ? nameOf(rF) : null,
+    district: dF ? nameOf(dF) : null,
+    commune: cF ? nameOf(cF) : null,
+  }), [rF, dF, cF]);
+  const pop = usePopulation(popZone);
+
   // Les calculs environnementaux ne tournent que sur l'onglet Environnement.
   // La sélection géographique, elle, reste identique sur les trois onglets.
   const env = onglet === "environnement";
@@ -779,8 +791,6 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   const res = current.res;
   const lossS = useLoss(env ? selected : null);
   const zoneKm2 = useMemo(() => (selected ? areaKm2(selected) : 0), [selected]);
-  const popZone = useMemo(() => ({region: rF ? nameOf(rF) : null,district: dF ? nameOf(dF) : null,commune: cF ? nameOf(cF) : null,}), [rF, dF, cF]);
-  const pop = usePopulation(popZone);
 
   const list = !rF ? regs : !dF ? dists : coms;
   const kidLevel: LevelKey = !rF ? "ADM1" : !dF ? "ADM2" : "ADM3";
@@ -1364,26 +1374,20 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
 
                   <button type="button" className="at-go" disabled={!res} onClick={openAnalysis}>{t.voirOrient}</button>
                 </>
-                            ) : (
+              ) : (
                 /* Onglets Économie et Social : seules ces cartes changent, la carte et les filtres restent identiques */
-                <>
-                  {onglet === "social" && (
-                    <PopulationBar nom={nameOf(selected)} pop={pop} />
-                  )}
-
-                  <PanneauIndicateurs
-                    theme={onglet}
-                    lang={lang}
-                    zone={{
-                      niveau: cF ? "ADM3" : dF ? "ADM2" : rF ? "ADM1" : null,
-                      nom: nameOf(selected),
-                      region: rF ? nameOf(rF) : null,
-                      district: dF ? nameOf(dF) : null,
-                      commune: cF ? nameOf(cF) : null,
-                      geometry: selected.geometry
-                    }}
-                  />
-                </>
+                <PanneauIndicateurs
+                  theme={onglet}
+                  lang={lang}
+                  zone={{
+                    niveau: cF ? "ADM3" : dF ? "ADM2" : rF ? "ADM1" : null,
+                    nom: nameOf(selected),
+                    region: rF ? nameOf(rF) : null,
+                    district: dF ? nameOf(dF) : null,
+                    commune: cF ? nameOf(cF) : null,
+                    geometry: selected.geometry
+                  }}
+                />
               )}
             </>
           )}
@@ -1405,6 +1409,7 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
                 </>
               )}
               <label className="at-chk"><input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} />{t.carte.estomper}</label>
+              {onglet === "social" && <PopulationInline pop={pop} />}
               {onglet === "social" && (
                 <label className="at-chk">
                   <span>Points</span>
