@@ -30,6 +30,7 @@ const L: Record<string, any> = {
     ref: "Moyenne (Tous)", components: "Composantes", axesWeak: "Axes à surveiller",
     late: "En retard", critical: "Retard important", avg: "Dans la moyenne", ahead: "En avance", global: "Global",
     weakUc: "UC à surveiller", bestUc: "UC la plus avancée", close: "Fermer", clickHint: "Cliquer pour voir l'analyse",
+    ringHint: "Cliquer pour ouvrir le suivi détaillé",
     gapTxt: "écart de {gap} pt",
     s_tous: "Au niveau global ({taux}), la composante à surveiller est {comp} ({cp}). L’axe à surveiller est « {axis} » ({ap}).",
     s_critical: "{uc} est en retard important ({taux}), principalement à cause de la composante {comp} ({cp}). L’axe à surveiller est « {axis} » ({ap}).",
@@ -44,6 +45,7 @@ const L: Record<string, any> = {
     ref: "Average (All)", components: "Components", axesWeak: "Axes to monitor",
     late: "Behind", critical: "Seriously behind", avg: "On average", ahead: "Ahead", global: "Overall",
     weakUc: "UC to monitor", bestUc: "Most advanced unit", close: "Close", clickHint: "Click to see the analysis",
+    ringHint: "Click to open the detailed monitoring",
     gapTxt: "{gap} pt gap",
     s_tous: "Overall ({taux}), the component to monitor is {comp} ({cp}). The axis to monitor is “{axis}” ({ap}).",
     s_critical: "{uc} is seriously behind ({taux}), mainly because of component {comp} ({cp}). The axis to monitor is “{axis}” ({ap}).",
@@ -58,6 +60,7 @@ const L: Record<string, any> = {
     ref: "Durchschnitt (Alle)", components: "Komponenten", axesWeak: "Zu überwachende Achsen",
     late: "Im Rückstand", critical: "Stark im Rückstand", avg: "Im Durchschnitt", ahead: "Voraus", global: "Gesamt",
     weakUc: "Zu überwachende UC", bestUc: "Am weitesten fortgeschrittene Einheit", close: "Schließen", clickHint: "Klicken, um die Analyse zu sehen",
+    ringHint: "Klicken, um die detaillierte Überwachung zu öffnen",
     gapTxt: "{gap} Pkt. Abstand",
     s_tous: "Insgesamt ({taux}) liegt die Komponente {comp} am weitesten zurück ({cp}). Die zu überwachende Achse ist: „{axis}“ ({ap}).",
     s_critical: "{uc} liegt stark im Rückstand ({taux}), hauptsächlich wegen der Komponente {comp} ({cp}). Die zu überwachende Achse ist: „{axis}“ ({ap}).",
@@ -72,6 +75,7 @@ const L: Record<string, any> = {
     ref: "Salan'isa (Rehetra)", components: "Singa", axesWeak: "Axe tokony arahi-maso",
     late: "Tara", critical: "Tara be", avg: "Salan'isa", ahead: "Mialoha", global: "Ankapobeny",
     weakUc: "UC tokony arahi-maso", bestUc: "UC mandroso indrindra", close: "Hidio", clickHint: "Tsindrio hijerena ny fampiasana",
+    ringHint: "Tsindrio hanokatra ny fanaraha-maso amin'ny antsipiriany",
     gapTxt: "elanelana {gap} pt",
     s_tous: "Amin'ny ankapobeny ({taux}), Ny singa tokony arahi-maso dia {comp} ({cp}). Ny axe tokony arahi-maso dia « {axis} » ({ap}).",
     s_critical: "Tara be ny {uc} ({taux}), indrindra noho ny singa {comp} ({cp}). Ny axe tokony arahi-maso dia « {axis} » ({ap}).",
@@ -138,6 +142,12 @@ const CSS = `
 .vt-uc{align-self:flex-start;font-size:12px;font-weight:900;color:#16a34a;background:rgba(22,163,74,.12);border-radius:999px;padding:4px 12px}
 .vt-global{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 
+/* donut cliquable → ouvre le suivi détaillé de l'UC */
+.vt-ring-click{transition:transform .15s ease}
+.vt-ring-click:hover{transform:scale(1.05)}
+.vt-ring-click:active{transform:scale(.98)}
+.vt-ring-click:focus-visible{outline:2px solid rgba(22,163,74,.6);outline-offset:4px;border-radius:50%}
+
 .vt-kpis{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%}
 .vt-kpi{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--surface-2);min-width:0}
 .vt-kpi-ico{width:28px;height:28px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
@@ -198,12 +208,23 @@ const CSS = `
 @container vt (max-width:520px){.vt-right{grid-template-columns:minmax(0,1fr)}}
 `;
 
-function Ring({ percent, color, size, font, label, thick }: any) {
+/* Donut ; devient un bouton si `onClick` est fourni */
+function Ring({ percent, color, size, font, label, thick, onClick, ariaLabel }: any) {
   const p = clampPct(percent);
   const outer = size / 2 - 2;
   const inner = outer - (thick ?? Math.max(8, size * 0.09));
+  const clickable = typeof onClick === "function";
   return (
-    <div style={{ position: "relative", width: size, height: size, margin: "0 auto", flexShrink: 0 }}>
+    <div
+      className={clickable ? "vt-ring-click" : undefined}
+      style={{ position: "relative", width: size, height: size, margin: "0 auto", flexShrink: 0, cursor: clickable ? "pointer" : undefined }}
+      onClick={clickable ? onClick : undefined}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      aria-label={clickable ? ariaLabel : undefined}
+      title={clickable ? ariaLabel : undefined}
+      onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+    >
       <PieChart width={size} height={size}>
         <Pie data={[{ value: p }, { value: 100 - p }]} innerRadius={inner} outerRadius={outer} dataKey="value"
           startAngle={90} endAngle={-270} cornerRadius={8} stroke="none">
@@ -217,7 +238,7 @@ function Ring({ percent, color, size, font, label, thick }: any) {
   );
 }
 
-function CarteGlobale({ uc, row, t, fmtPct, ringSize, ringFont, ringThick, compact, onOpen, hint }: any) {
+function CarteGlobale({ uc, row, t, fmtPct, ringSize, ringFont, ringThick, compact, onOpen, hint, onRingClick, ringHint }: any) {
   const taux = n(row["TAG"]) * 100;
   const kpis = [
     { icon: ListChecks, label: t.totalPlanned, value: n(row["NAP"]), color: "#64748b" },
@@ -240,7 +261,8 @@ function CarteGlobale({ uc, row, t, fmtPct, ringSize, ringFont, ringThick, compa
         </>
       )}
       <div className="vt-global">
-        <Ring percent={taux} color={getProgressColor(taux)} size={ringSize} font={ringFont} thick={ringThick} label={fmtPct(taux)} />
+        <Ring percent={taux} color={getProgressColor(taux)} size={ringSize} font={ringFont} thick={ringThick}
+          label={fmtPct(taux)} onClick={onRingClick} ariaLabel={`${ringHint} : ${uc === "Tous" ? t.all : uc}`} />
         {compact ? (
           <div className="vt-kpis2">
             {kpis.map(({ icon: Icon, label, value, color }) => (
@@ -340,8 +362,8 @@ interface Props {
   annee: number;
   mois: string;
   moisLabel?: string;
-  /** Ouvre le suivi détaillé avec l'année et le mois choisis ici */
-  onDetail: (annee: number, mois: string) => void;
+  /** Ouvre le suivi détaillé avec l'année, le mois et (optionnellement) l'UC choisis ici */
+  onDetail: (annee: number, mois: string, uc?: string) => void;
   t: any;
   fmtPct: (v: number) => string;
   lang?: string;
@@ -445,11 +467,13 @@ export default function VueTousAvancements({ data, annee: anneeInit, mois: moisI
         {/* ===== 7 cartes ===== */}
         <div className="vt-grid">
           <CarteGlobale uc="Tous" row={rowTous} t={t} fmtPct={fmtPct} ringSize={170} ringFont={24} ringThick={22}
-            onOpen={setOuvert} hint={tx.clickHint} />
+            onOpen={setOuvert} hint={tx.clickHint}
+            onRingClick={() => onDetail(annee, moisValide, "Tous")} ringHint={tx.ringHint} />
           <div className="vt-right">
             {ucs.map((uc) => (
               <CarteGlobale key={uc} uc={uc} row={choisirLigne(data, annee, moisValide, uc)} t={t} fmtPct={fmtPct}
-                ringSize={84} ringFont={14} ringThick={13} compact onOpen={setOuvert} hint={tx.clickHint} />
+                ringSize={84} ringFont={14} ringThick={13} compact onOpen={setOuvert} hint={tx.clickHint}
+                onRingClick={() => onDetail(annee, moisValide, uc)} ringHint={tx.ringHint} />
             ))}
           </div>
         </div>
