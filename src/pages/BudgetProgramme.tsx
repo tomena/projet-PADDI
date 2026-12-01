@@ -4,7 +4,7 @@ import { useLanguage } from "../context/LanguageContext";
 import LoginModal from "../components/LoginModal";
 import UpdateModal from "../components/UpdateModal";
 import {
-  CalendarDays, RefreshCw, Plane, User, Info, Coins, Handshake,
+  CalendarDays, RefreshCw, Plane, User, Coins, Handshake,
   ShoppingCart, HardHat, Landmark, Cog, Receipt, Wallet, TrendingUp, Target, FileText,
 } from "lucide-react";
 import { FaShoppingCart, FaFileContract } from "react-icons/fa";
@@ -54,7 +54,6 @@ const fr = {
   planned: "Planifié",
   disbursed: "Décaissé",
   legendTitle: "Taux d'avancement",
-  info: "Le décaissé est cumulé de janvier au mois sélectionné ; le taux d'avancement est calculé par rapport à la planification annuelle de l'année sélectionnée (toutes unités de coordination).",
 
   i_experts: "Experts",
   i_mission: "Frais de mission",
@@ -100,7 +99,6 @@ const mg: Txt = {
   planned: "Voalamina",
   disbursed: "Voavoaka",
   legendTitle: "Tahan'ny fivoarana",
-  info: "Ny volavoaka dia ampiana manomboka amin'ny Janoary hatramin'ny volana voafantina ; ny tahan'ny fivoarana dia kajiana raha oharina amin'ny drafitra isan-taona (vondrom-pandrindrana rehetra).",
 
   i_experts: "Manam-pahaizana",
   i_mission: "Saran'ny iraka",
@@ -144,7 +142,6 @@ const en: Txt = {
   planned: "Planned",
   disbursed: "Disbursed",
   legendTitle: "Progress rate",
-  info: "Disbursed amounts are cumulated from January to the selected month; the progress rate is calculated against the annual plan of the selected year (all coordination units).",
 
   i_experts: "Experts",
   i_mission: "Mission costs",
@@ -188,7 +185,6 @@ const de: Txt = {
   planned: "Geplant",
   disbursed: "Ausgezahlt",
   legendTitle: "Fortschrittsrate",
-  info: "Die Auszahlungen werden von Januar bis zum gewählten Monat kumuliert; die Fortschrittsrate wird anhand der Jahresplanung des gewählten Jahres berechnet (alle Koordinationseinheiten).",
 
   i_experts: "Experten",
   i_mission: "Missionskosten",
@@ -321,13 +317,11 @@ const CSS = `
 .bp-select{height:34px;width:100%;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
   padding:0 8px;font-size:13px;font-weight:700;font-family:inherit;box-sizing:border-box;min-width:0}
 
-/* grille principale : la colonne droite est ancrée à la hauteur de la colonne gauche */
+/* grille principale : les deux colonnes ont la même hauteur */
 .bp-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch}
 .bp-left{display:flex;flex-direction:column;gap:14px;min-width:0}
 .bp-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0;
   display:flex;flex-direction:column;gap:10px}
-.bp-card-fill{position:relative}
-.bp-fill{position:absolute;inset:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:0}
 .bp-card-title{font-size:13px;font-weight:900;letter-spacing:.02em;color:var(--text)}
 .bp-card-note{font-size:11px;color:var(--text-3);font-weight:600}
 .bp-unit{font-size:11px;color:var(--text-3);font-weight:700}
@@ -337,28 +331,31 @@ const CSS = `
 .bp-rate{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .bp-rate-lbl{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
 
-/* répartition par instrument (triée décroissante, défile si nécessaire) */
-.bp-inst-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
-.bp-inst-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 12px;align-items:center;
-  padding:9px 0;border-bottom:1px solid var(--border-soft)}
+/* répartition par instrument : toutes les lignes visibles, colonnes communes avec le total */
+.bp-right{display:flex;flex-direction:column;gap:10px}
+.bp-inst-list{flex:1;display:flex;flex-direction:column}
+.bp-inst-row,.bp-total{
+  display:grid;grid-template-columns:minmax(0,1fr) 120px 60px;column-gap:18px;align-items:center}
+.bp-inst-row{flex:1;row-gap:6px;align-content:center;padding:8px 14px;border-bottom:1px solid var(--border-soft)}
 .bp-inst-row:last-child{border-bottom:none}
 .bp-inst-name{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text);min-width:0}
 .bp-inst-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bp-inst-ico{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .bp-inst-amt{font-size:12px;font-weight:800;white-space:nowrap;text-align:right}
-.bp-inst-pct{font-size:11px;color:var(--text-2);font-weight:800;white-space:nowrap;text-align:right;min-width:52px}
+.bp-inst-pct{font-size:11px;color:var(--text-2);font-weight:800;white-space:nowrap;text-align:right}
 .bp-bar{grid-column:1/-1;height:7px;border-radius:999px;background:var(--track);overflow:hidden}
 .bp-bar>div{height:100%;border-radius:999px;transition:width .8s ease}
-.bp-total{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;
-  background:var(--surface-2);flex-wrap:wrap}
+.bp-total{padding:12px 14px;border-radius:10px;background:var(--surface-2)}
 .bp-total-lbl{font-size:12px;font-weight:900;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
-.bp-total-val{font-size:14px;font-weight:900;color:var(--text);white-space:nowrap}
-.bp-total-pct{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff;white-space:nowrap}
+.bp-total-val{font-size:14px;font-weight:900;color:var(--text);white-space:nowrap;text-align:right}
+.bp-total-pct{font-size:12px;font-weight:800;padding:3px 0;border-radius:999px;color:#fff;white-space:nowrap;
+  justify-self:end;width:100%;text-align:center}
 
-/* cartes d'avancement : une seule ligne */
-.bp-icards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+/* cartes d'avancement : la carte s'étire à la hauteur de la colonne de droite */
+.bp-left>.bp-card:last-child{flex:1}
+.bp-icards{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
 .bp-icard{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 10px;
-  display:flex;flex-direction:column;align-items:center;gap:8px;border-top-width:3px;min-width:0;text-align:center}
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-top-width:3px;min-width:0;text-align:center}
 .bp-icard-head{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.03em;
   text-transform:uppercase;color:var(--text);line-height:1.25;min-height:26px}
 .bp-icard-stats{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -371,13 +368,11 @@ const CSS = `
 .bp-legend-items{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;font-weight:700;color:var(--text-2)}
 .bp-legend-item{display:flex;align-items:center;gap:6px}
 .bp-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
-.bp-info{display:flex;gap:8px;font-size:11px;color:var(--text-2);line-height:1.5}
 
 /* adaptation */
 @container bp (max-width:960px){
   .bp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bp-main{grid-template-columns:minmax(0,1fr)}
-  .bp-card-fill{min-height:280px}
   .bp-icards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container bp (max-width:560px){
@@ -681,48 +676,45 @@ export default function BudgetProgramme() {
             </div>
           </div>
 
-          {/* Colonne droite : évolution cumulative par instrument. Son contenu est en position absolue,
-              donc la carte prend exactement la hauteur de la colonne gauche sans jamais déborder. */}
-          <div className="bp-card bp-card-fill">
-            <div className="bp-fill">
-              <div>
-                <div className="bp-card-title">{t.byInstrument}</div>
-                <div className="bp-card-note">{t.lastUpdateOn} {dateInstruments}</div>
-              </div>
+          {/* Colonne droite : évolution cumulative par instrument (toutes les lignes visibles, sans défilement) */}
+          <div className="bp-card bp-right">
+            <div>
+              <div className="bp-card-title">{t.byInstrument}</div>
+              <div className="bp-card-note">{t.lastUpdateOn} {dateInstruments}</div>
+            </div>
 
-              <div className="bp-inst-list">
-                {instruments.map((item, i) => {
-                  const Icon = item.icon;
-                  return (
-                    <div className="bp-inst-row" key={i}>
-                      <div className="bp-inst-name">
-                        <span className="bp-inst-ico" style={{ background: `${item.color}1f` }}>
-                          <Icon size={14} color={item.color} />
-                        </span>
-                        <span title={item.label}>{item.label}</span>
-                      </div>
-                      <div className="bp-inst-amt">{eur(item.amount)}</div>
-                      <div className="bp-inst-pct">{item.percent.toFixed(1)}%</div>
-                      <div className="bp-bar">
-                        <div style={{ width: `${item.percent}%`, background: item.color }} />
-                      </div>
+            <div className="bp-inst-list">
+              {instruments.map((item, i) => {
+                const Icon = item.icon;
+                return (
+                  <div className="bp-inst-row" key={i}>
+                    <div className="bp-inst-name">
+                      <span className="bp-inst-ico" style={{ background: `${item.color}1f` }}>
+                        <Icon size={14} color={item.color} />
+                      </span>
+                      <span title={item.label}>{item.label}</span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="bp-inst-amt">{eur(item.amount)}</div>
+                    <div className="bp-inst-pct">{item.percent.toFixed(1)}%</div>
+                    <div className="bp-bar">
+                      <div style={{ width: `${item.percent}%`, background: item.color }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-              <div className="bp-total">
-                <span className="bp-total-lbl">{t.total}</span>
-                <span className="bp-total-val">{eur(dec.totalInstruments)}</span>
-                <span className="bp-total-pct" style={{ background: getProgressColor(totalInstrPct) }}>
-                  {totalInstrPct.toFixed(1)}%
-                </span>
-              </div>
+            <div className="bp-total">
+              <span className="bp-total-lbl">{t.total}</span>
+              <span className="bp-total-val">{eur(dec.totalInstruments)}</span>
+              <span className="bp-total-pct" style={{ background: getProgressColor(totalInstrPct) }}>
+                {totalInstrPct.toFixed(1)}%
+              </span>
             </div>
           </div>
         </div>
 
-        {/* ============ PIED : légende et note ============ */}
+        {/* ============ PIED : légende ============ */}
         <div className="bp-card">
           <div className="bp-card-title">{t.legendTitle}</div>
           <div className="bp-legend-items">
@@ -731,10 +723,6 @@ export default function BudgetProgramme() {
                 <span className="bp-dot" style={{ background: c }} />{label}
               </span>
             ))}
-          </div>
-          <div className="bp-info">
-            <Info size={15} color="#16a34a" style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
-            <span>{t.info}</span>
           </div>
         </div>
 
