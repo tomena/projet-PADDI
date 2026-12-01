@@ -1,5 +1,6 @@
 // Population.tsx : population RGPH3 (T_TL, 2018) par région, district et commune
-// + nombre de Fokontany (ADM4) et moyenne d'habitants par Fokontany
+// + nombre de sous-divisions (région → districts, district → communes, commune → Fokontany)
+// + moyenne d'habitants par sous-division
 import { useEffect, useMemo, useState } from "react";
 import { norm } from "../lib/alias";
 
@@ -10,13 +11,31 @@ const ANNEES = ANNEE_REF - ANNEE_DEBUT;
 
 type Ligne = { r: string; d: string; c: string; f: string; pop: number; pop09: number | null };
 export type Zone = { region: string | null; district: string | null; commune: string | null };
+
+/** Ce qu'on compte dans la zone choisie. */
+export type NiveauSous = "region" | "district" | "commune" | "fokontany";
+
 export type Stat = {
   total: number;
   pop09: number | null;
   tcam: number | null;
   variation: number | null;
-  nbFkt: number;
-  moyFkt: number | null;
+  sous: NiveauSous;       // ce qui est compté
+  nbSous: number;         // nombre de régions / districts / communes / Fokontany
+  moySous: number | null; // habitants par sous-division, en moyenne
+};
+
+const LIBELLE_NOMBRE: Record<NiveauSous, string> = {
+  region: "Nombre de régions",
+  district: "Nombre de districts",
+  commune: "Nombre de communes",
+  fokontany: "Nombre de Fokontany",
+};
+const UNITE_MOYENNE: Record<NiveauSous, string> = {
+  region: "hab/région",
+  district: "hab/district",
+  commune: "hab/commune",
+  fokontany: "hab/Fkt",
 };
 
 const nombre = (v: unknown) => {
@@ -72,11 +91,22 @@ function calculer(lignes: Ligne[], z: Zone): Stat | null {
   const variation = pop09 && pop09 > 0 ? (total / pop09 - 1) * 100 : null;
   const tcam = pop09 && pop09 > 0 && total > 0 ? ((total / pop09) ** (1 / ANNEES) - 1) * 100 : null;
 
-  // Chaque ligne de la zone = un Fokontany (ADM4)
-  const nbFkt = sel.filter((l) => l.f !== "").length;
-  const moyFkt = nbFkt > 0 ? total / nbFkt : null;
+  // Niveau compté : commune choisie → Fokontany ; district → communes ; région → districts ; pays → régions
+  const sous: NiveauSous = c ? "fokontany" : d ? "commune" : r ? "district" : "region";
 
-  return { total, pop09, tcam, variation, nbFkt, moyFkt };
+  let nbSous: number;
+  if (sous === "fokontany") {
+    nbSous = sel.filter((l) => l.f !== "").length; // une ligne = un Fokontany
+  } else if (sous === "commune") {
+    nbSous = new Set(sel.filter((l) => l.c !== "").map((l) => `${l.r}|${l.d}|${l.c}`)).size;
+  } else if (sous === "district") {
+    nbSous = new Set(sel.filter((l) => l.d !== "").map((l) => `${l.r}|${l.d}`)).size;
+  } else {
+    nbSous = new Set(sel.filter((l) => l.r !== "").map((l) => l.r)).size;
+  }
+  const moySous = nbSous > 0 ? total / nbSous : null;
+
+  return { total, pop09, tcam, variation, sous, nbSous, moySous };
 }
 
 /* ----- hook : à appeler dans le composant, avant tout return conditionnel ----- */
@@ -107,10 +137,12 @@ export function usePopulation(zone: Zone) {
 const fmt = (n: number, d = 0) =>
   n.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
 
-/* ----- blocs « Population 2018 » et « Nombre de Fokontany » pour le bandeau bleu ----- */
+/* ----- blocs « Population » et « Nombre de … » pour le bandeau bleu ----- */
 export const POP_BANDEAU_CSS = `
+/* Titre, nombre et sous-texte centrés dans chaque bloc du bandeau (le nom de la zone à gauche ne bouge pas) */
+.sf-hero-totaux .sf-total{text-align:center}
 .sf-total.popb{padding-right:18px;border-right:1px solid rgba(255,255,255,.45)}
-.sf-total.popb b small.popb-u{font-size:13px;font-weight:600;opacity:.9;margin-left:4px}
+.sf-total.popb b small.popb-u{font-size:13px;font-weight:600;opacity:.9;margin-left:4px;text-transform:none;letter-spacing:0}
 .sf-total.popb small.popb-src{display:block;margin-top:3px;font-size:11px;opacity:.8;text-transform:none;letter-spacing:0;white-space:nowrap}
 .sf-total.popb-fkt{padding-right:18px;border-right:1px solid rgba(255,255,255,.45)}
 .sf-total.popb-fkt small.popb-src{display:block;margin-top:3px;font-size:11px;opacity:.8;text-transform:none;letter-spacing:0;white-space:nowrap}
@@ -125,28 +157,28 @@ export function PopulationBandeau({ pop }: { pop: ReturnType<typeof usePopulatio
       <style>{POP_BANDEAU_CSS}</style>
 
       <div className="sf-total popb">
-        <span>Population {ANNEE_REF}</span>
+        <span>Population</span>
         {vide ? (
           <b className="sf-vide">—</b>
         ) : attente || !s ? (
           <b className="sf-vide">…</b>
         ) : (
-          <b>{fmt(s.total)}<small className="popb-u">hab.</small></b>
+          <b>{fmt(s.total)}<small className="popb-u">hab</small></b>
         )}
         <small className="popb-src">RGPH3 {ANNEE_REF}</small>
       </div>
 
       <div className="sf-total popb-fkt">
-        <span>Nombre de Fokontany</span>
+        <span>{s ? LIBELLE_NOMBRE[s.sous] : "Nombre de Fokontany"}</span>
         {vide ? (
           <b className="sf-vide">—</b>
         ) : attente || !s ? (
           <b className="sf-vide">…</b>
         ) : (
-          <b>{fmt(s.nbFkt)}</b>
+          <b>{fmt(s.nbSous)}</b>
         )}
-        {s && s.moyFkt != null && (
-          <small className="popb-src">{fmt(s.moyFkt)} hab/Fkt en moyenne</small>
+        {s && s.moySous != null && (
+          <small className="popb-src">{fmt(s.moySous)} {UNITE_MOYENNE[s.sous]} en moyenne</small>
         )}
       </div>
     </>
