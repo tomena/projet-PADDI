@@ -613,7 +613,8 @@ export default function SuiviActivitesAnnuelles() {
 
   /* ============ VUE D'ENSEMBLE (page d'accueil du module) ============
      Placé après tous les hooks : l'ordre des hooks reste donc identique à chaque rendu.
-     Le bouton « Détail » ouvre le suivi détaillé avec l'année et le mois choisis. */
+     Le clic sur « Détail » ou sur un donut ouvre le suivi détaillé avec l'année, le mois
+     et (pour un donut) l'unité de coordination choisis. */
   if (vueGlobale) {
     return (
       <VueTousAvancements
@@ -621,7 +622,7 @@ export default function SuiviActivitesAnnuelles() {
         annee={annee}
         mois={mois}
         moisLabel={t.months[mois] ?? mois}
-        onDetail={(a, m) => { setAnnee(a); setMois(m); setVueGlobale(false); }}
+        onDetail={(a, m, u) => { setAnnee(a); setMois(m); setUc(u ?? "Tous"); setVueGlobale(false); }}
         t={t}
         fmtPct={fmtPct}
         lang={lang as string}
@@ -652,7 +653,7 @@ export default function SuiviActivitesAnnuelles() {
                 <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text)" }}>{dateAffichee}</div>
               </div>
             </div>
-            <button type="button" className="sa-btn sa-btn-ghost sa-viewall" onClick={() => setVueGlobale(true)}>
+            <button type="button" className="sa-btn sa-btn-ghost sa-viewall" onClick={() => { setUc("Tous"); setVueGlobale(true); }}>
               <ArrowLeft size={16} strokeWidth={1.8} /><span>{t.back}</span>
             </button>
             <button type="button" className="sa-export" onClick={handleExportExcel} title={`${t.exportTitle} ${annee}`} aria-label={`${t.exportTitle} ${annee}`}>
