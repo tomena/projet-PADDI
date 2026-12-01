@@ -1,29 +1,32 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { calculerDecaissement, type BaseDecaissement } from "../utils/decaissement";
 import { useLanguage } from "../context/LanguageContext";
 import LoginModal from "../components/LoginModal";
 import UpdateModal from "../components/UpdateModal";
 import {
-  CalendarDays, RefreshCw, Plane, User, Coins, Handshake,
+  CalendarDays, RefreshCw, Plane, User, Coins,
   ShoppingCart, HardHat, Landmark, Cog, Receipt, Wallet, TrendingUp, Target, FileText,
 } from "lucide-react";
-import { FaShoppingCart, FaFileContract } from "react-icons/fa";
 import {
   ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, LabelList, CartesianGrid, Tooltip,
 } from "recharts";
 import IconeSuiviCouts from "../components/IconeSuiviCouts";
 
-interface CoutActivite {
-  Année: number;
-  Mois: string;
-  UC: string;
-  [key: string]: any;
-}
+/* ================= BASE DE LA PAGE (public/data/Base_Budget_Programme.json) ================= */
 
-type DatesSource = { instrument?: string; composante?: string };
+type LigneDepense = { annee: number; mois: string; total: number; [cle: string]: number | string };
+type BaseBudget = {
+  meta?: { budget_total?: number; dates_source?: { instrument?: string | null; output?: string | null } };
+  instruments: { cle: string; nom: string; budget: number }[];
+  depenses: LigneDepense[];
+  budgets_annuels: Record<string, Record<string, number>>;
+  outputs: { numero: number; nom: string; budget: number; pct_sans_fg: number; pct_avec_fg: number }[];
+};
 
-/* Dernière année affichée dans le graphique annuel (les années suivantes sont masquées) */
+/* Dernière année affichée (graphe annuel + filtre Année) */
 const ANNEE_MAX_GRAPHE = 2027;
+/* Outputs affichés dans le camembert (Output 0 = hors périmètre) */
+const OUTPUTS_AFFICHES = [1, 2, 3, 4];
+const COULEURS_OUTPUTS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed"];
 
 /* ================= TRADUCTIONS ================= */
 
@@ -45,19 +48,13 @@ const fr = {
 
   annualTitle: "Décaissement annuel",
   unit: "Millions €",
-
   allocTitle: "Allocation des coûts planifiés par output",
-  componentC1: "C1. Gestion des services écosystémiques",
-  componentC2: "C2. Gouvernance environnementale décentralisée",
-  componentC3: "C3. Développement des paysages productifs",
-  componentC4: "C4. Création d’emplois verts",
 
   byInstrument: "Evolution cumulative de décaissement par instrument",
   lastUpdateOn: "Source du",
   total: "Total",
 
   progressTitle: "Evolution annuelle du décaissement par instrument",
-  planned: "Planifié",
   disbursed: "Décaissé",
   legendTitle: "Taux d'avancement",
 
@@ -68,7 +65,7 @@ const fr = {
   i_construction: "Construction (LP 005)",
   i_financements: "Financements",
   i_charges: "Charges de fonctionnement et divers",
-  i_fg: "Frais généraux + TVA GER",
+  i_fraisgeneraux: "Frais généraux + TVA GER",
 
   months: {
     Janvier: "Janvier", Février: "Février", Mars: "Mars", Avril: "Avril", Mai: "Mai", Juin: "Juin",
@@ -96,19 +93,13 @@ const mg: Txt = {
 
   annualTitle: "Famoahana vola isan-taona",
   unit: "Tapitrisa €",
-
   allocTitle: "Fanokanana ny saran'ny drafitra isaky ny vokatra",
-  componentC1: "C1. Fitantanana ny serivisy ara-tontolon'aina",
-  componentC2: "C2. Fitantanana ny tontolon'aina ifotony",
-  componentC3: "C3. Fampandrosoana ny tontolon-tany mpamokatra",
-  componentC4: "C4. Famoronana asa maitso",
 
   byInstrument: "Fivoaran'ny famoahana vola ivelany isaky ny fitaovana",
   lastUpdateOn: "Loharano ny",
   total: "Fitambarany",
 
   progressTitle: "Fivoaran'ny famoahana vola isan-taona isaky ny fitaovana",
-  planned: "Voalamina",
   disbursed: "Voavoaka",
   legendTitle: "Tahan'ny fivoarana",
 
@@ -119,7 +110,7 @@ const mg: Txt = {
   i_construction: "Fanorenana (LP 005)",
   i_financements: "Famatsiam-bola",
   i_charges: "Saran'ny fiasana sy hafa",
-  i_fg: "Saran'ny ankapobeny + TVA GER",
+  i_fraisgeneraux: "Saran'ny ankapobeny + TVA GER",
 
   months: {
     Janvier: "Janoary", Février: "Febroary", Mars: "Martsa", Avril: "Aprily", Mai: "Mey", Juin: "Jona",
@@ -145,19 +136,13 @@ const en: Txt = {
 
   annualTitle: "Annual disbursement",
   unit: "Million €",
-
   allocTitle: "Allocation of planned costs by output",
-  componentC1: "C1. Ecosystem services management",
-  componentC2: "C2. Decentralized environmental governance",
-  componentC3: "C3. Development of productive landscapes",
-  componentC4: "C4. Creation of green jobs",
 
   byInstrument: "Cumulative disbursement evolution by instrument",
   lastUpdateOn: "Source of",
   total: "Total",
 
   progressTitle: "Annual disbursement evolution by instrument",
-  planned: "Planned",
   disbursed: "Disbursed",
   legendTitle: "Progress rate",
 
@@ -168,7 +153,7 @@ const en: Txt = {
   i_construction: "Construction (LP 005)",
   i_financements: "Financing",
   i_charges: "Operating costs and miscellaneous",
-  i_fg: "Overheads + VAT GER",
+  i_fraisgeneraux: "Overheads + VAT GER",
 
   months: {
     Janvier: "January", Février: "February", Mars: "March", Avril: "April", Mai: "May", Juin: "June",
@@ -194,19 +179,13 @@ const de: Txt = {
 
   annualTitle: "Jährliche Auszahlung",
   unit: "Mio. €",
-
   allocTitle: "Verteilung der geplanten Kosten nach Output",
-  componentC1: "C1. Management von Ökosystemdienstleistungen",
-  componentC2: "C2. Dezentralisierte Umweltgovernance",
-  componentC3: "C3. Entwicklung produktiver Landschaften",
-  componentC4: "C4. Schaffung grüner Arbeitsplätze",
 
   byInstrument: "Kumulative Entwicklung der Auszahlung nach Instrument",
   lastUpdateOn: "Quelle vom",
   total: "Gesamt",
 
   progressTitle: "Jährliche Entwicklung der Auszahlung nach Instrument",
-  planned: "Geplant",
   disbursed: "Ausgezahlt",
   legendTitle: "Fortschrittsrate",
 
@@ -217,7 +196,7 @@ const de: Txt = {
   i_construction: "Bau (LP 005)",
   i_financements: "Finanzierungen",
   i_charges: "Betriebskosten und Sonstiges",
-  i_fg: "Gemeinkosten + MWST GER",
+  i_fraisgeneraux: "Gemeinkosten + MWST GER",
 
   months: {
     Janvier: "Januar", Février: "Februar", Mars: "März", Avril: "April", Mai: "Mai", Juin: "Juni",
@@ -231,7 +210,7 @@ const LOCALES: Record<string, string> = { fr: "fr-FR", en: "en-GB", de: "de-DE",
 /* ================= CONSTANTES & OUTILS ================= */
 
 const ordreMois = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-const budgetTotalProjet = 34_500_000;
+const BUDGET_TOTAL_DEFAUT = 34_500_000;
 
 const n = (v: any) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const clampPct = (p: number) => Math.min(100, Math.max(0, Number.isFinite(p) ? p : 0));
@@ -240,15 +219,8 @@ const clampPct = (p: number) => Math.min(100, Math.max(0, Number.isFinite(p) ? p
 const getProgressColor = (percent: number) =>
   percent < 25 ? "#ef4444" : percent < 50 ? "#f59e0b" : percent < 75 ? "#22c55e" : "#2563eb";
 
-const formatCompactEuro = (value: number | string) => {
-  const num = Number(value) || 0;
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(".", ",")} M€`;
-  if (num >= 1000) return `${Math.round(num / 1000)} k€`;
-  return `${Math.round(num)} €`;
-};
-
-function useGeoJSON(url: string) {
-  const [data, setData] = useState<any>(null);
+function useJSON<T>(url: string) {
+  const [data, setData] = useState<T | null>(null);
   useEffect(() => {
     let cancelled = false;
     fetch(url)
@@ -262,49 +234,18 @@ function useGeoJSON(url: string) {
 
 const norm = (s: any) =>
   String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
 const indexMois = (v: any) => ordreMois.findIndex((m) => norm(m) === norm(v));
 
-function lignesDepenses(base: any): Record<string, any>[] {
-  const candidats = [
-    base?.depenses, base?.instruments_mensuels, base?.mensuel, base?.instrument,
-    base?.features?.map((f: any) => f?.properties), base,
-  ];
-  for (const c of candidats) {
-    if (!Array.isArray(c) || !c.length) continue;
-    const ok = c.slice(0, 12).some((r: any) => {
-      if (!r || typeof r !== "object") return false;
-      const ks = Object.keys(r).map(norm);
-      return ks.includes("annee") && ks.includes("mois");
-    });
-    if (ok) return c.filter((r: any) => r && typeof r === "object");
-  }
-  return [];
-}
-
-const trouverCle = (ligne: Record<string, any>, cible: string) => {
-  const cles = Object.keys(ligne);
-  return cles.find((k) => norm(k) === cible) ?? cles.find((k) => norm(k).startsWith(cible));
+const INFOS_INSTRUMENTS: Record<string, { icon: any; cleTexte: keyof Txt; color: string }> = {
+  experts: { icon: User, cleTexte: "i_experts", color: "#2563eb" },
+  mission: { icon: Plane, cleTexte: "i_mission", color: "#f97316" },
+  contrats: { icon: FileText, cleTexte: "i_contrats", color: "#7c3aed" },
+  achats: { icon: ShoppingCart, cleTexte: "i_achats", color: "#16a34a" },
+  construction: { icon: HardHat, cleTexte: "i_construction", color: "#b45309" },
+  financements: { icon: Landmark, cleTexte: "i_financements", color: "#0891b2" },
+  charges: { icon: Cog, cleTexte: "i_charges", color: "#64748b" },
+  fraisgeneraux: { icon: Receipt, cleTexte: "i_fraisgeneraux", color: "#db2777" },
 };
-
-function depenseCumulee(lignes: Record<string, any>[], annee: number, mois: string, cible: string): number | null {
-  const limite = mois === "Tous" ? 11 : indexMois(mois);
-  let total = 0;
-  let colonneVue = false;
-  for (const l of lignes) {
-    const cleAnnee = trouverCle(l, "annee");
-    const cleMois = trouverCle(l, "mois");
-    if (!cleAnnee || !cleMois) continue;
-    if (Number(l[cleAnnee]) !== annee) continue;
-    const im = indexMois(l[cleMois]);
-    if (im < 0 || im > limite) continue;
-    const cle = trouverCle(l, cible);
-    if (!cle) continue;
-    colonneVue = true;
-    total += n(l[cle]);
-  }
-  return colonneVue ? total : null;
-}
 
 /* ================= STYLE ================= */
 
@@ -330,7 +271,7 @@ const CSS = `
 .bp-btn-hero:hover{filter:brightness(1.08)}
 .bp-btn-hero:focus-visible,.bp-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* rangée d'indicateurs : 3 KPI puis filtres à droite */
+/* rangée d'indicateurs */
 .bp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
 .bp-kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;
   display:flex;gap:12px;align-items:center;min-width:0}
@@ -348,8 +289,8 @@ const CSS = `
 .bp-select{height:34px;width:100%;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
   padding:0 8px;font-size:13px;font-weight:700;font-family:inherit;box-sizing:border-box;min-width:0}
 
-/* ligne principale : 3 cartes (même structure que « Suivi des coûts ») */
-.bp-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.9fr);gap:12px;align-items:stretch}
+/* ligne principale : 3 cartes */
+.bp-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.05fr) minmax(0,.9fr);gap:12px;align-items:stretch}
 .bp-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;
   min-width:0;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .bp-card-head{background:linear-gradient(90deg,#0a4cb3,#1d4ed8);color:#fff;padding:8px 12px;font-weight:900;font-size:11px;
@@ -359,20 +300,18 @@ const CSS = `
 .bp-card-title{font-size:13px;font-weight:900;letter-spacing:.02em;color:var(--text)}
 .bp-unit{font-size:11px;color:var(--text-3);font-weight:700}
 
-/* décaissement annuel : graphe en bâtons, puis taux + camembert en dessous */
-.bp-annual-bottom{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;
-  padding-top:10px;border-top:1px solid var(--border-soft,var(--border))}
-.bp-rate{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-.bp-sub-lbl{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
-.bp-alloc{display:flex;flex-direction:column;gap:8px;min-width:0}
-.bp-alloc-body{display:flex;align-items:center;gap:12px;min-width:0}
-.bp-alloc-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-.bp-alloc-item{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--text-2);min-width:0}
-.bp-alloc-item .bp-dot{width:9px;height:9px}
-.bp-alloc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bp-alloc-pct{font-weight:900;color:var(--text);white-space:nowrap}
+/* carte « Décaissement annuel » : 2 parties
+   (1) graphe en bâtons  (2) taux de décaissement | allocation par output, côte à côte */
+.bp-part{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bp-part-top{padding:12px 14px 6px}
+.bp-part-bottom{border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);flex:1;min-width:0}
+.bp-half{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px;min-width:0}
+.bp-half+.bp-half{border-left:1px solid var(--border)}
+.bp-sub-lbl{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.04em;text-transform:uppercase;line-height:1.3;text-align:center}
+.bp-sub-note{font-size:10px;font-weight:600;color:var(--text-3);text-align:center}
+.bp-half-body{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
 
-/* évolution cumulative par instrument : l'ordre suit « Suivi des coûts » (pas de tri) */
+/* listes avec barres (évolution cumulative + évolution annuelle) */
 .bp-inst-list{flex:1;display:flex;flex-direction:column}
 .bp-inst-row,.bp-total{
   display:grid;grid-template-columns:minmax(0,1fr) 110px 56px;column-gap:12px;align-items:center}
@@ -382,27 +321,14 @@ const CSS = `
 .bp-inst-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bp-inst-ico{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .bp-inst-amt{font-size:12px;font-weight:800;white-space:nowrap;text-align:right}
-.bp-inst-pct{font-size:11px;color:var(--text-2);font-weight:800;white-space:nowrap;text-align:right}
-.bp-bar{grid-column:1/-1;height:7px;border-radius:999px;background:var(--track);overflow:hidden}
+.bp-inst-pct{font-size:11px;font-weight:800;white-space:nowrap;text-align:right;color:var(--text-2)}
+.bp-bar{grid-column:1/-1;height:8px;border-radius:999px;background:var(--track);overflow:hidden}
 .bp-bar>div{height:100%;border-radius:999px;transition:width .8s ease}
 .bp-total{padding:10px 6px;border-radius:10px;background:var(--surface-2)}
 .bp-total-lbl{font-size:12px;font-weight:900;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
 .bp-total-val{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap;text-align:right}
 .bp-total-pct{font-size:12px;font-weight:800;padding:3px 0;border-radius:999px;color:#fff;white-space:nowrap;
   justify-self:end;width:100%;text-align:center}
-
-/* évolution annuelle par instrument : cartes donut compactes, 2 colonnes */
-.bp-icards{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
-.bp-icard{background:var(--surface-2);border:1.5px solid var(--border);border-top-width:2px;border-radius:10px;padding:8px;
-  display:flex;flex-direction:column;gap:6px;min-width:0;justify-content:center}
-.bp-icard-head{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.02em;
-  text-transform:uppercase;line-height:1.2;min-height:22px}
-.bp-icard-head span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
-.bp-icard-main{display:flex;align-items:center;gap:8px;min-width:0}
-.bp-icard-stats{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-.bp-stat{min-width:0}
-.bp-stat-l{font-size:8.5px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
-.bp-stat-v{font-size:11px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* pied de page : légende seule */
 .bp-legend-items{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;font-weight:700;color:var(--text-2)}
@@ -423,9 +349,8 @@ const CSS = `
 }
 @container bp (max-width:560px){
   .bp-kpis{grid-template-columns:minmax(0,1fr)}
-  .bp-annual-bottom{grid-template-columns:minmax(0,1fr);justify-items:center}
-  .bp-alloc{width:100%}
-  .bp-icards{grid-template-columns:minmax(0,1fr)}
+  .bp-part-bottom{grid-template-columns:minmax(0,1fr)}
+  .bp-half+.bp-half{border-left:none;border-top:1px solid var(--border)}
 }
 @media (max-width:640px){.bp-select{font-size:16px}}
 `;
@@ -453,31 +378,6 @@ function Ring({ percent, color, size = 72, inner = 18, outer = 30, font = 11 }: 
   );
 }
 
-function InstrumentCard({ title, color, icon: Icon, percent, dec, plan, labels }: any) {
-  const c = getProgressColor(percent);
-  return (
-    <div className="bp-icard" style={{ borderColor: `${color}33`, borderTopColor: color }}>
-      <div className="bp-icard-head" style={{ color }}>
-        <Icon size={14} color={color} style={{ flexShrink: 0 }} />
-        <span title={title}>{title}</span>
-      </div>
-      <div className="bp-icard-main">
-        <Ring percent={percent} color={c} size={60} inner={17} outer={28} font={10} />
-        <div className="bp-icard-stats">
-          <div className="bp-stat">
-            <div className="bp-stat-l">{labels.disbursed}</div>
-            <div className="bp-stat-v" style={{ color }}>{formatCompactEuro(dec)}</div>
-          </div>
-          <div className="bp-stat">
-            <div className="bp-stat-l">{labels.planned}</div>
-            <div className="bp-stat-v">{formatCompactEuro(plan)}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function KpiCard({ icon: Icon, tint, label, value, sub }: any) {
   return (
     <div className="bp-kpi">
@@ -490,6 +390,42 @@ function KpiCard({ icon: Icon, tint, label, value, sub }: any) {
         {sub && <div className="bp-kpi-sub">{sub}</div>}
       </div>
     </div>
+  );
+}
+
+/** Étiquette du camembert : % dans la part, nom « Output n » à l'extérieur relié par un trait. */
+function renderLabelOutput(props: any) {
+  const { cx, cy, midAngle, outerRadius, index } = props;
+  const entree = props.payload ?? props;
+  const RAD = Math.PI / 180;
+  const cos = Math.cos(-RAD * midAngle);
+  const sin = Math.sin(-RAD * midAngle);
+
+  const rIn = outerRadius * 0.62;
+  const xIn = cx + rIn * cos;
+  const yIn = cy + rIn * sin;
+
+  const sx = cx + outerRadius * cos;
+  const sy = cy + outerRadius * sin;
+  const mx = cx + (outerRadius + 12) * cos;
+  const my = cy + (outerRadius + 12) * sin;
+  const droite = cos >= 0;
+  const ex = mx + (droite ? 10 : -10);
+  const couleur = entree.color ?? COULEURS_OUTPUTS[index % COULEURS_OUTPUTS.length];
+
+  return (
+    <g>
+      <text x={xIn} y={yIn} textAnchor="middle" dominantBaseline="central"
+        fill="#fff" fontSize={11} fontWeight={800} style={{ pointerEvents: "none" }}>
+        {Number(entree.pct).toFixed(1)}%
+      </text>
+      <path d={`M${sx},${sy}L${mx},${my}L${ex},${my}`} stroke={couleur} strokeWidth={1.3} fill="none" />
+      <circle cx={sx} cy={sy} r={2} fill={couleur} />
+      <text x={ex + (droite ? 4 : -4)} y={my} textAnchor={droite ? "start" : "end"} dominantBaseline="central"
+        fill="var(--text)" fontSize={11} fontWeight={800}>
+        {entree.name}
+      </text>
+    </g>
   );
 }
 
@@ -510,17 +446,11 @@ export default function BudgetProgramme() {
   const [userName, setUserName] = useState("");
   const [token, setToken] = useState("");
 
-  const coutJson = useGeoJSON("/data/Base_Cout_Activite.geojson");
-  const baseDec = useGeoJSON("/data/Base_Decaissement.geojson") as
-    | (BaseDecaissement & { dates_source?: DatesSource })
-    | null;
+  const base = useJSON<BaseBudget>("/data/Base_Budget_Programme.json");
 
-  const data: CoutActivite[] = useMemo(
-    () => coutJson?.features?.map((f: any) => f.properties) ?? [],
-    [coutJson]
-  );
-
-  const dateInstruments = baseDec?.dates_source?.instrument ?? "—";
+  const budgetTotalProjet = base?.meta?.budget_total ?? BUDGET_TOTAL_DEFAUT;
+  const dateInstruments = base?.meta?.dates_source?.instrument ?? "—";
+  const dateOutputs = base?.meta?.dates_source?.output ?? "—";
 
   useEffect(() => {
     fetch("/api/derniere-maj")
@@ -536,98 +466,98 @@ export default function BudgetProgramme() {
     return d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Indian/Antananarivo" });
   })();
 
-  const annees = useMemo(() => Array.from(new Set(data.map((d) => d.Année))).sort((a, b) => a - b), [data]);
-  const moisListe = useMemo(() => ordreMois.filter((m) => data.some((d) => d.Mois === m)), [data]);
+  /* ----- Filtres ----- */
+  const depenses = base?.depenses ?? [];
+  const annees = useMemo(
+    () => Array.from(new Set(depenses.map((d) => d.annee))).filter((a) => a <= ANNEE_MAX_GRAPHE).sort((a, b) => a - b),
+    [depenses]
+  );
+  const limiteMois = mois === "Tous" ? 11 : indexMois(mois);
 
-  /* ----- Décaissement du programme ----- */
-  const dec = useMemo(() => calculerDecaissement(baseDec, annee, mois), [baseDec, annee, mois]);
-  const cumul = dec.cumulTotal;
+  /* ----- Cumul DEPUIS LE DÉBUT du programme jusqu'à (année, mois) : instruments + total ----- */
+  const cumulParInstrument = useMemo(() => {
+    const acc: Record<string, number> = {};
+    for (const l of depenses) {
+      const im = indexMois(l.mois);
+      if (im < 0) continue;
+      if (l.annee < annee || (l.annee === annee && im <= limiteMois)) {
+        for (const i of base?.instruments ?? []) acc[i.cle] = (acc[i.cle] ?? 0) + n(l[i.cle]);
+      }
+    }
+    return acc;
+  }, [base, depenses, annee, limiteMois]);
+
+  /* ----- Décaissé DE L'ANNÉE sélectionnée, de janvier jusqu'au mois choisi ----- */
+  const anneeParInstrument = useMemo(() => {
+    const acc: Record<string, number> = {};
+    for (const l of depenses) {
+      const im = indexMois(l.mois);
+      if (l.annee !== annee || im < 0 || im > limiteMois) continue;
+      for (const i of base?.instruments ?? []) acc[i.cle] = (acc[i.cle] ?? 0) + n(l[i.cle]);
+    }
+    return acc;
+  }, [base, depenses, annee, limiteMois]);
+
+  const cumul = Object.values(cumulParInstrument).reduce((s, v) => s + v, 0);
   const taux = clampPct((cumul / budgetTotalProjet) * 100);
   const reste = Math.max(0, budgetTotalProjet - cumul);
 
-  /* ----- Évolution cumulative par instrument : MÊME ORDRE que « Suivi des coûts » (pas de tri) ----- */
-  const infosInstruments: Record<string, { icon: any; label: string; color: string }> = {
-    "Experts": { icon: User, label: t.i_experts, color: "#2563eb" },
-    "Frais de mission": { icon: Plane, label: t.i_mission, color: "#f97316" },
-    "Contrats": { icon: FileText, label: t.i_contrats, color: "#7c3aed" },
-    "Achats par le projet": { icon: ShoppingCart, label: t.i_achats, color: "#16a34a" },
-    "Construction (LP 005)": { icon: HardHat, label: t.i_construction, color: "#b45309" },
-    "Financements": { icon: Landmark, label: t.i_financements, color: "#0891b2" },
-    "Charges de fonctionnement et divers": { icon: Cog, label: t.i_charges, color: "#64748b" },
-    "Frais généraux + TVA GER": { icon: Receipt, label: t.i_fg, color: "#db2777" },
-  };
-  const instruments = dec.instruments.map((i) => ({
-    ...(infosInstruments[i.cle] ?? { icon: Coins, label: i.cle, color: "#64748b" }),
-    amount: i.montant,
-    percent: clampPct(Number(i.pct) || 0),
-  }));
-  const totalInstrPct = budgetTotalProjet > 0 ? (dec.totalInstruments / budgetTotalProjet) * 100 : 0;
+  /* ----- Carte 2 : évolution cumulative par instrument (ordre de CL-Dépenses, % = cumul / budget de l'instrument) ----- */
+  const instruments = (base?.instruments ?? []).map((i) => {
+    const info = INFOS_INSTRUMENTS[i.cle] ?? { icon: Coins, cleTexte: "i_experts" as keyof Txt, color: "#64748b" };
+    const montant = cumulParInstrument[i.cle] ?? 0;
+    return {
+      icon: info.icon,
+      color: info.color,
+      label: INFOS_INSTRUMENTS[i.cle] ? String(t[info.cleTexte]) : i.nom,
+      amount: montant,
+      percent: i.budget > 0 ? clampPct((montant / i.budget) * 100) : 0,
+    };
+  });
+  const totalInstruments = instruments.reduce((s, i) => s + i.amount, 0);
+  const totalInstrPct = budgetTotalProjet > 0 ? (totalInstruments / budgetTotalProjet) * 100 : 0;
 
-  /* ----- Graphique annuel (années après ANNEE_MAX_GRAPHE masquées) ----- */
-  const yearlyData = dec.parAnnee
-    .filter((a) => Number(a.annee) <= ANNEE_MAX_GRAPHE)
-    .map((a) => ({
-      year: String(a.annee),
-      value: a.valeur / 1_000_000,
-      percent: Number(a.pct).toFixed(1),
-    }));
+  /* ----- Carte 3 : évolution annuelle par instrument (décaissé de l'année / budget annuel de l'onglet Budgets) ----- */
+  const budgetAnnee = base?.budgets_annuels?.[String(annee)] ?? {};
+  const progressionAnnuelle = (base?.instruments ?? []).map((i) => {
+    const info = INFOS_INSTRUMENTS[i.cle] ?? { icon: Coins, cleTexte: "i_experts" as keyof Txt, color: "#64748b" };
+    const decaisse = anneeParInstrument[i.cle] ?? 0;
+    const budget = n(budgetAnnee[i.cle]);
+    return {
+      icon: info.icon,
+      color: info.color,
+      label: INFOS_INSTRUMENTS[i.cle] ? String(t[info.cleTexte]) : i.nom,
+      amount: decaisse,
+      percent: budget > 0 ? clampPct((decaisse / budget) * 100) : 0,
+    };
+  });
+
+  /* ----- Graphe annuel : décaissement de chaque année (Total de CL-Dépenses) ----- */
+  const yearlyData = useMemo(() => {
+    const parAnnee: Record<number, number> = {};
+    for (const l of depenses) parAnnee[l.annee] = (parAnnee[l.annee] ?? 0) + n(l.total);
+    return Object.keys(parAnnee)
+      .map(Number)
+      .filter((a) => a <= ANNEE_MAX_GRAPHE)
+      .sort((a, b) => a - b)
+      .map((a) => ({
+        year: String(a),
+        value: parAnnee[a] / 1_000_000,
+        percent: ((parAnnee[a] / budgetTotalProjet) * 100).toFixed(1),
+      }));
+  }, [depenses, budgetTotalProjet]);
   const maxYear = Math.max(0, ...yearlyData.map((d) => d.value));
 
-  /* ----- Planification annuelle (toutes UC) ----- */
-  const lignesTous = useMemo(
-    () => data.filter((d) => d.Année === annee && d.UC === "Tous"),
-    [data, annee]
-  );
-  const planAnnuel = (champ: string) => lignesTous.reduce((m, d) => Math.max(m, n(d[champ])), 0);
-
-  /* ----- Allocation des coûts planifiés par output (C1 à C4, année sélectionnée) ----- */
-  const allocBrut = ([
-    ["C1", t.componentC1, "#2563eb"],
-    ["C2", t.componentC2, "#0891b2"],
-    ["C3", t.componentC3, "#16a34a"],
-    ["C4", t.componentC4, "#f59e0b"],
-  ] as const).map(([code, label, color]) => ({
-    code, label, color, value: planAnnuel(`PA ${code} (EUR)`),
-  }));
-  const allocTotal = allocBrut.reduce((s, a) => s + a.value, 0);
-  const allocation = allocBrut.map((a) => ({ ...a, pct: allocTotal > 0 ? (a.value / allocTotal) * 100 : 0 }));
-
-  /* ----- Décaissé mensuel (CL-Dépenses) ----- */
-  const lignesDep = useMemo(() => lignesDepenses(baseDec), [baseDec]);
-
-  useEffect(() => {
-    if (!baseDec) return;
-    if (!lignesDep.length || depenseCumulee(lignesDep, annee, "Tous", "fraisdemission") === null) {
-      console.warn(
-        "[BudgetProgramme] Lignes mensuelles de CL-Dépenses introuvables dans Base_Decaissement.geojson " +
-        "(attendu : des lignes avec Année, Mois et une colonne « FRAIS DE MISSION »). Les décaissés des cartes seront à 0."
-      );
-    }
-  }, [baseDec, lignesDep, annee]);
-
-  const colonnes = useMemo(() => new Set(data.length ? Object.keys(data[0]) : []), [data]);
-
-  const definitions: {
-    title: string; icon: any; dep: string; pa: string[]; color: string; optionnel?: boolean;
-  }[] = [
-    { title: t.i_financements, icon: Handshake, dep: "financements", pa: ["PAF (EUR)"], color: "#0891b2" },
-    { title: t.i_achats, icon: FaShoppingCart, dep: "achatsparleprojet", pa: ["PAA (EUR)"], color: "#16a34a" },
-    { title: t.i_contrats, icon: FaFileContract, dep: "contrats", pa: ["PAC (EUR)"], color: "#7c3aed" },
-    { title: t.i_mission, icon: Plane, dep: "fraisdemission", pa: ["PAMI (EUR)", "PAMP (EUR)"], color: "#f97316" },
-    { title: t.i_experts, icon: User, dep: "experts", pa: ["PAE (EUR)"], color: "#2563eb", optionnel: true },
-    { title: t.i_construction, icon: HardHat, dep: "construction", pa: ["PACO (EUR)"], color: "#b45309", optionnel: true },
-    { title: t.i_fg, icon: Receipt, dep: "fraisgeneraux", pa: ["PAFG (EUR)"], color: "#db2777", optionnel: true },
-  ];
-
-  const cartesInstruments = definitions
-    .filter(({ pa, optionnel }) => !optionnel || pa.every((c) => colonnes.has(c)))
-    .map(({ title, icon, dep, pa, color }) => {
-      const decaisse = depenseCumulee(lignesDep, annee, mois, dep) ?? 0;
-      const plan = pa.reduce((s, c) => s + planAnnuel(c), 0);
-      return { title, icon, color, dec: decaisse, plan, percent: plan > 0 ? clampPct((decaisse / plan) * 100) : 0 };
-    });
-
-  const rateLabels = { disbursed: t.disbursed, planned: t.planned };
+  /* ----- Camembert : Output 1 à 4, % = CL-Outputs colonne C (« % sans FG », à partir de la ligne 63) ----- */
+  const allocation = (base?.outputs ?? [])
+    .filter((o) => OUTPUTS_AFFICHES.includes(o.numero))
+    .map((o, i) => ({
+      name: o.nom,
+      value: o.pct_sans_fg,
+      pct: o.pct_sans_fg * 100,
+      budget: o.budget,
+      color: COULEURS_OUTPUTS[i % COULEURS_OUTPUTS.length],
+    }));
 
   return (
     <div className="bp">
@@ -654,7 +584,7 @@ export default function BudgetProgramme() {
           </div>
         </header>
 
-        {/* ============ RANGÉE : Budget total · Décaissé cumulé · Reste à décaisser · Filtres ============ */}
+        {/* ============ KPI + FILTRES ============ */}
         <section className="bp-kpis" aria-label="Indicateurs clés">
           <KpiCard icon={Wallet} tint="#2563eb" label={t.budgetTotal} value={eur(budgetTotalProjet)} />
           <KpiCard icon={TrendingUp} tint="#16a34a" label={t.cumulative} value={eur(cumul)}
@@ -674,7 +604,7 @@ export default function BudgetProgramme() {
                 <label htmlFor="bp-mois">{t.month}</label>
                 <select id="bp-mois" className="bp-select" value={mois} onChange={(e) => setMois(e.target.value)}>
                   <option value="Tous">{t.all}</option>
-                  {moisListe.map((m) => <option key={m} value={m}>{t.months[m] || m}</option>)}
+                  {ordreMois.map((m) => <option key={m} value={m}>{t.months[m] || m}</option>)}
                 </select>
               </div>
             </div>
@@ -684,15 +614,16 @@ export default function BudgetProgramme() {
         {/* ============ LIGNE PRINCIPALE : 3 CARTES ============ */}
         <div className="bp-top">
 
-          {/* ---- Carte 1 : Décaissement annuel ---- */}
+          {/* ---- Carte 1 : Décaissement annuel (2 parties) ---- */}
           <div className="bp-card">
             <div className="bp-card-head">
               <span>{t.annualTitle}</span>
             </div>
-            <div className="bp-card-body">
-              <div className="bp-unit">{t.unit}</div>
 
-              <ResponsiveContainer width="100%" height={180}>
+            {/* Partie 1 : graphe en bâtons */}
+            <div className="bp-part bp-part-top">
+              <div className="bp-unit">{t.unit}</div>
+              <ResponsiveContainer width="100%" height={190}>
                 <BarChart data={yearlyData} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                   <XAxis dataKey="year" tickLine={false} axisLine={{ stroke: "var(--border)" }}
@@ -703,7 +634,7 @@ export default function BudgetProgramme() {
                   <Tooltip
                     cursor={{ fill: "var(--surface-2)" }}
                     contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
-                    formatter={(v: any, _n: any, p: any) => [`${Number(v).toFixed(2)} M€ (${p?.payload?.percent ?? 0}%)`, t.cumulative]}
+                    formatter={(v: any, _n: any, p: any) => [`${Number(v).toFixed(2)} M€ (${p?.payload?.percent ?? 0}%)`, t.disbursed]}
                   />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={38}>
                     {yearlyData.map((entry, index) => (
@@ -715,45 +646,37 @@ export default function BudgetProgramme() {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            </div>
 
-              {/* En dessous du graphe : taux de décaissement + camembert d'allocation */}
-              <div className="bp-annual-bottom">
-                <div className="bp-rate">
-                  <div className="bp-sub-lbl">{t.rate}</div>
-                  <Ring percent={taux} color={getProgressColor(taux)} size={120} inner={36} outer={56} font={17} />
+            {/* Partie 2 : à gauche le taux de décaissement, à droite l'allocation par output */}
+            <div className="bp-part-bottom">
+              <div className="bp-half">
+                <div className="bp-sub-lbl">{t.rate}</div>
+                <div className="bp-half-body">
+                  <Ring percent={taux} color={getProgressColor(taux)} size={130} inner={40} outer={60} font={18} />
                 </div>
+              </div>
 
-                <div className="bp-alloc">
-                  <div className="bp-sub-lbl">{t.allocTitle} · {annee}</div>
-                  <div className="bp-alloc-body">
-                    <PieChart width={120} height={120}>
+              <div className="bp-half">
+                <div className="bp-sub-lbl">{t.allocTitle}</div>
+                <div className="bp-sub-note">{t.lastUpdateOn} {dateOutputs}</div>
+                <div className="bp-half-body">
+                  <ResponsiveContainer width="100%" height={190}>
+                    <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                       <Pie
-                        data={allocTotal > 0 ? allocation : [{ code: "-", value: 1, color: "var(--track)" }]}
-                        dataKey="value" nameKey="code" cx="50%" cy="50%" outerRadius={56}
+                        data={allocation}
+                        dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={54}
                         stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}
+                        label={renderLabelOutput} labelLine={false}
                       >
-                        {(allocTotal > 0 ? allocation : [{ color: "var(--track)" }]).map((a: any, i: number) => (
-                          <Cell key={i} fill={a.color} />
-                        ))}
+                        {allocation.map((a, i) => <Cell key={i} fill={a.color} />)}
                       </Pie>
-                      {allocTotal > 0 && (
-                        <Tooltip
-                          contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
-                          formatter={(v: any, _n: any, p: any) => [`${eur(Number(v))} (${p?.payload?.pct?.toFixed(1)}%)`, p?.payload?.code]}
-                        />
-                      )}
+                      <Tooltip
+                        contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
+                        formatter={(_v: any, _n: any, p: any) => [`${eur(p?.payload?.budget ?? 0)} (${Number(p?.payload?.pct ?? 0).toFixed(1)}%)`, p?.payload?.name]}
+                      />
                     </PieChart>
-
-                    <div className="bp-alloc-legend">
-                      {allocation.map((a) => (
-                        <div className="bp-alloc-item" key={a.code} title={`${a.label} — ${eur(a.value)}`}>
-                          <span className="bp-dot" style={{ background: a.color }} />
-                          <span className="bp-alloc-name">{a.label}</span>
-                          <span className="bp-alloc-pct">{a.pct.toFixed(1)}%</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  </ResponsiveContainer>
                 </div>
               </div>
             </div>
@@ -789,7 +712,7 @@ export default function BudgetProgramme() {
 
               <div className="bp-total">
                 <span className="bp-total-lbl">{t.total}</span>
-                <span className="bp-total-val">{eur(dec.totalInstruments)}</span>
+                <span className="bp-total-val">{eur(totalInstruments)}</span>
                 <span className="bp-total-pct" style={{ background: getProgressColor(totalInstrPct) }}>
                   {totalInstrPct.toFixed(1)}%
                 </span>
@@ -797,16 +720,33 @@ export default function BudgetProgramme() {
             </div>
           </div>
 
-          {/* ---- Carte 3 : Évolution annuelle du décaissement par instrument ---- */}
+          {/* ---- Carte 3 : Évolution annuelle du décaissement par instrument (barres de progression) ---- */}
           <div className="bp-card">
             <div className="bp-card-head">
               <span>{t.progressTitle}</span>
+              <small>{annee}</small>
             </div>
             <div className="bp-card-body">
-              <div className="bp-icards">
-                {cartesInstruments.map((item, i) => (
-                  <InstrumentCard key={i} {...item} labels={rateLabels} />
-                ))}
+              <div className="bp-inst-list">
+                {progressionAnnuelle.map((item, i) => {
+                  const Icon = item.icon;
+                  const c = getProgressColor(item.percent);
+                  return (
+                    <div className="bp-inst-row" key={i}>
+                      <div className="bp-inst-name">
+                        <span className="bp-inst-ico" style={{ background: `${item.color}1f` }}>
+                          <Icon size={14} color={item.color} />
+                        </span>
+                        <span title={item.label}>{item.label}</span>
+                      </div>
+                      <div className="bp-inst-amt" style={{ color: item.color }}>{eur(item.amount)}</div>
+                      <div className="bp-inst-pct" style={{ color: c }}>{item.percent.toFixed(1)}%</div>
+                      <div className="bp-bar">
+                        <div style={{ width: `${item.percent}%`, background: c }} />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
