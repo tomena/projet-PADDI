@@ -56,7 +56,7 @@ const fr = {
   lastUpdateOn: "Source du",
   total: "Total",
 
-  progressTitle: "Evolution annuelle du décaissement par instrument",
+  progressTitle: "Répartition des dépenses annuelles par instrument",
   disbursed: "Décaissé",
   legendTitle: "Taux d'avancement",
 
@@ -103,7 +103,7 @@ const mg: Txt = {
   lastUpdateOn: "Loharano ny",
   total: "Fitambarany",
 
-  progressTitle: "Fivoaran'ny famoahana vola isan-taona isaky ny fitaovana",
+  progressTitle: "Fitsinjarana ny fandaniana isan-taona araka ny fitaovana",
   disbursed: "Voavoaka",
   legendTitle: "Tahan'ny fivoarana",
 
@@ -148,7 +148,7 @@ const en: Txt = {
   lastUpdateOn: "Source of",
   total: "Total",
 
-  progressTitle: "Annual disbursement evolution by instrument",
+  progressTitle: "Annual Expenditure Distribution by Instrument",
   disbursed: "Disbursed",
   legendTitle: "Progress rate",
 
@@ -193,7 +193,7 @@ const de: Txt = {
   lastUpdateOn: "Quelle vom",
   total: "Gesamt",
 
-  progressTitle: "Jährliche Entwicklung der Auszahlung nach Instrument",
+  progressTitle: "Jährliche Ausgabenverteilung nach Instrumenten",
   disbursed: "Ausgezahlt",
   legendTitle: "Fortschrittsrate",
 
