@@ -24,9 +24,9 @@ type BaseBudget = {
 
 /* Dernière année affichée (graphe annuel + filtre Année) */
 const ANNEE_MAX_GRAPHE = 2027;
-/* Outputs affichés dans le camembert (Output 0 = hors périmètre) */
-const OUTPUTS_AFFICHES = [1, 2, 3, 4];
-const COULEURS_OUTPUTS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed"];
+/* Outputs affichés dans le camembert : Output 0 à 4 (la somme des % « sans FG » fait 100 %) */
+const OUTPUTS_AFFICHES = [0, 1, 2, 3, 4];
+const COULEURS_OUTPUTS = ["#64748b", "#2563eb", "#16a34a", "#f59e0b", "#7c3aed"];
 
 /* ================= TRADUCTIONS ================= */
 
@@ -424,18 +424,21 @@ function creerLabelOutput(data: { name: string; pct: number; color: string }[]) 
   const droite = cos >= 0;
   const ex = mx + (droite ? 10 : -10);
   const couleur = entree.color;
+  const petite = entree.pct < 6;
 
   return (
     <g>
-      <text x={xIn} y={yIn} textAnchor="middle" dominantBaseline="central"
-        fill="#fff" fontSize={13} fontWeight={900} style={{ pointerEvents: "none" }}>
-        {Number(entree.pct).toFixed(1)}%
-      </text>
+      {!petite && (
+        <text x={xIn} y={yIn} textAnchor="middle" dominantBaseline="central"
+          fill="#fff" fontSize={13} fontWeight={900} style={{ pointerEvents: "none" }}>
+          {Number(entree.pct).toFixed(1)}%
+        </text>
+      )}
       <path d={`M${sx},${sy}L${mx},${my}L${ex},${my}`} stroke={couleur} strokeWidth={1.3} fill="none" />
       <circle cx={sx} cy={sy} r={2} fill={couleur} />
       <text x={ex + (droite ? 4 : -4)} y={my} textAnchor={droite ? "start" : "end"} dominantBaseline="central"
         fill="var(--text)" fontSize={12} fontWeight={800}>
-        {entree.name}
+        {petite ? `${entree.name} · ${Number(entree.pct).toFixed(1)}%` : entree.name}
       </text>
     </g>
   );
