@@ -46,6 +46,12 @@ const fr = {
   annualTitle: "Décaissement annuel",
   unit: "Millions €",
 
+  allocTitle: "Allocation des coûts planifiés par output",
+  componentC1: "C1. Gestion des services écosystémiques",
+  componentC2: "C2. Gouvernance environnementale décentralisée",
+  componentC3: "C3. Développement des paysages productifs",
+  componentC4: "C4. Création d’emplois verts",
+
   byInstrument: "Evolution cumulative de décaissement par instrument",
   lastUpdateOn: "Source du",
   total: "Total",
@@ -91,6 +97,12 @@ const mg: Txt = {
   annualTitle: "Famoahana vola isan-taona",
   unit: "Tapitrisa €",
 
+  allocTitle: "Fanokanana ny saran'ny drafitra isaky ny vokatra",
+  componentC1: "C1. Fitantanana ny serivisy ara-tontolon'aina",
+  componentC2: "C2. Fitantanana ny tontolon'aina ifotony",
+  componentC3: "C3. Fampandrosoana ny tontolon-tany mpamokatra",
+  componentC4: "C4. Famoronana asa maitso",
+
   byInstrument: "Fivoaran'ny famoahana vola ivelany isaky ny fitaovana",
   lastUpdateOn: "Loharano ny",
   total: "Fitambarany",
@@ -133,6 +145,12 @@ const en: Txt = {
 
   annualTitle: "Annual disbursement",
   unit: "Million €",
+
+  allocTitle: "Allocation of planned costs by output",
+  componentC1: "C1. Ecosystem services management",
+  componentC2: "C2. Decentralized environmental governance",
+  componentC3: "C3. Development of productive landscapes",
+  componentC4: "C4. Creation of green jobs",
 
   byInstrument: "Cumulative disbursement evolution by instrument",
   lastUpdateOn: "Source of",
@@ -177,6 +195,12 @@ const de: Txt = {
   annualTitle: "Jährliche Auszahlung",
   unit: "Mio. €",
 
+  allocTitle: "Verteilung der geplanten Kosten nach Output",
+  componentC1: "C1. Management von Ökosystemdienstleistungen",
+  componentC2: "C2. Dezentralisierte Umweltgovernance",
+  componentC3: "C3. Entwicklung produktiver Landschaften",
+  componentC4: "C4. Schaffung grüner Arbeitsplätze",
+
   byInstrument: "Kumulative Entwicklung der Auszahlung nach Instrument",
   lastUpdateOn: "Quelle vom",
   total: "Gesamt",
@@ -215,6 +239,13 @@ const clampPct = (p: number) => Math.min(100, Math.max(0, Number.isFinite(p) ? p
 // Rouge < 25 · Orange < 50 · Vert < 75 · Bleu ≥ 75
 const getProgressColor = (percent: number) =>
   percent < 25 ? "#ef4444" : percent < 50 ? "#f59e0b" : percent < 75 ? "#22c55e" : "#2563eb";
+
+const formatCompactEuro = (value: number | string) => {
+  const num = Number(value) || 0;
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(".", ",")} M€`;
+  if (num >= 1000) return `${Math.round(num / 1000)} k€`;
+  return `${Math.round(num)} €`;
+};
 
 function useGeoJSON(url: string) {
   const [data, setData] = useState<any>(null);
@@ -317,26 +348,35 @@ const CSS = `
 .bp-select{height:34px;width:100%;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
   padding:0 8px;font-size:13px;font-weight:700;font-family:inherit;box-sizing:border-box;min-width:0}
 
-/* grille principale : les deux colonnes ont la même hauteur */
-.bp-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch}
-.bp-left{display:flex;flex-direction:column;gap:14px;min-width:0}
-.bp-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0;
-  display:flex;flex-direction:column;gap:10px}
+/* ligne principale : 3 cartes (même structure que « Suivi des coûts ») */
+.bp-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.9fr);gap:12px;align-items:stretch}
+.bp-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;
+  min-width:0;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.bp-card-head{background:linear-gradient(90deg,#0a4cb3,#1d4ed8);color:#fff;padding:8px 12px;font-weight:900;font-size:11px;
+  line-height:1.25;letter-spacing:.2px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.bp-card-head small{font-size:9px;font-weight:600;white-space:nowrap;opacity:.92;flex-shrink:0}
+.bp-card-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
 .bp-card-title{font-size:13px;font-weight:900;letter-spacing:.02em;color:var(--text)}
-.bp-card-note{font-size:11px;color:var(--text-3);font-weight:600}
 .bp-unit{font-size:11px;color:var(--text-3);font-weight:700}
 
-/* décaissement annuel : graphique + donut du taux */
-.bp-annual-body{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:center}
+/* décaissement annuel : graphe en bâtons, puis taux + camembert en dessous */
+.bp-annual-bottom{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;
+  padding-top:10px;border-top:1px solid var(--border-soft,var(--border))}
 .bp-rate{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-.bp-rate-lbl{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+.bp-sub-lbl{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+.bp-alloc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bp-alloc-body{display:flex;align-items:center;gap:12px;min-width:0}
+.bp-alloc-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.bp-alloc-item{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--text-2);min-width:0}
+.bp-alloc-item .bp-dot{width:9px;height:9px}
+.bp-alloc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bp-alloc-pct{font-weight:900;color:var(--text);white-space:nowrap}
 
-/* répartition par instrument : toutes les lignes visibles, colonnes communes avec le total */
-.bp-right{display:flex;flex-direction:column;gap:10px}
+/* évolution cumulative par instrument : l'ordre suit « Suivi des coûts » (pas de tri) */
 .bp-inst-list{flex:1;display:flex;flex-direction:column}
 .bp-inst-row,.bp-total{
-  display:grid;grid-template-columns:minmax(0,1fr) 120px 60px;column-gap:18px;align-items:center}
-.bp-inst-row{flex:1;row-gap:6px;align-content:center;padding:8px 14px;border-bottom:1px solid var(--border-soft)}
+  display:grid;grid-template-columns:minmax(0,1fr) 110px 56px;column-gap:12px;align-items:center}
+.bp-inst-row{flex:1;row-gap:6px;align-content:center;padding:8px 6px;border-bottom:1px solid var(--border-soft)}
 .bp-inst-row:last-child{border-bottom:none}
 .bp-inst-name{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text);min-width:0}
 .bp-inst-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -345,24 +385,24 @@ const CSS = `
 .bp-inst-pct{font-size:11px;color:var(--text-2);font-weight:800;white-space:nowrap;text-align:right}
 .bp-bar{grid-column:1/-1;height:7px;border-radius:999px;background:var(--track);overflow:hidden}
 .bp-bar>div{height:100%;border-radius:999px;transition:width .8s ease}
-.bp-total{padding:12px 14px;border-radius:10px;background:var(--surface-2)}
+.bp-total{padding:10px 6px;border-radius:10px;background:var(--surface-2)}
 .bp-total-lbl{font-size:12px;font-weight:900;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
-.bp-total-val{font-size:14px;font-weight:900;color:var(--text);white-space:nowrap;text-align:right}
+.bp-total-val{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap;text-align:right}
 .bp-total-pct{font-size:12px;font-weight:800;padding:3px 0;border-radius:999px;color:#fff;white-space:nowrap;
   justify-self:end;width:100%;text-align:center}
 
-/* cartes d'avancement : la carte s'étire à la hauteur de la colonne de droite */
-.bp-left>.bp-card:last-child{flex:1}
-.bp-icards{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
-.bp-icard{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 10px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-top-width:3px;min-width:0;text-align:center}
-.bp-icard-head{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.03em;
-  text-transform:uppercase;color:var(--text);line-height:1.25;min-height:26px}
-.bp-icard-stats{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.bp-stat{padding:2px 6px;min-width:0;text-align:center}
-.bp-stat+.bp-stat{border-left:1px solid var(--border)}
-.bp-stat-l{font-size:9px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase}
-.bp-stat-v{font-size:12px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* évolution annuelle par instrument : cartes donut compactes, 2 colonnes */
+.bp-icards{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+.bp-icard{background:var(--surface-2);border:1.5px solid var(--border);border-top-width:2px;border-radius:10px;padding:8px;
+  display:flex;flex-direction:column;gap:6px;min-width:0;justify-content:center}
+.bp-icard-head{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.02em;
+  text-transform:uppercase;line-height:1.2;min-height:22px}
+.bp-icard-head span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.bp-icard-main{display:flex;align-items:center;gap:8px;min-width:0}
+.bp-icard-stats{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.bp-stat{min-width:0}
+.bp-stat-l{font-size:8.5px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.bp-stat-v{font-size:11px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* pied de page : légende seule */
 .bp-legend-items{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;font-weight:700;color:var(--text-2)}
@@ -370,15 +410,21 @@ const CSS = `
 .bp-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
 
 /* adaptation */
+@container bp (max-width:1279px){
+  .bp-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bp-top>:first-child{grid-column:1/-1}
+}
 @container bp (max-width:960px){
   .bp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .bp-main{grid-template-columns:minmax(0,1fr)}
-  .bp-icards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container bp (max-width:699px){
+  .bp-top{grid-template-columns:minmax(0,1fr)}
+  .bp-top>:first-child{grid-column:auto}
 }
 @container bp (max-width:560px){
   .bp-kpis{grid-template-columns:minmax(0,1fr)}
-  .bp-annual-body{grid-template-columns:minmax(0,1fr)}
-  .bp-rate{flex-direction:row;justify-content:center}
+  .bp-annual-bottom{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .bp-alloc{width:100%}
   .bp-icards{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){.bp-select{font-size:16px}}
@@ -407,25 +453,25 @@ function Ring({ percent, color, size = 72, inner = 18, outer = 30, font = 11 }: 
   );
 }
 
-function InstrumentCard({ title, color, icon: Icon, percent, dec, plan, labels, eur }: any) {
+function InstrumentCard({ title, color, icon: Icon, percent, dec, plan, labels }: any) {
   const c = getProgressColor(percent);
   return (
-    <div className="bp-icard" style={{ borderTopColor: color }}>
-      <div className="bp-icard-head">
-        <span className="bp-inst-ico" style={{ background: `${color}1f`, width: 22, height: 22 }}>
-          <Icon size={13} color={color} />
-        </span>
-        <span>{title}</span>
+    <div className="bp-icard" style={{ borderColor: `${color}33`, borderTopColor: color }}>
+      <div className="bp-icard-head" style={{ color }}>
+        <Icon size={14} color={color} style={{ flexShrink: 0 }} />
+        <span title={title}>{title}</span>
       </div>
-      <Ring percent={percent} color={c} size={84} inner={24} outer={38} font={13} />
-      <div className="bp-icard-stats">
-        <div className="bp-stat">
-          <div className="bp-stat-l">{labels.disbursed}</div>
-          <div className="bp-stat-v" style={{ color }}>{eur(dec)}</div>
-        </div>
-        <div className="bp-stat">
-          <div className="bp-stat-l">{labels.planned}</div>
-          <div className="bp-stat-v">{eur(plan)}</div>
+      <div className="bp-icard-main">
+        <Ring percent={percent} color={c} size={60} inner={17} outer={28} font={10} />
+        <div className="bp-icard-stats">
+          <div className="bp-stat">
+            <div className="bp-stat-l">{labels.disbursed}</div>
+            <div className="bp-stat-v" style={{ color }}>{formatCompactEuro(dec)}</div>
+          </div>
+          <div className="bp-stat">
+            <div className="bp-stat-l">{labels.planned}</div>
+            <div className="bp-stat-v">{formatCompactEuro(plan)}</div>
+          </div>
         </div>
       </div>
     </div>
@@ -499,7 +545,7 @@ export default function BudgetProgramme() {
   const taux = clampPct((cumul / budgetTotalProjet) * 100);
   const reste = Math.max(0, budgetTotalProjet - cumul);
 
-  /* ----- Répartition par instrument : triée du plus grand au plus petit ----- */
+  /* ----- Évolution cumulative par instrument : MÊME ORDRE que « Suivi des coûts » (pas de tri) ----- */
   const infosInstruments: Record<string, { icon: any; label: string; color: string }> = {
     "Experts": { icon: User, label: t.i_experts, color: "#2563eb" },
     "Frais de mission": { icon: Plane, label: t.i_mission, color: "#f97316" },
@@ -510,13 +556,11 @@ export default function BudgetProgramme() {
     "Charges de fonctionnement et divers": { icon: Cog, label: t.i_charges, color: "#64748b" },
     "Frais généraux + TVA GER": { icon: Receipt, label: t.i_fg, color: "#db2777" },
   };
-  const instruments = dec.instruments
-    .map((i) => ({
-      ...(infosInstruments[i.cle] ?? { icon: Coins, label: i.cle, color: "#64748b" }),
-      amount: i.montant,
-      percent: clampPct(Number(i.pct) || 0),
-    }))
-    .sort((a, b) => b.amount - a.amount);
+  const instruments = dec.instruments.map((i) => ({
+    ...(infosInstruments[i.cle] ?? { icon: Coins, label: i.cle, color: "#64748b" }),
+    amount: i.montant,
+    percent: clampPct(Number(i.pct) || 0),
+  }));
   const totalInstrPct = budgetTotalProjet > 0 ? (dec.totalInstruments / budgetTotalProjet) * 100 : 0;
 
   /* ----- Graphique annuel (années après ANNEE_MAX_GRAPHE masquées) ----- */
@@ -535,6 +579,18 @@ export default function BudgetProgramme() {
     [data, annee]
   );
   const planAnnuel = (champ: string) => lignesTous.reduce((m, d) => Math.max(m, n(d[champ])), 0);
+
+  /* ----- Allocation des coûts planifiés par output (C1 à C4, année sélectionnée) ----- */
+  const allocBrut = ([
+    ["C1", t.componentC1, "#2563eb"],
+    ["C2", t.componentC2, "#0891b2"],
+    ["C3", t.componentC3, "#16a34a"],
+    ["C4", t.componentC4, "#f59e0b"],
+  ] as const).map(([code, label, color]) => ({
+    code, label, color, value: planAnnuel(`PA ${code} (EUR)`),
+  }));
+  const allocTotal = allocBrut.reduce((s, a) => s + a.value, 0);
+  const allocation = allocBrut.map((a) => ({ ...a, pct: allocTotal > 0 ? (a.value / allocTotal) * 100 : 0 }));
 
   /* ----- Décaissé mensuel (CL-Dépenses) ----- */
   const lignesDep = useMemo(() => lignesDepenses(baseDec), [baseDec]);
@@ -598,7 +654,7 @@ export default function BudgetProgramme() {
           </div>
         </header>
 
-        {/* ============ RANGÉE : Budget total · Décaissé cumulé · Reste à décaisser · Filtres (à droite) ============ */}
+        {/* ============ RANGÉE : Budget total · Décaissé cumulé · Reste à décaisser · Filtres ============ */}
         <section className="bp-kpis" aria-label="Indicateurs clés">
           <KpiCard icon={Wallet} tint="#2563eb" label={t.budgetTotal} value={eur(budgetTotalProjet)} />
           <KpiCard icon={TrendingUp} tint="#16a34a" label={t.cumulative} value={eur(cumul)}
@@ -625,104 +681,148 @@ export default function BudgetProgramme() {
           </div>
         </section>
 
-        {/* ============ GRILLE PRINCIPALE ============ */}
-        <div className="bp-main">
-          {/* Colonne gauche : décaissement annuel + évolution annuelle par instrument, empilés */}
-          <div className="bp-left">
-            <div className="bp-card">
-              <div>
-                <div className="bp-card-title">{t.annualTitle}</div>
-                <div className="bp-unit">{t.unit}</div>
-              </div>
-              <div className="bp-annual-body">
-                <ResponsiveContainer width="100%" height={180}>
-                  <BarChart data={yearlyData} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                    <XAxis dataKey="year" tickLine={false} axisLine={{ stroke: "var(--border)" }}
-                      tick={{ fontSize: 12, fill: "var(--text-2)", fontWeight: 700 }} />
-                    <YAxis width={44} domain={[0, "auto"]} tickLine={false} axisLine={false}
-                      tickFormatter={(v) => (v === 0 ? "0" : `${v}M`)}
-                      tick={{ fontSize: 11, fill: "var(--text-3)", fontWeight: 700 }} />
-                    <Tooltip
-                      cursor={{ fill: "var(--surface-2)" }}
-                      contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
-                      formatter={(v: any, _n: any, p: any) => [`${Number(v).toFixed(2)} M€ (${p?.payload?.percent ?? 0}%)`, t.cumulative]}
-                    />
-                    <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={38}>
-                      {yearlyData.map((entry, index) => (
-                        <Cell key={index} fill={entry.value === maxYear ? "var(--accent)" : "var(--text-3)"} fillOpacity={entry.value === maxYear ? 1 : 0.45} />
-                      ))}
-                      <LabelList dataKey="value" position="top"
-                        formatter={(v: any) => `${Number(v).toFixed(2)}M`}
-                        style={{ fontSize: 11, fontWeight: 800, fill: "var(--text-2)" }} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+        {/* ============ LIGNE PRINCIPALE : 3 CARTES ============ */}
+        <div className="bp-top">
 
-                <div className="bp-rate">
-                  <div className="bp-rate-lbl">{t.rate}</div>
-                  <Ring percent={taux} color={getProgressColor(taux)} size={170} inner={52} outer={80} font={22} />
-                </div>
-              </div>
+          {/* ---- Carte 1 : Décaissement annuel ---- */}
+          <div className="bp-card">
+            <div className="bp-card-head">
+              <span>{t.annualTitle}</span>
             </div>
+            <div className="bp-card-body">
+              <div className="bp-unit">{t.unit}</div>
 
-            <div className="bp-card">
-              <div className="bp-card-title">{t.progressTitle}</div>
-              <div className="bp-icards">
-                {cartesInstruments.map((item, i) => (
-                  <InstrumentCard key={i} {...item} labels={rateLabels} eur={eur} />
-                ))}
+              <ResponsiveContainer width="100%" height={180}>
+                <BarChart data={yearlyData} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                  <XAxis dataKey="year" tickLine={false} axisLine={{ stroke: "var(--border)" }}
+                    tick={{ fontSize: 12, fill: "var(--text-2)", fontWeight: 700 }} />
+                  <YAxis width={44} domain={[0, "auto"]} tickLine={false} axisLine={false}
+                    tickFormatter={(v) => (v === 0 ? "0" : `${v}M`)}
+                    tick={{ fontSize: 11, fill: "var(--text-3)", fontWeight: 700 }} />
+                  <Tooltip
+                    cursor={{ fill: "var(--surface-2)" }}
+                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
+                    formatter={(v: any, _n: any, p: any) => [`${Number(v).toFixed(2)} M€ (${p?.payload?.percent ?? 0}%)`, t.cumulative]}
+                  />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={38}>
+                    {yearlyData.map((entry, index) => (
+                      <Cell key={index} fill={entry.value === maxYear ? "var(--accent)" : "var(--text-3)"} fillOpacity={entry.value === maxYear ? 1 : 0.45} />
+                    ))}
+                    <LabelList dataKey="value" position="top"
+                      formatter={(v: any) => `${Number(v).toFixed(2)}M`}
+                      style={{ fontSize: 11, fontWeight: 800, fill: "var(--text-2)" }} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+
+              {/* En dessous du graphe : taux de décaissement + camembert d'allocation */}
+              <div className="bp-annual-bottom">
+                <div className="bp-rate">
+                  <div className="bp-sub-lbl">{t.rate}</div>
+                  <Ring percent={taux} color={getProgressColor(taux)} size={120} inner={36} outer={56} font={17} />
+                </div>
+
+                <div className="bp-alloc">
+                  <div className="bp-sub-lbl">{t.allocTitle} · {annee}</div>
+                  <div className="bp-alloc-body">
+                    <PieChart width={120} height={120}>
+                      <Pie
+                        data={allocTotal > 0 ? allocation : [{ code: "-", value: 1, color: "var(--track)" }]}
+                        dataKey="value" nameKey="code" cx="50%" cy="50%" outerRadius={56}
+                        stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}
+                      >
+                        {(allocTotal > 0 ? allocation : [{ color: "var(--track)" }]).map((a: any, i: number) => (
+                          <Cell key={i} fill={a.color} />
+                        ))}
+                      </Pie>
+                      {allocTotal > 0 && (
+                        <Tooltip
+                          contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
+                          formatter={(v: any, _n: any, p: any) => [`${eur(Number(v))} (${p?.payload?.pct?.toFixed(1)}%)`, p?.payload?.code]}
+                        />
+                      )}
+                    </PieChart>
+
+                    <div className="bp-alloc-legend">
+                      {allocation.map((a) => (
+                        <div className="bp-alloc-item" key={a.code} title={`${a.label} — ${eur(a.value)}`}>
+                          <span className="bp-dot" style={{ background: a.color }} />
+                          <span className="bp-alloc-name">{a.label}</span>
+                          <span className="bp-alloc-pct">{a.pct.toFixed(1)}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Colonne droite : évolution cumulative par instrument (toutes les lignes visibles, sans défilement) */}
-          <div className="bp-card bp-right">
-            <div>
-              <div className="bp-card-title">{t.byInstrument}</div>
-              <div className="bp-card-note">{t.lastUpdateOn} {dateInstruments}</div>
+          {/* ---- Carte 2 : Évolution cumulative de décaissement par instrument ---- */}
+          <div className="bp-card">
+            <div className="bp-card-head">
+              <span>{t.byInstrument}</span>
+              <small>{t.lastUpdateOn} {dateInstruments}</small>
             </div>
+            <div className="bp-card-body">
+              <div className="bp-inst-list">
+                {instruments.map((item, i) => {
+                  const Icon = item.icon;
+                  return (
+                    <div className="bp-inst-row" key={i}>
+                      <div className="bp-inst-name">
+                        <span className="bp-inst-ico" style={{ background: `${item.color}1f` }}>
+                          <Icon size={14} color={item.color} />
+                        </span>
+                        <span title={item.label}>{item.label}</span>
+                      </div>
+                      <div className="bp-inst-amt">{eur(item.amount)}</div>
+                      <div className="bp-inst-pct">{item.percent.toFixed(1)}%</div>
+                      <div className="bp-bar">
+                        <div style={{ width: `${item.percent}%`, background: item.color }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-            <div className="bp-inst-list">
-              {instruments.map((item, i) => {
-                const Icon = item.icon;
-                return (
-                  <div className="bp-inst-row" key={i}>
-                    <div className="bp-inst-name">
-                      <span className="bp-inst-ico" style={{ background: `${item.color}1f` }}>
-                        <Icon size={14} color={item.color} />
-                      </span>
-                      <span title={item.label}>{item.label}</span>
-                    </div>
-                    <div className="bp-inst-amt">{eur(item.amount)}</div>
-                    <div className="bp-inst-pct">{item.percent.toFixed(1)}%</div>
-                    <div className="bp-bar">
-                      <div style={{ width: `${item.percent}%`, background: item.color }} />
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="bp-total">
+                <span className="bp-total-lbl">{t.total}</span>
+                <span className="bp-total-val">{eur(dec.totalInstruments)}</span>
+                <span className="bp-total-pct" style={{ background: getProgressColor(totalInstrPct) }}>
+                  {totalInstrPct.toFixed(1)}%
+                </span>
+              </div>
             </div>
+          </div>
 
-            <div className="bp-total">
-              <span className="bp-total-lbl">{t.total}</span>
-              <span className="bp-total-val">{eur(dec.totalInstruments)}</span>
-              <span className="bp-total-pct" style={{ background: getProgressColor(totalInstrPct) }}>
-                {totalInstrPct.toFixed(1)}%
-              </span>
+          {/* ---- Carte 3 : Évolution annuelle du décaissement par instrument ---- */}
+          <div className="bp-card">
+            <div className="bp-card-head">
+              <span>{t.progressTitle}</span>
+            </div>
+            <div className="bp-card-body">
+              <div className="bp-icards">
+                {cartesInstruments.map((item, i) => (
+                  <InstrumentCard key={i} {...item} labels={rateLabels} />
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
         {/* ============ PIED : légende ============ */}
         <div className="bp-card">
-          <div className="bp-card-title">{t.legendTitle}</div>
-          <div className="bp-legend-items">
-            {[["#ef4444", "0 – 25%"], ["#f59e0b", "25 – 50%"], ["#22c55e", "50 – 75%"], ["#2563eb", "75 – 100%"]].map(([c, label]) => (
-              <span key={label} className="bp-legend-item">
-                <span className="bp-dot" style={{ background: c }} />{label}
-              </span>
-            ))}
+          <div className="bp-card-body">
+            <div className="bp-card-title">{t.legendTitle}</div>
+            <div className="bp-legend-items">
+              {[["#ef4444", "0 – 25%"], ["#f59e0b", "25 – 50%"], ["#22c55e", "50 – 75%"], ["#2563eb", "75 – 100%"]].map(([c, label]) => (
+                <span key={label} className="bp-legend-item">
+                  <span className="bp-dot" style={{ background: c }} />{label}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 
