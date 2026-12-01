@@ -49,6 +49,8 @@ const fr = {
   annualTitle: "Décaissement annuel",
   unit: "Millions €",
   allocTitle: "Allocation des coûts planifiés par output",
+  sansFG: "% du budget hors frais généraux (sans FG)",
+  overBudget: "Dépassement du budget",
 
   byInstrument: "Evolution cumulative de décaissement par instrument",
   lastUpdateOn: "Source du",
@@ -94,6 +96,8 @@ const mg: Txt = {
   annualTitle: "Famoahana vola isan-taona",
   unit: "Tapitrisa €",
   allocTitle: "Fanokanana ny saran'ny drafitra isaky ny vokatra",
+  sansFG: "%-n'ny tetibola tsy misy saran'ny ankapobeny (sans FG)",
+  overBudget: "Tafahoatra ny tetibola",
 
   byInstrument: "Fivoaran'ny famoahana vola ivelany isaky ny fitaovana",
   lastUpdateOn: "Loharano ny",
@@ -137,6 +141,8 @@ const en: Txt = {
   annualTitle: "Annual disbursement",
   unit: "Million €",
   allocTitle: "Allocation of planned costs by output",
+  sansFG: "% of budget excl. overheads (excl. FG)",
+  overBudget: "Budget exceeded",
 
   byInstrument: "Cumulative disbursement evolution by instrument",
   lastUpdateOn: "Source of",
@@ -180,6 +186,8 @@ const de: Txt = {
   annualTitle: "Jährliche Auszahlung",
   unit: "Mio. €",
   allocTitle: "Verteilung der geplanten Kosten nach Output",
+  sansFG: "% des Budgets ohne Gemeinkosten (ohne FG)",
+  overBudget: "Budget überschritten",
 
   byInstrument: "Kumulative Entwicklung der Auszahlung nach Instrument",
   lastUpdateOn: "Quelle vom",
@@ -218,6 +226,9 @@ const clampPct = (p: number) => Math.min(100, Math.max(0, Number.isFinite(p) ? p
 // Rouge < 25 · Orange < 50 · Vert < 75 · Bleu ≥ 75
 const getProgressColor = (percent: number) =>
   percent < 25 ? "#ef4444" : percent < 50 ? "#f59e0b" : percent < 75 ? "#22c55e" : "#2563eb";
+
+// Au-delà de 100 % du budget annuel : rouge foncé (dépassement)
+const couleurAvancement = (percent: number) => (percent > 100 ? "#dc2626" : getProgressColor(percent));
 
 function useJSON<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
@@ -304,7 +315,7 @@ const CSS = `
    (1) graphe en bâtons  (2) taux de décaissement | allocation par output, côte à côte */
 .bp-part{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bp-part-top{padding:12px 14px 6px}
-.bp-part-bottom{border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);flex:1;min-width:0}
+.bp-part-bottom{border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr);flex:1;min-width:0}
 .bp-half{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px;min-width:0}
 .bp-half+.bp-half{border-left:1px solid var(--border)}
 .bp-sub-lbl{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.04em;text-transform:uppercase;line-height:1.3;text-align:center}
@@ -394,14 +405,15 @@ function KpiCard({ icon: Icon, tint, label, value, sub }: any) {
 }
 
 /** Étiquette du camembert : % dans la part, nom « Output n » à l'extérieur relié par un trait. */
-function renderLabelOutput(props: any) {
+function creerLabelOutput(data: { name: string; pct: number; color: string }[]) {
+  return function LabelOutput(props: any) {
   const { cx, cy, midAngle, outerRadius, index } = props;
-  const entree = props.payload ?? props;
+  const entree = data[index] ?? { name: "", pct: 0, color: COULEURS_OUTPUTS[0] };
   const RAD = Math.PI / 180;
   const cos = Math.cos(-RAD * midAngle);
   const sin = Math.sin(-RAD * midAngle);
 
-  const rIn = outerRadius * 0.62;
+  const rIn = outerRadius * 0.6;
   const xIn = cx + rIn * cos;
   const yIn = cy + rIn * sin;
 
@@ -411,22 +423,23 @@ function renderLabelOutput(props: any) {
   const my = cy + (outerRadius + 12) * sin;
   const droite = cos >= 0;
   const ex = mx + (droite ? 10 : -10);
-  const couleur = entree.color ?? COULEURS_OUTPUTS[index % COULEURS_OUTPUTS.length];
+  const couleur = entree.color;
 
   return (
     <g>
       <text x={xIn} y={yIn} textAnchor="middle" dominantBaseline="central"
-        fill="#fff" fontSize={11} fontWeight={800} style={{ pointerEvents: "none" }}>
+        fill="#fff" fontSize={13} fontWeight={900} style={{ pointerEvents: "none" }}>
         {Number(entree.pct).toFixed(1)}%
       </text>
       <path d={`M${sx},${sy}L${mx},${my}L${ex},${my}`} stroke={couleur} strokeWidth={1.3} fill="none" />
       <circle cx={sx} cy={sy} r={2} fill={couleur} />
       <text x={ex + (droite ? 4 : -4)} y={my} textAnchor={droite ? "start" : "end"} dominantBaseline="central"
-        fill="var(--text)" fontSize={11} fontWeight={800}>
+        fill="var(--text)" fontSize={12} fontWeight={800}>
         {entree.name}
       </text>
     </g>
   );
+  };
 }
 
 /* ================= PAGE ================= */
@@ -528,9 +541,13 @@ export default function BudgetProgramme() {
       color: info.color,
       label: INFOS_INSTRUMENTS[i.cle] ? String(t[info.cleTexte]) : i.nom,
       amount: decaisse,
-      percent: budget > 0 ? clampPct((decaisse / budget) * 100) : 0,
+      budget,
+      percent: budget > 0 ? (decaisse / budget) * 100 : 0, // % réel : peut dépasser 100
     };
   });
+  const totalAnnuel = progressionAnnuelle.reduce((s, i) => s + i.amount, 0);
+  const totalBudgetAnnuel = progressionAnnuelle.reduce((s, i) => s + i.budget, 0);
+  const totalAnnuelPct = totalBudgetAnnuel > 0 ? (totalAnnuel / totalBudgetAnnuel) * 100 : 0;
 
   /* ----- Graphe annuel : décaissement de chaque année (Total de CL-Dépenses) ----- */
   const yearlyData = useMemo(() => {
@@ -558,6 +575,7 @@ export default function BudgetProgramme() {
       budget: o.budget,
       color: COULEURS_OUTPUTS[i % COULEURS_OUTPUTS.length],
     }));
+  const labelOutput = useMemo(() => creerLabelOutput(allocation), [allocation]);
 
   return (
     <div className="bp">
@@ -659,15 +677,15 @@ export default function BudgetProgramme() {
 
               <div className="bp-half">
                 <div className="bp-sub-lbl">{t.allocTitle}</div>
-                <div className="bp-sub-note">{t.lastUpdateOn} {dateOutputs}</div>
+                <div className="bp-sub-note">{t.sansFG} · {t.lastUpdateOn} {dateOutputs}</div>
                 <div className="bp-half-body">
-                  <ResponsiveContainer width="100%" height={190}>
-                    <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart margin={{ top: 10, right: 10, bottom: 10, left: 10 }} style={{ overflow: "visible" }}>
                       <Pie
                         data={allocation}
-                        dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={54}
+                        dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={76}
                         stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}
-                        label={renderLabelOutput} labelLine={false}
+                        label={labelOutput} labelLine={false}
                       >
                         {allocation.map((a, i) => <Cell key={i} fill={a.color} />)}
                       </Pie>
@@ -730,7 +748,7 @@ export default function BudgetProgramme() {
               <div className="bp-inst-list">
                 {progressionAnnuelle.map((item, i) => {
                   const Icon = item.icon;
-                  const c = getProgressColor(item.percent);
+                  const c = couleurAvancement(item.percent);
                   return (
                     <div className="bp-inst-row" key={i}>
                       <div className="bp-inst-name">
@@ -742,11 +760,19 @@ export default function BudgetProgramme() {
                       <div className="bp-inst-amt" style={{ color: item.color }}>{eur(item.amount)}</div>
                       <div className="bp-inst-pct" style={{ color: c }}>{item.percent.toFixed(1)}%</div>
                       <div className="bp-bar">
-                        <div style={{ width: `${item.percent}%`, background: c }} />
+                        <div style={{ width: `${clampPct(item.percent)}%`, background: c }} />
                       </div>
                     </div>
                   );
                 })}
+              </div>
+
+              <div className="bp-total">
+                <span className="bp-total-lbl">{t.total}</span>
+                <span className="bp-total-val">{eur(totalAnnuel)}</span>
+                <span className="bp-total-pct" style={{ background: couleurAvancement(totalAnnuelPct) }}>
+                  {totalAnnuelPct.toFixed(1)}%
+                </span>
               </div>
             </div>
           </div>
@@ -757,7 +783,7 @@ export default function BudgetProgramme() {
           <div className="bp-card-body">
             <div className="bp-card-title">{t.legendTitle}</div>
             <div className="bp-legend-items">
-              {[["#ef4444", "0 – 25%"], ["#f59e0b", "25 – 50%"], ["#22c55e", "50 – 75%"], ["#2563eb", "75 – 100%"]].map(([c, label]) => (
+              {[["#ef4444", "0 – 25%"], ["#f59e0b", "25 – 50%"], ["#22c55e", "50 – 75%"], ["#2563eb", "75 – 100%"], ["#dc2626", `> 100% · ${t.overBudget}`]].map(([c, label]) => (
                 <span key={label} className="bp-legend-item">
                   <span className="bp-dot" style={{ background: c }} />{label}
                 </span>
