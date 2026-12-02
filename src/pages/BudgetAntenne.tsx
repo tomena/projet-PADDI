@@ -8,7 +8,7 @@ import LoginModal from "../components/LoginModal";
 import UpdateModal from "../components/UpdateModal";
 import IconeSuiviCouts from "../components/IconeSuiviCouts";
 import {
-  CalendarDays, RefreshCw, Building2, Wallet, Target, Gauge, Hourglass, Sparkles, Trophy, TrendingUp, Clock,
+  CalendarDays, RefreshCw, Building2, Wallet, Target, Gauge, Hourglass, Sparkles,
   Plane, User, FileText, ShoppingCart, HardHat, Handshake, Users, Receipt, Coins, Trees, Sprout, Briefcase,
 } from "lucide-react";
 
@@ -59,8 +59,6 @@ const fr = {
   months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} est l’instrument qui a le plus dépensé : ${montant}, soit ${pct} de l’ensemble des décaissements.`,
-  sRepart: (liste: string) =>
-    `La répartition des dépenses entre instruments est la suivante : ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `La composante « ${nom} » est la plus avancée : ${pct} de son budget planifié a déjà été décaissé.`,
   sLag: (nom: string, pct: string) =>
@@ -111,8 +109,6 @@ const en: Txt = {
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} is the instrument that spent the most: ${montant}, or ${pct} of all disbursements.`,
-  sRepart: (liste: string) =>
-    `Spending is distributed across instruments as follows: ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `The “${nom}” component is the most advanced: ${pct} of its planned budget has already been disbursed.`,
   sLag: (nom: string, pct: string) =>
@@ -161,8 +157,6 @@ const de: Txt = {
   months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} ist das Instrument mit den höchsten Ausgaben: ${montant}, also ${pct} aller Auszahlungen.`,
-  sRepart: (liste: string) =>
-    `Die Ausgaben verteilen sich wie folgt auf die Instrumente: ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `Die Komponente „${nom}“ ist am weitesten fortgeschritten: ${pct} ihres geplanten Budgets wurden bereits ausgezahlt.`,
   sLag: (nom: string, pct: string) =>
@@ -211,8 +205,6 @@ const mg: Txt = {
   months: ["Janoary", "Febroary", "Martsa", "Aprily", "Mey", "Jona", "Jolay", "Aogositra", "Septambra", "Oktobra", "Novambra", "Desambra"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} no fitaovana mandany vola indrindra: ${montant}, izany hoe ${pct} amin’ny famoahana vola rehetra.`,
-  sRepart: (liste: string) =>
-    `Ny fizarana ny fandaniana eo amin’ny fitaovana dia toy izao: ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `Ny singa « ${nom} » no mandroso indrindra: ${pct} amin’ny tetibola voalamina no efa voavoaka.`,
   sLag: (nom: string, pct: string) =>
@@ -318,13 +310,13 @@ const CSS = `
 .ba-card-ico{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--accent-soft);color:var(--accent)}
 .ba-card-title{font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--text);line-height:1.25}
 
-/* carte 1 : donut + courbe mensuelle pleine hauteur */
+/* carte 1 : donut + courbe mensuelle pleine hauteur, contenue dans le cadre */
 .ba-gauge{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ba-ring-wrap{display:flex;justify-content:center}
 .ba-gauge-cap{font-size:12px;font-weight:700;color:var(--text-3);text-align:center}
 .ba-mini{flex:1;display:flex;flex-direction:column;gap:4px;min-height:200px;border-top:1px solid var(--border-soft);padding-top:8px;min-width:0}
 .ba-mini-title{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase}
-.ba-mini-chart{flex:1;min-height:170px;position:relative;width:100%}
+.ba-mini-chart{flex:1;min-height:170px;position:relative;width:100%;overflow:hidden;padding:0 4px 2px 0;box-sizing:border-box}
 
 /* carte 2 : tuiles composantes */
 .ba-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
@@ -618,18 +610,11 @@ export default function BudgetAntenne() {
 
   /* Synthèse en paragraphe */
   const topInstr = totalInstrDec > 0 ? instruments.reduce((b, i) => (i.dec > b.dec ? i : b)) : null;
-  const repartition = instruments.filter((i) => i.dec > 0);
   const depassements = instruments.filter((i) => i.taux > 100);
 
   const phrases: string[] = [];
   if (topInstr) {
     phrases.push(t.sTop(topInstr.label, compact(topInstr.dec), pctTxt((topInstr.dec / totalInstrDec) * 100)));
-  }
-  if (repartition.length > 0) {
-    const liste = repartition
-      .map((i) => `${i.label} ${pctTxt((i.dec / totalInstrDec) * 100)}`)
-      .join(", ");
-    phrases.push(t.sRepart(liste));
   }
   if (plusAvancee) {
     phrases.push(t.sAdv(plusAvancee.label, pctTxt(plusAvancee.percent)));
@@ -728,7 +713,7 @@ export default function BudgetAntenne() {
         {/* ============ TROIS CARTES PRINCIPALES ============ */}
         <section className="ba-main">
 
-          {/* Carte 1 : taux global (donut) + courbe mensuelle lissée */}
+          {/* Carte 1 : taux global (donut) + courbe mensuelle lissée, contenue dans son cadre */}
           <div className="ba-card">
             <CardHead icon={Gauge} title={t.globalRate} />
             <div className="ba-gauge">
@@ -740,7 +725,7 @@ export default function BudgetAntenne() {
                 <div className="ba-mini-title">{t.monthlyTitle}</div>
                 <div className="ba-mini-chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={mensuel} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                    <AreaChart data={mensuel} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
                       <defs>
                         <linearGradient id="baMontagne" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#2563eb" stopOpacity={0.55} />
@@ -755,8 +740,8 @@ export default function BudgetAntenne() {
                         tick={{ fontSize: 10, fill: "var(--text-2)", fontWeight: 700 }}
                       />
                       <YAxis
-                        width={42}
-                        domain={[0, "auto"]}
+                        width={40}
+                        domain={[0, (max: number) => Math.max(1, max * 1.15)]}
                         tickFormatter={(v: any) => compactNum(Number(v))}
                         tickLine={false}
                         axisLine={{ stroke: "var(--text-3)" }}
@@ -768,7 +753,7 @@ export default function BudgetAntenne() {
                         formatter={(v: any) => [eur(Number(v)), t.disbursed]}
                       />
                       <Area
-                        type="natural"
+                        type="monotone"
                         dataKey="v"
                         stroke="#2563eb"
                         strokeWidth={2}
