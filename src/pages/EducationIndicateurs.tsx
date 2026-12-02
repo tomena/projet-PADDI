@@ -1,24 +1,33 @@
 /**
  * EducationIndicateurs.tsx — indicateurs d'éducation de l'Annuaire statistique MEN 2025-2026.
+ * v2 : bloc CISCO (district) avec le nombre d'établissements de la zone ; indicateurs en deux colonnes.
  *
  * Lecture : pour chaque indicateur, la valeur de la zone (point), la moyenne nationale (trait),
  * l'étendue observée entre DREN (barre grise) et le rang de la DREN (1 = situation la plus favorable).
  * Aucune norme n'est supposée, sauf la convention UNESCO de parité (0,97 à 1,03).
  *
- * Données : DREN uniquement. Pour un district ou une commune, ce sont les valeurs de la DREN parente.
+ * Données : DREN uniquement pour les indicateurs de l'annuaire. Le comptage des établissements
+ * par CISCO (district) vient de la base de localisation éducation.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  INDICATEURS, ANNUAIRE_META, NATIONAL, trouverDren, lireIndicateur, chiffresCles, partPrive, partFilles,
+  INDICATEURS, ANNUAIRE_META, trouverDren, lireIndicateur, chiffresCles, partPrive, partFilles,
   lectureParite, effectifFaible,
   type Niv, type Secteur, type Milieu, type Position, type Indicateur, type LectureParite,
 } from "./educationAnnuaire";
+import { chargerEducation, ecolesDansZone, type Ecole, type CategorieEdu } from "../lib/education";
 
 const FR = {
   titre: "Éducation : indicateurs de l'annuaire scolaire",
   sousTitre: "Année scolaire 2025-2026 · Source : Ministère de l'Éducation nationale",
+  chargement: "Chargement…",
   niveauDonnee: "Niveau des données : DREN {dren} (région scolaire).",
-  niveauDonneeAmont: "L'annuaire ne publie pas ces indicateurs à l'échelle du district ou de la commune : les valeurs sont celles de la DREN {dren}, qui contient la zone choisie.",
+  niveauDonneeAmont: "L'annuaire publie ses indicateurs à l'échelle de la DREN {dren}, qui contient la zone choisie.",
+  cisco: "CISCO : {nom}",
+  ciscoTotal: "établissements",
+  ciscoAucun: "Aucun établissement enregistré dans ce CISCO.",
+  ciscoNote: "L'annuaire ne publie pas ses indicateurs au niveau du CISCO ; le comptage des établissements, lui, l'est.",
+  cats: { universite: "Universités", lycee: "Lycées", college: "Collèges", primaire: "Écoles primaires", autre: "Autres" },
   nonDispo: "L'annuaire ne contient pas de données pour la région « {region} ». Vérifiez que son nom correspond à une DREN (23 DREN publiées).",
   choisir: "Sélectionnez une région pour afficher les indicateurs d'éducation.",
   niveaux: { pre: "Préscolaire", pri: "Primaire", col: "Collège", lyc: "Lycée" },
@@ -65,8 +74,14 @@ type Txt = typeof FR;
 const EN: Txt = {
   titre: "Education: school yearbook indicators",
   sousTitre: "School year 2025-2026 · Source: Ministry of National Education",
+  chargement: "Loading…",
   niveauDonnee: "Data level: DREN {dren} (school region).",
-  niveauDonneeAmont: "The yearbook does not publish these indicators at district or commune level: values are those of DREN {dren}, which contains the selected area.",
+  niveauDonneeAmont: "The yearbook publishes its indicators at DREN {dren} level, which contains the selected area.",
+  cisco: "CISCO: {nom}",
+  ciscoTotal: "schools",
+  ciscoAucun: "No school recorded in this CISCO.",
+  ciscoNote: "The yearbook does not publish its indicators at CISCO level; the school count, however, is.",
+  cats: { universite: "Universities", lycee: "Upper secondary", college: "Lower secondary", primaire: "Primary schools", autre: "Others" },
   nonDispo: "The yearbook has no data for the region “{region}”. Check that its name matches one of the 23 published DRENs.",
   choisir: "Select a region to display education indicators.",
   niveaux: { pre: "Pre-primary", pri: "Primary", col: "Lower secondary", lyc: "Upper secondary" },
@@ -118,10 +133,14 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 const COUL: Record<Position, string> = { favorable: "#2f7d4f", intermediaire: "#c58a1b", defavorable: "#b23a2e", neutre: "#5b6770" };
 const COUL_PARITE: Record<LectureParite, string> = { parite: "#2f7d4f", filles: "#b23a2e", garcons: "#c58a1b" };
 
+const CATS_CISCO: CategorieEdu[] = ["universite", "lycee", "college", "primaire", "autre"];
+
 export default function EducationIndicateurs({
-  region, niveauZone, lang,
+  region, district, commune, niveauZone, lang,
 }: {
   region: string | null;
+  district?: string | null;
+  commune?: string | null;
   niveauZone: "ADM1" | "ADM2" | "ADM3" | "parcelle" | null;
   lang: string;
 }) {
@@ -132,9 +151,25 @@ export default function EducationIndicateurs({
   const [niv, setNiv] = useState<Niv>("pri");
   const [sec, setSec] = useState<Secteur>("public_prive");
   const [mil, setMil] = useState<Milieu>("total");
+  const [ecoles, setEcoles] = useState<Ecole[] | null>(null);
+
+  // Tous les hooks sont appelés avant les retours conditionnels.
+  useEffect(() => {
+    chargerEducation().then(setEcoles).catch(() => setEcoles([]));
+  }, []);
 
   const dren = useMemo(() => trouverDren(region), [region]);
   const inds = useMemo(() => INDICATEURS.filter((i) => i.niveaux.includes(niv)), [niv]);
+
+  // Établissements du CISCO (district) choisi, ou de la commune si elle est choisie
+  const etabZone = useMemo(() => {
+    if (!ecoles || !region || !district) return null;
+    return ecolesDansZone(ecoles, {
+      region,
+      district,
+      commune: commune ?? null,
+    } as any);
+  }, [ecoles, region, district, commune]);
 
   if (!region) return <p className="at-note">{t.choisir}</p>;
   if (!dren) return <p className="at-alert" role="alert">{fill(t.nonDispo, { region })}</p>;
@@ -143,6 +178,8 @@ export default function EducationIndicateurs({
   const pp = sec === "public_prive" ? partPrive(dren, mil, niv) : null;
   const pf = cles ? partFilles(cles.eff, cles.filles) : null;
   const faible = effectifFaible(sec, dren, mil, niv);
+
+  const compte = (cat: CategorieEdu) => (etabZone ? etabZone.filter((e) => e.categorie === cat).length : 0);
 
   const exporter = () => {
     const q = (v: string | number | null) => (v == null ? "" : `"${String(v).replace(/"/g, '""')}"`);
@@ -174,6 +211,27 @@ export default function EducationIndicateurs({
     </div>
   );
 
+  const blocCisco = district ? (
+    <div className="ed-cisco">
+      <div className="ed-cisco-titre">
+        {fill(t.cisco, { nom: district })}{commune ? ` · ${commune}` : ""}
+      </div>
+      {etabZone == null ? (
+        <p className="at-note">{t.chargement}</p>
+      ) : etabZone.length === 0 ? (
+        <p className="at-note">{t.ciscoAucun}</p>
+      ) : (
+        <div className="ed-cisco-counts">
+          <span><b>{N(etabZone.length)}</b> {t.ciscoTotal}</span>
+          {CATS_CISCO.filter((c) => compte(c) > 0).map((c) => (
+            <span key={c}><b>{N(compte(c))}</b> {t.cats[c]}</span>
+          ))}
+        </div>
+      )}
+      <p className="at-note">{t.ciscoNote}</p>
+    </div>
+  ) : null;
+
   return (
     <section className="at-card ed" aria-label={t.titre}>
       <style>{CSS}</style>
@@ -182,6 +240,8 @@ export default function EducationIndicateurs({
       <p className="at-note ed-lvl">
         {niveauZone === "ADM1" ? fill(t.niveauDonnee, { dren }) : fill(t.niveauDonneeAmont, { dren })}
       </p>
+
+      {blocCisco}
 
       <div className="ed-ctl">
         {segment(niv, setNiv, t.niveaux, "Niveau")}
@@ -285,6 +345,11 @@ function Ligne({ ind, dren, sec, mil, niv, t, N }: {
 const CSS = `
 .ed-h{font-size:18px;margin:0 0 2px}
 .ed-lvl{margin:0 0 10px}
+.ed-cisco{background:var(--c-bg,#f1efe8);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.ed-cisco-titre{font-weight:700;font-size:14px;margin-bottom:6px}
+.ed-cisco-counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--c-ink2,#4a5850)}
+.ed-cisco-counts b{font-family:'Newsreader',Georgia,serif;font-size:17px;font-weight:500;color:var(--c-ink,#1c2822);margin-right:3px}
+.ed-cisco .at-note{margin:8px 0 0}
 .ed-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .ed-seg{display:flex;gap:2px;border:1px solid var(--c-line,#d8d4c8);border-radius:9px;padding:2px;flex-wrap:wrap}
 .ed-seg button{padding:4px 9px;border:0;border-radius:7px;background:transparent;color:var(--c-ink2,#4a5850);font:inherit;font-size:12.5px;cursor:pointer}
@@ -295,22 +360,22 @@ const CSS = `
 .ed-kpis dd{margin:0;font-family:'Newsreader',Georgia,serif;font-size:21px;line-height:1.1}
 .ed-kpis dt{font-size:11.5px;color:var(--c-ink3,#7a867f)}
 .ed-pp{margin:4px 0 8px}
-.ed-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
-.ed-row{padding:12px 0;border-top:1px solid var(--c-line,#d8d4c8)}
+.ed-list{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.ed-row{border:1px solid var(--c-line,#d8d4c8);border-radius:12px;padding:12px;background:var(--c-card,#fff);min-width:0}
 .ed-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.ed-nom{font-weight:600;font-size:14px}
+.ed-nom{font-weight:600;font-size:13.5px;line-height:1.25}
 .ed-unite{font-size:11.5px;color:var(--c-ink3,#7a867f)}
-.ed-val{font-family:'Newsreader',Georgia,serif;font-size:26px;line-height:1;white-space:nowrap}
+.ed-val{font-family:'Newsreader',Georgia,serif;font-size:24px;line-height:1;white-space:nowrap}
 .ed-bar{position:relative;height:18px;margin:10px 6px 0}
 .ed-track{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--c-line,#d8d4c8)}
 .ed-band{position:absolute;top:4px;height:10px;border-radius:3px;background:rgba(47,125,79,.28)}
 .ed-nat{position:absolute;top:1px;width:2px;height:16px;margin-left:-1px;background:var(--c-ink,#1c2822)}
 .ed-dot{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .ed-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--c-ink3,#7a867f);margin-top:4px}
-.ed-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--c-ink2,#4a5850);margin-top:6px}
-.ed-tag{border:1px solid;border-radius:999px;padding:1px 9px;font-weight:600;font-size:11.5px}
+.ed-meta{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12px;color:var(--c-ink2,#4a5850);margin-top:6px}
+.ed-tag{border:1px solid;border-radius:999px;padding:1px 8px;font-weight:600;font-size:11px}
 .ed-actions{display:flex;justify-content:flex-end;margin-top:10px}
 .ed-def{margin:10px 0 0;padding-left:18px;font-size:12.5px;line-height:1.5;color:var(--c-ink2,#4a5850)}
 .ed-def li{margin:4px 0}
-@media (max-width:640px){.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-list{grid-template-columns:1fr}}
 `;
