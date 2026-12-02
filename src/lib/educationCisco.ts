@@ -1,19 +1,21 @@
-// src/lib/educationCisco.ts
+// src/lib/educationCisco.ts — version 2
 // Indicateurs d'éducation au niveau du CISCO (district), extraits de l'Annuaire statistique MEN 2025-2026.
-// Données : public/data/annuaire_cisco.json (généré depuis le PDF, totaux nationaux vérifiés).
+// Données : public/data/annuaire_cisco.json.
+// Version 2 : position de chaque CISCO parmi les 115 (min, max, national, rang), pour afficher la barre.
 //
-// Champs disponibles par CISCO, niveau (pre, pri, col, lyc) et secteur (pub, priv) :
-//   eff, filles       : effectifs (pre, pri, col)
-//   ens               : personnel enseignant (pre, pri, col, lyc)
-//   salles            : salles de classe (pre seulement pour l'instant)
-//   places            : places assises (pre, pri, col)
-//   etab              : établissements fonctionnels (pre seulement)
-// Non extraits pour l'instant : effectifs du lycée, salles de classe du primaire et du collège.
+// Champs disponibles par niveau (pre, pri, col, lyc) et secteur (pub, priv) :
+//   eff, filles : effectifs (pre, pri, col)
+//   ens         : personnel enseignant (pre, pri, col, lyc)
+//   salles      : salles de classe (pre seulement)
+//   places      : places assises (pre, pri, col)
+// Le niveau « ensemble » n'est pas calculé au niveau du CISCO : les effectifs du lycée ne sont pas extraits.
 import { useEffect, useState } from "react";
 import { norm } from "./alias";
 
-type Niveau = "pre" | "pri" | "col" | "lyc";
-type Secteur = "pub" | "priv";
+export type NiveauCisco = "pre" | "pri" | "col" | "lyc";
+export type SecteurCisco = "pub" | "priv" | "public_prive";
+export type Position = "favorable" | "intermediaire" | "defavorable" | "neutre";
+
 type Champs = { eff?: number; filles?: number; ens?: number; salles?: number; places?: number; etab?: number };
 type Entree = { nom: string; dren_pdf: string | null; indicateurs: Record<string, Champs> };
 type Donnees = { source: string; par_cisco: Record<string, Entree> };
@@ -25,10 +27,23 @@ export type IndicateursCisco = {
   ens: number | null;
   salles: number | null;
   places: number | null;
-  ptr: number | null;      // élèves par enseignant
-  classe: number | null;   // élèves par salle de classe
-  places100: number | null; // places assises pour 100 élèves
+  ptr: number | null;        // élèves par enseignant
+  classe: number | null;     // élèves par salle de classe (non publié au niveau du CISCO pour l'instant)
+  places100: number | null;  // places assises pour 100 élèves
 };
+
+/** Position d'un CISCO parmi tous les CISCO, pour un indicateur donné. */
+export type StatCisco = {
+  valeur: number | null;
+  national: number | null;
+  min: number | null;
+  max: number | null;
+  rang: number | null;
+  sur: number;
+  position: Position;
+};
+
+export type StatsCisco = { ptr: StatCisco; places: StatCisco };
 
 /** Clé de comparaison : même normalisation que les filtres (alias compris), lettres seulement. */
 export const cleCisco = (s: string) => norm(s).replace(/[^a-z]/g, "");
@@ -56,20 +71,15 @@ export function chargerCisco(): Promise<Map<string, Entree>> {
   return cache;
 }
 
-/** Somme deux valeurs ; null si aucune des deux n'est connue. */
 const somme = (a?: number, b?: number): number | null =>
   a == null && b == null ? null : (a ?? 0) + (b ?? 0);
 
 /**
- * Indicateurs d'un CISCO pour un niveau, secteur « public + privé » par défaut.
- * Un ratio est null si l'une de ses composantes manque (ex. lycée : pas d'effectifs extraits).
+ * Indicateurs d'un CISCO pour un niveau. Le secteur « public + privé » additionne les deux secteurs.
+ * Un ratio est null si l'une de ses composantes manque.
  */
-export function indicateursCisco(
-  e: Entree,
-  niveau: Niveau,
-  secteur: Secteur | "public_prive" = "public_prive",
-): IndicateursCisco {
-  const sec: Secteur[] = secteur === "public_prive" ? ["pub", "priv"] : [secteur];
+export function indicateursCisco(e: Entree, niveau: NiveauCisco, secteur: SecteurCisco = "public_prive"): IndicateursCisco {
+  const sec: Exclude<SecteurCisco, "public_prive">[] = secteur === "public_prive" ? ["pub", "priv"] : [secteur];
   const pick = (c: keyof Champs) =>
     sec.reduce<number | null>((acc, s) => somme(acc ?? undefined, e.indicateurs[`${niveau}_${s}`]?.[c]), null);
 
@@ -92,6 +102,46 @@ export function indicateursCisco(
   };
 }
 
+/** Position d'une valeur parmi toutes les valeurs connues. Terciles : 1er tiers favorable, dernier défavorable. */
+function positionDe(
+  toutes: (number | null)[],
+  moi: number | null,
+  nat: number | null,
+  plusHautMieux: boolean,
+): StatCisco {
+  const vals = toutes.filter((v): v is number => v != null);
+  const base = {
+    valeur: moi,
+    national: nat,
+    min: vals.length ? Math.min(...vals) : null,
+    max: vals.length ? Math.max(...vals) : null,
+    sur: vals.length,
+  };
+  if (moi == null || vals.length < 3) return { ...base, rang: null, position: "neutre" };
+  const meilleurs = vals.filter((v) => (plusHautMieux ? v > moi : v < moi)).length;
+  const rang = meilleurs + 1;
+  const p = (rang - 1) / (vals.length - 1);
+  const position: Position = p <= 1 / 3 ? "favorable" : p >= 2 / 3 ? "defavorable" : "intermediaire";
+  return { ...base, rang, position };
+}
+
+/** Statistiques de position d'un CISCO parmi tous les CISCO, pour un niveau et un secteur. */
+export function statsCisco(idx: Map<string, Entree>, e: Entree, niveau: NiveauCisco, secteur: SecteurCisco): StatsCisco {
+  const toutes = [...idx.values()].map((x) => indicateursCisco(x, niveau, secteur));
+  const moi = indicateursCisco(e, niveau, secteur);
+
+  // Valeurs nationales : somme des CISCO, comme dans l'annuaire.
+  const pt = toutes.filter((i) => i.eff != null && i.ens != null);
+  const natPtr = pt.length ? pt.reduce((s, i) => s + (i.eff ?? 0), 0) / pt.reduce((s, i) => s + (i.ens ?? 0), 0) : null;
+  const pl = toutes.filter((i) => i.places != null && i.eff != null);
+  const natPl = pl.length ? (pl.reduce((s, i) => s + (i.places ?? 0), 0) / pl.reduce((s, i) => s + (i.eff ?? 0), 0)) * 100 : null;
+
+  return {
+    ptr: positionDe(toutes.map((i) => i.ptr), moi.ptr, natPtr, false),
+    places: positionDe(toutes.map((i) => i.places100), moi.places100, natPl, true),
+  };
+}
+
 /** Retrouve le CISCO correspondant à un district choisi dans le filtre. */
 export async function ciscoPourDistrict(district: string | null | undefined): Promise<Entree | null> {
   if (!district) return null;
@@ -99,17 +149,41 @@ export async function ciscoPourDistrict(district: string | null | undefined): Pr
   return idx.get(cleCisco(district)) ?? null;
 }
 
-/** Hook : indicateurs du CISCO choisi pour un niveau donné. */
-export function useCisco(district: string | null | undefined, niveau: Niveau, secteur: Secteur | "public_prive" = "public_prive") {
-  const [res, setRes] = useState<{ ind: IndicateursCisco | null; busy: boolean; err: string | null }>({ ind: null, busy: false, err: null });
+/**
+ * Hook : indicateurs et positions du CISCO choisi.
+ * Passer niveau = null pour l'ensemble des niveaux : rien n'est calculé (lycée non extrait).
+ */
+export function useCisco(
+  district: string | null | undefined,
+  niveau: NiveauCisco | null,
+  secteur: SecteurCisco = "public_prive",
+) {
+  const [res, setRes] = useState<{
+    ind: IndicateursCisco | null;
+    stats: StatsCisco | null;
+    busy: boolean;
+    err: string | null;
+  }>({ ind: null, stats: null, busy: false, err: null });
+
   useEffect(() => {
-    if (!district) { setRes({ ind: null, busy: false, err: null }); return; }
+    if (!district || !niveau) { setRes({ ind: null, stats: null, busy: false, err: null }); return; }
     let actif = true;
     setRes((r) => ({ ...r, busy: true, err: null }));
-    ciscoPourDistrict(district)
-      .then((e) => { if (actif) setRes({ ind: e ? indicateursCisco(e, niveau, secteur) : null, busy: false, err: e ? null : "introuvable" }); })
-      .catch((err) => { if (actif) setRes({ ind: null, busy: false, err: String(err?.message ?? err) }); });
+    chargerCisco()
+      .then((idx) => {
+        if (!actif) return;
+        const e = idx.get(cleCisco(district)) ?? null;
+        if (!e) { setRes({ ind: null, stats: null, busy: false, err: "introuvable" }); return; }
+        setRes({
+          ind: indicateursCisco(e, niveau, secteur),
+          stats: statsCisco(idx, e, niveau, secteur),
+          busy: false,
+          err: null,
+        });
+      })
+      .catch((err) => { if (actif) setRes({ ind: null, stats: null, busy: false, err: String(err?.message ?? err) }); });
     return () => { actif = false; };
   }, [district, niveau, secteur]);
+
   return res;
 }
