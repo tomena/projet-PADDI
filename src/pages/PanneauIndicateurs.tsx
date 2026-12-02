@@ -15,15 +15,13 @@ export type ZoneSel = {
 
 const STYLE_EDU = `
 .at-edu-btn{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:4px 10px;border-radius:999px;
-  border:1px solid var(--c-acc,#1f6f50);
+  display:inline-flex;align-items:center;
+  padding:0;border:0;outline:none;box-shadow:none;
   background:transparent;color:var(--c-acc,#1f6f50);
-  font:inherit;font-size:12px;font-weight:600;line-height:1.2;
+  font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;
   cursor:pointer;white-space:nowrap;
 }
-.at-edu-btn:hover{background:var(--c-acc,#1f6f50);color:#fff}
-.at-edu-btn:focus-visible{outline:2px solid var(--c-acc,#1f6f50);outline-offset:2px}
+.at-edu-btn:hover{text-decoration:underline}
 `;
 
 export default function PanneauIndicateurs({
