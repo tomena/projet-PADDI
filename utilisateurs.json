@@ -9,6 +9,11 @@
       "salt": "793afdb4bc0b871691572b11c54243d9",
       "hash": "57c13c2ef4c5e71d839dedb7c65f163d28a5a4ae115ddd9f7da8ded07f3d6b5cb9667e8d706437b1f71772ec94836b625f40439091937dc85ef1de82c8b94ba9",
       "maj": "2026-11-17T08:04:02.576Z"
+    },
+    "lovatiananomenjanaharyclaudia@gmail.com": {
+      "salt": "28b600650a161d76bef963f4e42c6f22",
+      "hash": "7c1ed3fc5d090a6824e8365b8e60a12e8747fbdbe281e1ea9c0f5333762e4054dd0aa59022817e7363ef85672194c5f8357dce8785a39f0ff2d92962e26d8f4a",
+      "maj": "2026-12-02T06:07:15.625Z"
     }
   }
 }
