@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { PieChart, Pie, Cell } from "recharts";
+import {
+  PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, Tooltip,
+} from "recharts";
 import { useLanguage } from "../context/LanguageContext";
 import LoginModal from "../components/LoginModal";
 import UpdateModal from "../components/UpdateModal";
 import IconeSuiviCouts from "../components/IconeSuiviCouts";
 import {
-  CalendarDays, RotateCcw, RefreshCw, Building2, Wallet, Target, Gauge,
-  Plane, User, FileText, ShoppingCart, HardHat, Landmark, Cog, Receipt,
-  Handshake, Users, Coins, Trees, Sprout, Briefcase,
+  CalendarDays, RefreshCw, Building2, Wallet, Target, Gauge, Hourglass, Sparkles, Trophy, TrendingUp, Clock,
+  Plane, User, FileText, ShoppingCart, HardHat, Handshake, Users, Receipt, Coins, Trees, Sprout, Briefcase,
 } from "lucide-react";
 
 /* ================= TYPES ================= */
@@ -27,19 +28,27 @@ const fr = {
   subtitle: "Suivi budgétaire · Plan Stratégique 2024 - 2030",
   updated: "Mise à jour",
   update: "Mettre à jour",
-  reset: "Réinitialiser",
   year: "Année",
   month: "Mois",
   unit: "Unité de coordination",
   all: "Tous",
   disbursed: "Décaissé",
   planned: "Planifié",
+  restTitle: "Reste à décaisser",
   globalRate: "Taux d’avancement global",
   globalSub: "du planifié annuel",
-  progressComponent: "Par composante",
-  progressInstrument: "Par instrument",
+  monthlyTitle: "Décaissement mensuel",
+  progressComponent: "Taux d’avancement par composante",
+  progressInstrument: "Taux d’avancement par instrument",
   legend: "Légende",
   total: "Total",
+  synthTitle: "Synthèse",
+  topInstr: "Instrument le plus dépensé",
+  advanced: "Composante la plus avancée",
+  lagging: "Composante la moins avancée",
+  peak: "Mois de pic",
+  spendShare: "Répartition des dépenses par instrument",
+  ofTotal: "du décaissé",
   c1: "Gestion des services écosystémiques",
   c2: "Gouvernance environnementale décentralisée",
   c3: "Développement des paysages productifs",
@@ -62,19 +71,27 @@ const en: Txt = {
   subtitle: "Budget monitoring · Strategic Plan 2024 - 2030",
   updated: "Updated",
   update: "Update",
-  reset: "Reset",
   year: "Year",
   month: "Month",
   unit: "Coordination unit",
   all: "All",
   disbursed: "Disbursed",
   planned: "Planned",
+  restTitle: "Remaining to disburse",
   globalRate: "Overall progress rate",
   globalSub: "of the annual plan",
-  progressComponent: "By component",
-  progressInstrument: "By instrument",
+  monthlyTitle: "Monthly disbursement",
+  progressComponent: "Progress rate by component",
+  progressInstrument: "Progress rate by instrument",
   legend: "Legend",
   total: "Total",
+  synthTitle: "Summary",
+  topInstr: "Top-spending instrument",
+  advanced: "Most advanced component",
+  lagging: "Least advanced component",
+  peak: "Peak month",
+  spendShare: "Spending breakdown by instrument",
+  ofTotal: "of disbursed",
   c1: "Ecosystem services management",
   c2: "Decentralized environmental governance",
   c3: "Development of productive landscapes",
@@ -95,19 +112,27 @@ const de: Txt = {
   subtitle: "Budgetüberwachung · Strategischer Plan 2024 - 2030",
   updated: "Aktualisiert",
   update: "Aktualisieren",
-  reset: "Zurücksetzen",
   year: "Jahr",
   month: "Monat",
   unit: "Koordinationseinheit",
   all: "Alle",
   disbursed: "Ausgezahlt",
   planned: "Geplant",
+  restTitle: "Noch auszuzahlen",
   globalRate: "Gesamtfortschritt",
   globalSub: "der Jahresplanung",
-  progressComponent: "Nach Komponente",
-  progressInstrument: "Nach Instrument",
+  monthlyTitle: "Monatliche Auszahlung",
+  progressComponent: "Auszahlungsrate nach Komponente",
+  progressInstrument: "Auszahlungsrate nach Instrument",
   legend: "Legende",
   total: "Gesamt",
+  synthTitle: "Zusammenfassung",
+  topInstr: "Instrument mit höchsten Ausgaben",
+  advanced: "Fortgeschrittenste Komponente",
+  lagging: "Am wenigsten fortgeschritten",
+  peak: "Spitzenmonat",
+  spendShare: "Ausgabenverteilung nach Instrument",
+  ofTotal: "der Auszahlung",
   c1: "Management von Ökosystemdienstleistungen",
   c2: "Dezentralisierte Umweltgovernance",
   c3: "Entwicklung produktiver Landschaften",
@@ -128,19 +153,27 @@ const mg: Txt = {
   subtitle: "Fanaraha-maso ny tetibola · Drafitra Stratejika 2024 - 2030",
   updated: "Nohavaozina",
   update: "Havaozina",
-  reset: "Avereno",
   year: "Taona",
   month: "Volana",
   unit: "Vondrom-pandrindrana",
   all: "Rehetra",
   disbursed: "Voavoaka",
   planned: "Voalamina",
+  restTitle: "Mbola tsy voavoaka",
   globalRate: "Tahan’ny fivoaran’ny vidim-panatanterahana",
   globalSub: "amin’ny drafitra isan-taona",
-  progressComponent: "Isaky ny singa",
-  progressInstrument: "Isaky ny fitaovana",
+  monthlyTitle: "Famoahana vola isam-volana",
+  progressComponent: "Tahan’ny fivoarana isaky ny singa",
+  progressInstrument: "Tahan’ny fivoarana isaky ny fitaovana",
   legend: "Fanazavana",
   total: "Fitambarany",
+  synthTitle: "Famintinana",
+  topInstr: "Fitaovana mandany vola indrindra",
+  advanced: "Singa mandroso indrindra",
+  lagging: "Singa miadana indrindra",
+  peak: "Volana avo indrindra",
+  spendShare: "Fizarana ny fandaniana isaky ny fitaovana",
+  ofTotal: "amin’ny voavoaka",
   c1: "Fitantanana ny serivisy ara-tontolo iainana",
   c2: "Fitantanana ny tontolo iainana ifotony",
   c3: "Fampandrosoana ny tontolo-tany mpamokatra",
@@ -201,35 +234,36 @@ const CSS = `
 .ba-wrap{display:flex;flex-direction:column;gap:14px;padding:12px;box-sizing:border-box}
 
 /* en-tête */
-.ba-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:4px 2px 12px;border-bottom:1px solid var(--border)}
+.ba-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px;padding:4px 2px 12px;border-bottom:1px solid var(--border)}
 .ba-brand{display:flex;align-items:center;gap:14px;min-width:0}
 .ba-logo{width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ba-h1{margin:0;display:flex;align-items:center;gap:10px;font-size:clamp(17px,1.2vw + 10px,24px);font-weight:900;letter-spacing:-.3px;line-height:1.15;color:var(--text)}
 .ba-h1-ico{width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ba-sub{font-size:13px;color:var(--text-2);margin-top:4px}
-.ba-chip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text-2);font-size:12px;font-weight:700;white-space:nowrap}
+.ba-hero-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
+.ba-hero-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.ba-hero-date{font-size:11px;font-weight:600;color:var(--text-3);text-align:right}
 
-/* barre de filtres */
-.ba-toolbar{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;
-  grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr) auto;gap:12px;align-items:end}
+/* champs de filtre */
 .ba-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ba-field label{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase}
+.ba-field-uc{min-width:250px}
 .ba-select{height:40px;width:100%;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
   padding:0 10px;font-size:13px;font-weight:700;font-family:inherit;box-sizing:border-box;min-width:0;cursor:pointer}
 .ba-select:focus-visible,.ba-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ba-actions{display:flex;gap:8px;align-items:center}
-.ba-btn{height:40px;padding:0 14px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;
-  cursor:pointer;white-space:nowrap;font-family:inherit;border:1px solid var(--border);background:var(--surface);color:var(--text-2)}
-.ba-btn:hover{background:var(--surface-2)}
-.ba-btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.ba-btn-primary:hover{filter:brightness(1.08);background:var(--accent)}
+.ba-btn{height:40px;padding:0 16px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;
+  cursor:pointer;white-space:nowrap;font-family:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff}
+.ba-btn:hover{filter:brightness(1.08)}
 
-/* indicateurs Décaissé / Planifié */
-.ba-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.ba-kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:14px;min-width:0}
+/* rangée d'indicateurs + filtres */
+.ba-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.1fr);gap:12px;align-items:stretch}
+.ba-kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:14px;min-width:0}
 .ba-kpi-ico{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ba-kpi-lbl{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
-.ba-kpi-val{font-size:clamp(18px,1vw + 12px,26px);font-weight:900;color:var(--text);margin-top:4px;white-space:nowrap;line-height:1.1}
+.ba-kpi-val{font-size:clamp(16px,.9vw + 10px,22px);font-weight:900;color:var(--text);margin-top:4px;white-space:nowrap;line-height:1.1}
+.ba-kpi-sub{font-size:11px;color:var(--text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ba-filter{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ba-filter-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0}
 
 /* trois cartes principales */
 .ba-main{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,1.2fr);gap:12px;align-items:stretch}
@@ -238,20 +272,26 @@ const CSS = `
 .ba-card-ico{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--accent-soft);color:var(--accent)}
 .ba-card-title{font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--text);line-height:1.25}
 
-/* jauge globale */
-.ba-gauge{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:6px 0}
+/* carte 1 : donut + mini courbe */
+.ba-gauge{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ba-ring-wrap{display:flex;justify-content:center}
 .ba-gauge-cap{font-size:12px;font-weight:700;color:var(--text-3);text-align:center}
+.ba-mini{border-top:1px solid var(--border-soft);padding-top:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ba-mini-title{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase}
 
-/* composantes : tuiles sans barre de progression */
+/* carte 2 : tuiles composantes */
 .ba-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
-.ba-tile{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.ba-tile{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
 .ba-tile-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .ba-badge{font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;letter-spacing:.03em}
-.ba-tile-label{font-size:11px;font-weight:700;color:var(--text);line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ba-tile-amt{font-size:10px;color:var(--text-3);line-height:1.4;display:flex;flex-direction:column;gap:1px}
-.ba-tile-amt strong{color:var(--text-2);font-weight:800}
+.ba-tile-label{font-size:11px;font-weight:700;color:var(--text);line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+.ba-tile-amt{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:6px;align-items:stretch;margin-top:2px;padding-top:8px;border-top:1px solid var(--border-soft)}
+.ba-tile-sep{background:var(--border)}
+.ba-tile-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.ba-tile-cell-lbl{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)}
+.ba-tile-cell-val{font-size:10px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
-/* instruments : lignes avec barre fine */
+/* carte 3 : instruments */
 .ba-list{display:flex;flex-direction:column;flex:1;min-height:0}
 .ba-irow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border-soft)}
 .ba-irow:last-child{border-bottom:none}
@@ -264,36 +304,56 @@ const CSS = `
 .ba-bar-fill{height:100%;border-radius:999px;transition:width .8s ease}
 .ba-amts{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--text-3);flex-wrap:wrap}
 .ba-amts strong{color:var(--text-2);font-weight:800}
-
 .ba-total{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)}
 .ba-total-lbl{font-size:11px;font-weight:900;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
 .ba-total-val{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap}
+
+/* synthèse */
+.ba-synth{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.ba-synth-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ba-hl{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.ba-hl-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ba-hl-lbl{font-size:10px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
+.ba-hl-val{font-size:13px;font-weight:900;color:var(--text);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ba-hl-sub{font-size:11px;color:var(--text-2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ba-spend{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ba-spend-title{font-size:11px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em}
+.ba-stack{display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--track)}
+.ba-stack>div{height:100%}
+.ba-stack-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11px;font-weight:700;color:var(--text-2)}
+.ba-stack-legend>span{display:flex;align-items:center;gap:6px}
+.ba-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
 
 /* légende */
 .ba-legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
 .ba-legend-title{font-size:11px;font-weight:900;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
 .ba-legend-item{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-2)}
-.ba-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
 
 /* adaptation */
+@media (max-width:1180px){
+  .ba-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ba-filter{grid-column:1/-1}
+  .ba-synth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:1100px){
   .ba-main{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ba-main>:first-child{grid-column:1/-1}
 }
-@media (max-width:900px){
-  .ba-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ba-actions{grid-column:1/-1}
-  .ba-actions .ba-btn{flex:1;justify-content:center}
-}
-@media (max-width:700px){
+@media (max-width:760px){
+  .ba-hero{flex-direction:column;align-items:stretch}
+  .ba-hero-right{align-items:stretch}
+  .ba-hero-row{justify-content:stretch}
+  .ba-field-uc{min-width:0;flex:1}
+  .ba-hero-date{text-align:left}
   .ba-main{grid-template-columns:minmax(0,1fr)}
   .ba-main>:first-child{grid-column:auto}
-  .ba-kpis{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:560px){
-  .ba-toolbar{grid-template-columns:minmax(0,1fr)}
-  .ba-select{font-size:16px}
+  .ba-kpis{grid-template-columns:minmax(0,1fr)}
+  .ba-filter-row{grid-template-columns:minmax(0,1fr)}
+  .ba-synth-grid{grid-template-columns:minmax(0,1fr)}
   .ba-tiles{grid-template-columns:minmax(0,1fr)}
+  .ba-select{font-size:16px}
 }
 `;
 
@@ -351,9 +411,10 @@ interface KpiProps {
   tint: string;
   label: string;
   value: string;
+  sub?: string;
 }
 
-function KpiCard({ icon: Icon, tint, label, value }: KpiProps) {
+function KpiCard({ icon: Icon, tint, label, value, sub }: KpiProps) {
   return (
     <div className="ba-kpi">
       <div className="ba-kpi-ico" style={{ background: `${tint}1f` }}>
@@ -362,6 +423,7 @@ function KpiCard({ icon: Icon, tint, label, value }: KpiProps) {
       <div style={{ minWidth: 0 }}>
         <div className="ba-kpi-lbl">{label}</div>
         <div className="ba-kpi-val">{value}</div>
+        {sub && <div className="ba-kpi-sub">{sub}</div>}
       </div>
     </div>
   );
@@ -379,6 +441,29 @@ function CardHead({ icon: Icon, title }: CardHeadProps) {
         <Icon size={16} />
       </div>
       <div className="ba-card-title">{title}</div>
+    </div>
+  );
+}
+
+interface HlProps {
+  icon: LucideIcon;
+  color: string;
+  label: string;
+  value: string;
+  sub: string;
+}
+
+function Highlight({ icon: Icon, color, label, value, sub }: HlProps) {
+  return (
+    <div className="ba-hl">
+      <div className="ba-hl-ico" style={{ background: `${color}1f` }}>
+        <Icon size={18} color={color} />
+      </div>
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div className="ba-hl-lbl">{label}</div>
+        <div className="ba-hl-val" title={value}>{value}</div>
+        <div className="ba-hl-sub" title={sub}>{sub}</div>
+      </div>
     </div>
   );
 }
@@ -427,12 +512,6 @@ export default function BudgetAntenne() {
     });
   })();
 
-  const handleReset = () => {
-    setAnnee(2026);
-    setMois("Tous");
-    setUc("Tous");
-  };
-
   const annees = useMemo(
     () => Array.from(new Set(data.map((d) => d.Année))).sort((a, b) => a - b),
     [data]
@@ -440,22 +519,39 @@ export default function BudgetAntenne() {
   const moisListe = useMemo(() => ordreMois.filter((m) => data.some((d) => d.Mois === m)), [data]);
   const ucListe = useMemo(() => Array.from(new Set(data.map((d) => d.UC))), [data]);
 
-  /* Données de l'UC et du mois choisis */
-  const { coutActuel, plan } = useMemo(() => {
-    const lignes = data.filter((d) => d.Année === annee && d.UC === uc).sort(parMois);
+  /* Lignes de l'UC et de l'année choisies, puis valeurs du mois sélectionné */
+  const { lignes, coutActuel, plan } = useMemo(() => {
+    const l = data.filter((d) => d.Année === annee && d.UC === uc).sort(parMois);
     const actuel: any =
       mois !== "Tous"
-        ? lignes.find((d) => d.Mois === mois) ?? {}
-        : [...lignes].reverse().find((d) => n(d["D (EUR)"]) > 0) ?? {};
+        ? l.find((d) => d.Mois === mois) ?? {}
+        : [...l].reverse().find((d) => n(d["D (EUR)"]) > 0) ?? {};
     // Budget planifié de l'année : identique tous les mois, on prend le maximum
-    const planFn = (champ: string) => lignes.reduce((m, d) => Math.max(m, n(d[champ])), 0);
-    return { coutActuel: actuel, plan: planFn };
+    const planFn = (champ: string) => l.reduce((m, d) => Math.max(m, n(d[champ])), 0);
+    return { lignes: l, coutActuel: actuel, plan: planFn };
   }, [data, annee, mois, uc]);
 
   const decaisse = n(coutActuel["D (EUR)"]);
   const planification = plan("PA (EUR)");
   const tauxGlobal = planification > 0 ? clampPct((decaisse / planification) * 100) : 0;
   const couleurGlobal = getProgressColor(tauxGlobal);
+  const restant = Math.max(0, planification - decaisse);
+  const restPct = planification > 0 ? clampPct(100 - tauxGlobal) : 0;
+
+  /* Décaissement mensuel : la base donne un cumul, on prend la différence entre mois */
+  const mensuel = useMemo(() => {
+    let prev = 0;
+    return ordreMois.map((m, i) => {
+      const ligne = lignes.find((d) => d.Mois === m);
+      const nom = t.months[i];
+      if (!ligne) return { mois: nom.slice(0, 3), full: nom, v: 0 };
+      const cumul = n(ligne["D (EUR)"]);
+      const v = Math.max(0, cumul - prev);
+      prev = cumul;
+      return { mois: nom.slice(0, 3), full: nom, v };
+    });
+  }, [lignes, t]);
+  const pic = mensuel.reduce((best, m) => (m.v > best.v ? m : best), mensuel[0]);
 
   /* Composantes */
   const composantes = [
@@ -468,6 +564,13 @@ export default function BudgetAntenne() {
     const pl = plan(`PA ${c.code} (EUR)`);
     return { ...c, dec, pl, percent: pl > 0 ? clampPct((dec / pl) * 100) : 0 };
   });
+  const composantesAvecPlan = composantes.filter((c) => c.pl > 0);
+  const plusAvancee = composantesAvecPlan.length
+    ? composantesAvecPlan.reduce((b, c) => (c.percent > b.percent ? c : b))
+    : null;
+  const moinsAvancee = composantesAvecPlan.length
+    ? composantesAvecPlan.reduce((b, c) => (c.percent < b.percent ? c : b))
+    : null;
 
   /* Instruments (les cartes optionnelles n'apparaissent que si leur colonne existe) */
   const colonnes = useMemo(() => new Set(data.length ? Object.keys(data[0]) : []), [data]);
@@ -493,8 +596,9 @@ export default function BudgetAntenne() {
   const totalInstrPl = instruments.reduce((s, i) => s + i.pl, 0);
   const totalInstrPct = totalInstrPl > 0 ? clampPct((totalInstrDec / totalInstrPl) * 100) : 0;
 
-  const subAnnee = annees.length ? `${annees[0]} - ${annees[annees.length - 1]}` : "";
-  const subUC = ucListe.filter((u) => u !== "Tous").join(", ");
+  /* Synthèse : instrument qui dépense le plus, répartition des dépenses */
+  const topInstr = totalInstrDec > 0 ? instruments.reduce((b, i) => (i.dec > b.dec ? i : b)) : null;
+  const repartition = instruments.filter((i) => i.dec > 0);
 
   const legend: [string, string][] = [
     ["#ef4444", "0 – 25%"],
@@ -522,71 +626,107 @@ export default function BudgetAntenne() {
               <div className="ba-sub">{t.subtitle}</div>
             </div>
           </div>
-          <div className="ba-chip">
-            <CalendarDays size={15} aria-hidden="true" />
-            {t.updated} : {dateAffichee}
+
+          <div className="ba-hero-right">
+            <div className="ba-hero-row">
+              <div className="ba-field ba-field-uc">
+                <label htmlFor="ba-uc"><Building2 size={13} />{t.unit}</label>
+                <select id="ba-uc" className="ba-select" value={uc} onChange={(e) => setUc(e.target.value)}>
+                  {ucListe.map((u) => (
+                    <option key={u} value={u}>{u === "Tous" ? t.all : u}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="button" className="ba-btn" onClick={() => setShowLogin(true)}>
+                <RefreshCw size={14} />{t.update}
+              </button>
+            </div>
+            <div className="ba-hero-date">{t.updated} : {dateAffichee}</div>
           </div>
         </header>
 
-        {/* ============ FILTRES ============ */}
-        <section className="ba-toolbar" aria-label="Filtres">
-          <div className="ba-field">
-            <label htmlFor="ba-annee"><CalendarDays size={13} />{t.year}</label>
-            <select id="ba-annee" className="ba-select" value={annee} onChange={(e) => setAnnee(Number(e.target.value))}>
-              {annees.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="ba-field">
-            <label htmlFor="ba-mois"><CalendarDays size={13} />{t.month}</label>
-            <select id="ba-mois" className="ba-select" value={mois} onChange={(e) => setMois(e.target.value)}>
-              <option value="Tous">{t.all}</option>
-              {moisListe.map((m) => (
-                <option key={m} value={m}>{t.months[ordreMois.indexOf(m)] ?? m}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="ba-field" title={subUC}>
-            <label htmlFor="ba-uc"><Building2 size={13} />{t.unit}</label>
-            <select id="ba-uc" className="ba-select" value={uc} onChange={(e) => setUc(e.target.value)}>
-              {ucListe.map((u) => (
-                <option key={u} value={u}>{u === "Tous" ? t.all : u}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="ba-actions">
-            <button type="button" className="ba-btn" onClick={handleReset}>
-              <RotateCcw size={14} />{t.reset}
-            </button>
-            <button type="button" className="ba-btn ba-btn-primary" onClick={() => setShowLogin(true)}>
-              <RefreshCw size={14} />{t.update}
-            </button>
-          </div>
-        </section>
-
-        {/* ============ DÉCAISSÉ / PLANIFIÉ ============ */}
+        {/* ============ INDICATEURS + FILTRES ============ */}
         <section className="ba-kpis">
           <KpiCard icon={Wallet} tint="#2563eb" label={t.disbursed} value={eur(decaisse)} />
           <KpiCard icon={Target} tint="#16a34a" label={t.planned} value={eur(planification)} />
+          <KpiCard
+            icon={Hourglass}
+            tint="#f59e0b"
+            label={t.restTitle}
+            value={eur(restant)}
+            sub={`${restPct.toFixed(1)}% ${t.globalSub}`}
+          />
+          <div className="ba-filter">
+            <div className="ba-filter-row">
+              <div className="ba-field">
+                <label htmlFor="ba-annee"><CalendarDays size={13} />{t.year}</label>
+                <select id="ba-annee" className="ba-select" value={annee} onChange={(e) => setAnnee(Number(e.target.value))}>
+                  {annees.map((a) => (
+                    <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="ba-field">
+                <label htmlFor="ba-mois"><CalendarDays size={13} />{t.month}</label>
+                <select id="ba-mois" className="ba-select" value={mois} onChange={(e) => setMois(e.target.value)}>
+                  <option value="Tous">{t.all}</option>
+                  {moisListe.map((m) => (
+                    <option key={m} value={m}>{t.months[ordreMois.indexOf(m)] ?? m}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* ============ TROIS CARTES ============ */}
+        {/* ============ TROIS CARTES PRINCIPALES ============ */}
         <section className="ba-main">
 
-          {/* Carte 1 : taux global en donut */}
+          {/* Carte 1 : taux global (donut) + courbe mensuelle */}
           <div className="ba-card">
             <CardHead icon={Gauge} title={t.globalRate} />
             <div className="ba-gauge">
-              <Ring percent={tauxGlobal} color={couleurGlobal} size={180} inner={60} outer={84} font={24} />
+              <div className="ba-ring-wrap">
+                <Ring percent={tauxGlobal} color={couleurGlobal} size={150} inner={50} outer={70} font={21} />
+              </div>
               <div className="ba-gauge-cap">{t.globalSub}</div>
+              <div className="ba-mini">
+                <div className="ba-mini-title">{t.monthlyTitle}</div>
+                <ResponsiveContainer width="100%" height={80}>
+                  <AreaChart data={mensuel} margin={{ top: 4, right: 2, left: 2, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="baMontagne" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2563eb" stopOpacity={0.55} />
+                        <stop offset="100%" stopColor="#2563eb" stopOpacity={0.05} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis
+                      dataKey="mois"
+                      interval={0}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fontSize: 9, fill: "var(--text-3)", fontWeight: 700 }}
+                    />
+                    <Tooltip
+                      contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
+                      labelFormatter={(_l: any, p: any) => p?.[0]?.payload?.full ?? ""}
+                      formatter={(v: any) => [eur(Number(v)), t.disbursed]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="v"
+                      stroke="#2563eb"
+                      strokeWidth={2}
+                      fill="url(#baMontagne)"
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
-          {/* Carte 2 : composantes, sans barre de progression */}
+          {/* Carte 2 : taux d'avancement par composante (sans barre) */}
           <div className="ba-card">
             <CardHead icon={Briefcase} title={t.progressComponent} />
             <div className="ba-tiles">
@@ -601,8 +741,15 @@ export default function BudgetAntenne() {
                     <Ring percent={c.percent} color={getProgressColor(c.percent)} size={68} inner={24} outer={33} font={11} />
                     <div className="ba-tile-label" title={c.label}>{c.label}</div>
                     <div className="ba-tile-amt">
-                      <span><strong>{eur(c.dec)}</strong></span>
-                      <span>/ {eur(c.pl)}</span>
+                      <div className="ba-tile-cell">
+                        <span className="ba-tile-cell-lbl">{t.disbursed}</span>
+                        <span className="ba-tile-cell-val">{eur(c.dec)}</span>
+                      </div>
+                      <div className="ba-tile-sep" />
+                      <div className="ba-tile-cell">
+                        <span className="ba-tile-cell-lbl">{t.planned}</span>
+                        <span className="ba-tile-cell-val">{eur(c.pl)}</span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -610,7 +757,7 @@ export default function BudgetAntenne() {
             </div>
           </div>
 
-          {/* Carte 3 : instruments */}
+          {/* Carte 3 : taux d'avancement par instrument */}
           <div className="ba-card">
             <CardHead icon={Coins} title={t.progressInstrument} />
             <div className="ba-list">
@@ -641,9 +788,76 @@ export default function BudgetAntenne() {
             </div>
             <div className="ba-total">
               <span className="ba-total-lbl">{t.total}</span>
-              <span className="ba-total-val">{eur(totalInstrDec)} <span style={{ color: getProgressColor(totalInstrPct) }}>· {totalInstrPct.toFixed(1)}%</span></span>
+              <span className="ba-total-val">
+                {eur(totalInstrDec)} <span style={{ color: getProgressColor(totalInstrPct) }}>· {totalInstrPct.toFixed(1)}%</span>
+              </span>
             </div>
           </div>
+        </section>
+
+        {/* ============ SYNTHÈSE ============ */}
+        <section className="ba-synth">
+          <CardHead icon={Sparkles} title={t.synthTitle} />
+
+          <div className="ba-synth-grid">
+            {topInstr && (
+              <Highlight
+                icon={Trophy}
+                color="#2563eb"
+                label={t.topInstr}
+                value={topInstr.label}
+                sub={`${eur(topInstr.dec)} · ${((topInstr.dec / totalInstrDec) * 100).toFixed(1)}% ${t.ofTotal}`}
+              />
+            )}
+            {plusAvancee && (
+              <Highlight
+                icon={TrendingUp}
+                color="#16a34a"
+                label={t.advanced}
+                value={`${plusAvancee.code} · ${plusAvancee.label}`}
+                sub={`${plusAvancee.percent.toFixed(1)}% · ${eur(plusAvancee.dec)}`}
+              />
+            )}
+            {moinsAvancee && (
+              <Highlight
+                icon={Clock}
+                color="#ef4444"
+                label={t.lagging}
+                value={`${moinsAvancee.code} · ${moinsAvancee.label}`}
+                sub={`${moinsAvancee.percent.toFixed(1)}% · ${eur(moinsAvancee.dec)}`}
+              />
+            )}
+            <Highlight
+              icon={CalendarDays}
+              color="#7c3aed"
+              label={t.peak}
+              value={pic.full}
+              sub={`${eur(pic.v)} ${t.disbursed.toLowerCase()}`}
+            />
+          </div>
+
+          {repartition.length > 0 && (
+            <div className="ba-spend">
+              <div className="ba-spend-title">{t.spendShare}</div>
+              <div className="ba-stack">
+                {repartition.map((i) => (
+                  <div
+                    key={i.label}
+                    title={`${i.label} : ${((i.dec / totalInstrDec) * 100).toFixed(1)}%`}
+                    style={{ width: `${(i.dec / totalInstrDec) * 100}%`, background: i.color }}
+                  />
+                ))}
+              </div>
+              <div className="ba-stack-legend">
+                {repartition.map((i) => (
+                  <span key={i.label}>
+                    <span className="ba-dot" style={{ background: i.color }} />
+                    {i.label} · {((i.dec / totalInstrDec) * 100).toFixed(1)}%
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* ============ LÉGENDE ============ */}
