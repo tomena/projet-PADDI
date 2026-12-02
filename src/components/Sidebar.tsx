@@ -10,6 +10,7 @@ import {
   Library, ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Home,
   FolderKanban, Database, Briefcase, DollarSign, Gavel, Activity, Store,
   Wallet, CalendarCheck, LogOut, Menu, X, ShieldAlert, Mountain, TrendingUp, Calculator, Bell, Coins,
+  Building2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -41,7 +42,9 @@ const sidebarTxt = {
     microEnterprises: "Micro-entreprises",
 
     costMonitoring: "Suivi des coûts",
+    costSynthesis: "Synthèse globale",
     programBudget: "Budget du programme",
+    antennaBudget: "Budget de l'antenne",
     annualActivityMonitoring: "Suivi des activités annuelles",
 
     library: "Bibliothèque",
@@ -101,7 +104,9 @@ const sidebarTxt = {
     microEnterprises: "Orinasa madinika",
 
     costMonitoring: "Fanaraha-maso ny fandaniana",
+    costSynthesis: "Famintinana ankapobeny",
     programBudget: "Tetibolan'ny programa",
+    antennaBudget: "Tetibolan'ny antenina",
     annualActivityMonitoring: "Fanaraha-maso ny asa isan-taona",
 
     library: "Tranomboky",
@@ -160,7 +165,9 @@ const sidebarTxt = {
     microEnterprises: "Micro-enterprises",
 
     costMonitoring: "Cost Monitoring",
+    costSynthesis: "Global summary",
     programBudget: "Programme budget",
+    antennaBudget: "Office budget",
     annualActivityMonitoring: "Annual Activity Monitoring",
 
     library: "Library",
@@ -219,7 +226,9 @@ const sidebarTxt = {
     microEnterprises: "Kleinstunternehmen",
 
     costMonitoring: "Kostenüberwachung",
+    costSynthesis: "Gesamtübersicht",
     programBudget: "Programmbudget",
+    antennaBudget: "Budget der Antenne",
     annualActivityMonitoring: "Jährliche Aktivitätsüberwachung",
 
     library: "Bibliothek",
@@ -301,9 +310,11 @@ const MENUS: Record<string, Entree[]> = {
         lien("micro", Store, "microEnterprises", "micro-entreprises"),
       ]),
     ]),
-    // « Suivi des coûts » est une page ET un groupe : il ouvre sa page et déplie ses sous-pages
+    // « Suivi des coûts » est une page ET un groupe : il ouvre sa page (Synthèse globale) et déplie ses sous-pages
     groupe("couts", Wallet, "costMonitoring", [
+      lien("synthese-couts", LayoutDashboard, "costSynthesis", "suivi-couts"),
       lien("budget-programme", Coins, "programBudget", "budget-programme"),
+      lien("budget-antenne", Building2, "antennaBudget", "budget-antenne"),
     ], "suivi-couts"),
     lien("annuel", CalendarCheck, "annualActivityMonitoring", "suivi-activites-annuelles"),
     lien("biblio", Library, "library", "bibliotheque"),
