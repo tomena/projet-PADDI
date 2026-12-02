@@ -86,7 +86,8 @@ const STYLE = `
 .sf-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .sf-block{border:1px solid var(--border,#d8d4c8);border-radius:14px;padding:12px;background:var(--surface,#fff);min-width:0}
 .sf-block-titre{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:14px;font-weight:700}
-.sf-block-action{margin:-2px 0 10px}
+.sf-block-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.sf-block-head .sf-block-titre{margin:0}
 .sf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sf-kpi{background:var(--surface-2,#f7f6f2);border:1px solid var(--border,#d8d4c8);border-left:4px solid var(--c,#0ea5e9);border-radius:10px;padding:9px 10px;min-width:0}
 .sf-kpi b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -354,8 +355,10 @@ export default function SanteFormations({ region, district, commune, educationAc
           <Cartes items={cartesSante} />
         </div>
         <div className="sf-block">
-          <h4 className="sf-block-titre"><GraduationCap size={16} aria-hidden /> Éducation</h4>
-          {educationAction && <div className="sf-block-action">{educationAction}</div>}
+          <div className="sf-block-head">
+            <h4 className="sf-block-titre"><GraduationCap size={16} aria-hidden /> Éducation</h4>
+            {educationAction}
+          </div>
           <Cartes items={cartesEducation} />
         </div>
       </div>
