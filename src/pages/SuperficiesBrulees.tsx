@@ -7,8 +7,8 @@ import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid,
   ReferenceLine, PieChart, Pie, Cell, Label, Legend,
 } from 'recharts';
-import { Flame, Calendar, MapPin, Landmark, FileSpreadsheet, RotateCcw, Download, ChevronDown } from 'lucide-react';
-import ImportFeux from '../components/ImportFeux'; // ← AJOUT : import Excel → mise à jour de la base
+import { Flame, Calendar, MapPin, Landmark, RotateCcw, Download, ChevronDown } from 'lucide-react';
+import ImportFeux from '../components/ImportFeux';
 
 /* =====================================================================
    TEXTES
@@ -30,7 +30,7 @@ const TEXT: any = {
     comparison: 'Comparaison multi-annuelle des 7 aires protégées',
     comparisonHint: 'Touchez un code pour afficher ou masquer une courbe',
     legend: 'Légende', protectedLegend: 'Aire protégée', periphLegend: 'Périphérie 5 km', basemap: 'Fond de carte',
-    topo: 'Topographique', sat: 'Satellite', noData: 'Pas de données', trajectory: 'Trajectoire attendue', ranking: 'Classement des aires protégées', rankingSub: 'Variation par rapport à la référence · repère noir à -25 %', remaining: 'Reste à réduire', apsReached: 'Aires ayant atteint la cible', reached: 'Cible atteinte', onTrack: 'En bonne voie', toReinforce: 'À renforcer', late: 'En retard', export: 'Exporter', exportCsv: 'Données (CSV)', exportCsvSub: 'Les 4 graphiques · tableaux de valeurs', exportPdf: 'Imprimer / PDF', exportPdfSub: 'Les 4 cartes sur une page',
+    topo: 'Topographique', sat: 'Satellite', osm: 'OpenStreetMap', noData: 'Pas de données', trajectory: 'Trajectoire attendue', ranking: 'Classement des aires protégées', rankingSub: 'Variation par rapport à la référence · repère noir à -25 %', remaining: 'Reste à réduire', apsReached: 'Aires ayant atteint la cible', reached: 'Cible atteinte', onTrack: 'En bonne voie', toReinforce: 'À renforcer', late: 'En retard', export: 'Exporter', exportCsv: 'Données (CSV)', exportCsvSub: 'Les 4 graphiques · tableaux de valeurs', exportPdf: 'Imprimer / PDF', exportPdfSub: 'Les 4 cartes sur une page',
     ahead: 'au-delà', delay: 'de retard',
   },
   mg: {
@@ -49,7 +49,7 @@ const TEXT: any = {
     comparison: "Fampitahana isan-taona ny faritra arovana 7",
     comparisonHint: 'Tsindrio ny kaody mba haseho na afenina ny tsipika',
     legend: 'Maribolana', protectedLegend: 'Faritra arovana', periphLegend: 'Manodidina 5 km', basemap: 'Sarintany fototra',
-    topo: 'Topografika', sat: 'Zanabolana', noData: 'Tsy misy angona', trajectory: 'Làlana andrasana', ranking: 'Laharan’ny faritra arovana', rankingSub: 'Fiovana raha oharina amin’ny fototra · tondro mainty amin’ny -25%', remaining: 'Mbola hotsaraina', apsReached: 'Faritra tratra ny tanjona', reached: 'Tanjona tratra', onTrack: 'Eo am-pandrosoana', toReinforce: 'Ilaina ny fanamafisana', late: 'Tara', export: 'Alefa', exportCsv: 'Angona (CSV)', exportCsvSub: 'Sary 4 · tabilao sanda', exportPdf: 'Pirinty / PDF', exportPdfSub: 'Karatra 4 amin’ny pejy iray',
+    topo: 'Topografika', sat: 'Zanabolana', osm: 'OpenStreetMap', noData: 'Tsy misy angona', trajectory: 'Làlana andrasana', ranking: 'Laharan’ny faritra arovana', rankingSub: 'Fiovana raha oharina amin’ny fototra · tondro mainty amin’ny -25%', remaining: 'Mbola hotsaraina', apsReached: 'Faritra tratra ny tanjona', reached: 'Tanjona tratra', onTrack: 'Eo am-pandrosoana', toReinforce: 'Ilaina ny fanamafisana', late: 'Tara', export: 'Alefa', exportCsv: 'Angona (CSV)', exportCsvSub: 'Sary 4 · tabilao sanda', exportPdf: 'Pirinty / PDF', exportPdfSub: 'Karatra 4 amin’ny pejy iray',
     ahead: 'mihoatra ny tanjona', delay: 'tara',
   },
   en: {
@@ -68,7 +68,7 @@ const TEXT: any = {
     comparison: 'Multi-year comparison of the 7 protected areas',
     comparisonHint: 'Tap a code to show or hide a line',
     legend: 'Legend', protectedLegend: 'Protected area', periphLegend: '5 km buffer', basemap: 'Basemap',
-    topo: 'Topographic', sat: 'Satellite', noData: 'No data', trajectory: 'Expected trajectory', ranking: 'Protected-area ranking', rankingSub: 'Variation vs baseline · black marker at -25%', remaining: 'Left to reduce', apsReached: 'Areas that reached the target', reached: 'Target reached', onTrack: 'On track', toReinforce: 'Needs effort', late: 'Behind', export: 'Export', exportCsv: 'Data (CSV)', exportCsvSub: 'The 4 charts · value tables', exportPdf: 'Print / PDF', exportPdfSub: 'The 4 cards on one page',
+    topo: 'Topographic', sat: 'Satellite', osm: 'OpenStreetMap', noData: 'No data', trajectory: 'Expected trajectory', ranking: 'Protected-area ranking', rankingSub: 'Variation vs baseline · black marker at -25%', remaining: 'Left to reduce', apsReached: 'Areas that reached the target', reached: 'Target reached', onTrack: 'On track', toReinforce: 'Needs effort', late: 'Behind', export: 'Export', exportCsv: 'Data (CSV)', exportCsvSub: 'The 4 charts · value tables', exportPdf: 'Print / PDF', exportPdfSub: 'The 4 cards on one page',
     ahead: 'ahead', delay: 'behind schedule',
   },
   de: {
@@ -87,7 +87,7 @@ const TEXT: any = {
     comparison: 'Mehrjähriger Vergleich der 7 Schutzgebiete',
     comparisonHint: 'Kürzel antippen, um eine Linie ein- oder auszublenden',
     legend: 'Legende', protectedLegend: 'Schutzgebiet', periphLegend: '5-km-Puffer', basemap: 'Hintergrundkarte',
-    topo: 'Topografisch', sat: 'Satellit', noData: 'Keine Daten', trajectory: 'Erwarteter Verlauf', ranking: 'Rangliste der Schutzgebiete', rankingSub: 'Veränderung ggü. Referenz · schwarze Marke bei -25 %', remaining: 'Noch zu reduzieren', apsReached: 'Schutzgebiete mit erreichtem Ziel', reached: 'Ziel erreicht', onTrack: 'Auf Kurs', toReinforce: 'Nachsteuern', late: 'Im Rückstand', export: 'Export', exportCsv: 'Daten (CSV)', exportCsvSub: 'Die 4 Diagramme · Wertetabellen', exportPdf: 'Drucken / PDF', exportPdfSub: 'Die 4 Karten auf einer Seite',
+    topo: 'Topografisch', sat: 'Satellit', osm: 'OpenStreetMap', noData: 'Keine Daten', trajectory: 'Erwarteter Verlauf', ranking: 'Rangliste der Schutzgebiete', rankingSub: 'Veränderung ggü. Referenz · schwarze Marke bei -25 %', remaining: 'Noch zu reduzieren', apsReached: 'Schutzgebiete mit erreichtem Ziel', reached: 'Ziel erreicht', onTrack: 'Auf Kurs', toReinforce: 'Nachsteuern', late: 'Im Rückstand', export: 'Export', exportCsv: 'Daten (CSV)', exportCsvSub: 'Die 4 Diagramme · Wertetabellen', exportPdf: 'Drucken / PDF', exportPdfSub: 'Die 4 Karten auf einer Seite',
     ahead: 'über dem Ziel', delay: 'Rückstand',
   },
 };
@@ -101,9 +101,42 @@ const VALID_ANTENNES = ['Tanà', "Amoron'i Mania", 'Boeny', 'Diana', 'Atsimo-Ats
 const DEFAULT_YEAR = 2026; // utilisée seulement tant que la base n'est pas chargée
 const MADAGASCAR: L.LatLngBoundsExpression = [[-26, 42.3], [-11.5, 50.9]];
 
+/** Nom de région (normalisé) -> antenne, comme sur le Dashboard. */
+const ANTENNE_PAR_REGION: Record<string, string> = {
+  diana: 'Diana',
+  boeny: 'Boeny',
+  amoronimania: "Amoron'i Mania",
+  vakinankaratra: "Amoron'i Mania",
+  atsimoatsinanana: 'Atsimo-Atsinanana',
+  anosy: 'Anosy',
+};
+
+const normaliserNom = (s?: string) =>
+  (s ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/^region/, '')
+    .replace(/[^a-z]/g, '');
+
+const estRegion = (p: any) => {
+  const niveau = String(p?.admin_leve ?? p?.admin_level ?? '');
+  if (niveau) return niveau === '4';
+  return String(p?.admin_type ?? '').toLowerCase().startsWith('reg');
+};
+
 const FONDS: any = {
-  topo: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}' },
-  sat: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' },
+  topo: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '© Esri',
+  },
+  sat: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: '© Esri',
+  },
+  osm: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '© OpenStreetMap contributors',
+  },
 };
 
 const AP_LIST = [
@@ -118,7 +151,7 @@ const AP_LIST = [
 const AP_CODE: Record<string, string> = Object.fromEntries(AP_LIST.map((a) => [a.nom, a.code]));
 
 const COULEUR_ANTENNE: Record<string, string> = {
-  'Tanà': '#16a34a', Boeny: '#2563eb', 'Atsimo-Atsinanana': '#f59e0b', Diana: '#ef4444', Anosy: '#8b5cf6',
+  'Tanà': '#16a34a', "Amoron'i Mania": '#0ea5e9', Boeny: '#2563eb', 'Atsimo-Atsinanana': '#f59e0b', Diana: '#ef4444', Anosy: '#8b5cf6',
 };
 const getColorByAntenne = (a: string) => COULEUR_ANTENNE[a] || '#64748b';
 
@@ -219,7 +252,7 @@ export default function SuperficiesBrulees({ data }: any) {
   const [selectedAntenne, setSelectedAntenne] = useState('');
   const [selectedYear, setSelectedYear] = useState(DEFAULT_YEAR);
   const [selectedAP, setSelectedAP] = useState('');
-  const [fond, setFond] = useState<'topo' | 'sat'>('topo');
+  const [fond, setFond] = useState<'topo' | 'sat' | 'osm'>('topo');
   const [hidden, setHidden] = useState<string[]>([]);
   const [menuExport, setMenuExport] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -232,13 +265,12 @@ export default function SuperficiesBrulees({ data }: any) {
     return () => { document.removeEventListener('mousedown', hors); document.removeEventListener('keydown', esc); };
   }, [menuExport]);
 
-  const [regionsData, setRegionsData] = useState<any>(null);
+  const [regionsBrut, setRegionsBrut] = useState<any>(null);
   const [aireProtegeeData, setAireProtegeeData] = useState<any>(null);
   const [peripherieData, setPeripherieData] = useState<any>(null);
   const [feuxData, setFeuxData] = useState<any[]>([]);
 
-  // AJOUT : l'année affichée suit la dernière année présente dans la base (plus de « 2026 » en dur).
-  // Après un import avec une nouvelle année, le tableau de bord s'ouvre dessus automatiquement.
+  // L'année affichée suit la dernière année présente dans la base.
   const derniereAnnee = useMemo(() => {
     const ys = feuxData.map((d: any) => Number(d['Année'])).filter((y) => ANNEES.includes(y));
     return ys.length ? Math.max(...ys) : DEFAULT_YEAR;
@@ -246,15 +278,28 @@ export default function SuperficiesBrulees({ data }: any) {
   useEffect(() => { setSelectedYear(derniereAnnee); }, [derniereAnnee]);
 
   useEffect(() => {
-    fetch('/data/madagascar_24_region.geojson')
+    // Même source que le Dashboard : 24_Region_114_district_Mada.geojson
+    fetch('/data/24_Region_114_district_Mada.geojson')
       .then((r) => { if (!r.ok) throw new Error('GeoJSON introuvable'); return r.json(); })
-      .then(setRegionsData).catch(console.error);
+      .then(setRegionsBrut).catch(console.error);
     fetch('/data/aire_protegee_paddi.geojson').then((r) => r.json()).then(setAireProtegeeData).catch(console.error);
     fetch('/data/peripherie_5km_paddi.geojson').then((r) => r.json()).then(setPeripherieData).catch(console.error);
-    // 'no-cache' : après une mise à jour de la base, le navigateur revérifie le fichier au lieu de garder l'ancien
+    // 'no-cache' : après une mise à jour de la base, le navigateur revérifie le fichier
     fetch('/data/Bases_Feux.geojson', { cache: 'no-cache' }).then((r) => r.json())
       .then((d) => setFeuxData(d.features.map((f: any) => f.properties))).catch(console.error);
   }, []);
+
+  // Ne garde que les régions et recrée les propriétés `antenne` et `actif` (comme le Dashboard).
+  const regionsData = useMemo(() => {
+    if (!regionsBrut?.features) return null;
+    const features = regionsBrut.features
+      .filter((f: any) => estRegion(f.properties))
+      .map((f: any) => {
+        const antenne = ANTENNE_PAR_REGION[normaliserNom(f.properties?.name)];
+        return { ...f, properties: { ...f.properties, antenne, actif: Boolean(antenne) } };
+      });
+    return { type: 'FeatureCollection', features };
+  }, [regionsBrut]);
 
   /* ---------- Tableau virtuel : baseline, variation, taux d'atteinte ---------- */
   const tableauVirtuel = useMemo(() => {
@@ -321,7 +366,7 @@ export default function SuperficiesBrulees({ data }: any) {
     [tableauVirtuel]
   );
 
-  // Pas d'années vides (2027-2030) sur l'axe : on s'arrête à la dernière année avec données
+  // Pas d'années vides sur l'axe : on s'arrête à la dernière année avec données
   const comparisonDisplay = useMemo(
     () => comparisonData.filter((r) => AP_LIST.some((a) => r[a.code] !== undefined)),
     [comparisonData]
@@ -363,15 +408,15 @@ export default function SuperficiesBrulees({ data }: any) {
     };
   }, [regionsData, selectedAntenne]);
 
-  // Légende : uniquement les couleurs présentes sur la carte (Tanà n'a pas de couche région).
-  // Les régions sans couleur dédiée (Amoron'i Mania, Vakinankaratra…) partagent le gris.
+  // Légende : uniquement les couleurs présentes sur la carte.
+  // Les régions sans couleur dédiée partagent le gris.
   const legendeRegions = useMemo(() => {
     const colorees = new Map<string, string>();
     const grises = new Set<string>();
     (geoFiltered?.features || []).forEach((f: any) => {
       const a = f.properties?.antenne || '';
       if (COULEUR_ANTENNE[a]) colorees.set(a, COULEUR_ANTENNE[a]);
-      else grises.add(f.properties?.nom_reg || a);
+      else grises.add(f.properties?.name || a);
     });
     const items = [...colorees].map(([label, color]) => ({ label, color }));
     if (grises.size) items.push({ label: [...grises].filter(Boolean).join(' / '), color: getColorByAntenne('') });
@@ -464,7 +509,7 @@ export default function SuperficiesBrulees({ data }: any) {
       <div className="sbr-in">
       <style>{CSS}</style>
 
-      {/* ============ EN-TÊTE + FILTRES (même structure que Pression) ============ */}
+      {/* ============ EN-TÊTE + FILTRES ============ */}
       <header className="sbr-top">
         <div className="sbr-top-ligne">
           <div className="sbr-marque">
@@ -506,7 +551,6 @@ export default function SuperficiesBrulees({ data }: any) {
           )}
         </div>
 
-        {/* AJOUT : import de l'Excel → mise à jour de Bases_Feux.geojson (réservé à Toky) */}
         <ImportFeux current={feuxData} onApply={(lignes) => setFeuxData(lignes as any[])} />
 
         <div className="sbr-export" ref={exportRef}>
@@ -683,10 +727,10 @@ export default function SuperficiesBrulees({ data }: any) {
           </div>
         </aside>
 
-        {/* ---------- CARTE : même hauteur que le panneau de gauche, sans le dépasser ---------- */}
+        {/* ---------- CARTE : même hauteur que le panneau de gauche ---------- */}
         <main className="sbr-map">
           <MapContainer bounds={MADAGASCAR} zoomControl={false} className="sbr-leaflet">
-            <TileLayer key={fond} url={FONDS[fond].url} attribution="© Esri" />
+            <TileLayer key={fond} url={FONDS[fond].url} attribution={FONDS[fond].attribution} />
             <ScaleControl position="bottomleft" imperial={false} />
             <ZoomControl position="bottomright" />
             <Redimension />
@@ -708,6 +752,7 @@ export default function SuperficiesBrulees({ data }: any) {
           <div className="sbr-outils" role="group" aria-label={t.basemap}>
             <button className={fond === 'topo' ? 'on' : ''} onClick={() => setFond('topo')}>{t.topo}</button>
             <button className={fond === 'sat' ? 'on' : ''} onClick={() => setFond('sat')}>{t.sat}</button>
+            <button className={fond === 'osm' ? 'on' : ''} onClick={() => setFond('osm')}>{t.osm}</button>
           </div>
 
           <div className="sbr-legende">
@@ -750,7 +795,6 @@ const CSS = `
 .sbr button,.sbr select{font-family:inherit}
 .sbr button:focus-visible,.sbr select:focus-visible,.sbr a:focus-visible{outline:2px solid var(--rouge);outline-offset:2px}
 
-/* La hauteur n'est plus fixée à l'écran : elle suit le contenu du panneau de gauche */
 .sbr-in{height:auto;min-height:0;display:flex;flex-direction:column}
 
 /* ---- En-tête ---- */
@@ -783,17 +827,14 @@ const CSS = `
 .sbr-pop-item:hover{background:var(--hover)}
 .sbr-print-titre{display:none}
 
-/* ---- Corps : la ligne prend la hauteur du panneau de gauche ---- */
+/* ---- Corps ---- */
 .sbr-body{flex:none;display:grid;grid-template-columns:minmax(0,66%) minmax(0,1fr);align-items:stretch}
 .sbr-panel{container-type:inline-size;container-name:sbrp;overflow:visible;padding:16px;
   background:var(--fond-panneau);border-right:0;min-width:0}
 .sbr-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
 
-/* La carte ne contribue pas à la hauteur : son contenu est en absolute */
 .sbr-map{position:relative;min-height:0;min-width:0;isolation:isolate;height:auto;
   background:var(--fond-panneau)}
-
-.sbr-footer{grid-column:1/-1}
 
 /* ---- Cartes ---- */
 .sbr-carte{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:16px;min-width:0;
@@ -832,7 +873,7 @@ const CSS = `
 .sbr-chip.off{opacity:.45;text-decoration:line-through;background:var(--tuile)}
 .sbr-chip:hover{background:var(--hover)}
 
-/* ---- Classement : la liste s'étire pour remplir la carte, sans vide en dessous ---- */
+/* ---- Classement ---- */
 .sbr-rang{list-style:none;margin:0;padding:0;display:grid;gap:4px;flex:1;align-content:space-between}
 .sbr-rang button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 12px;
   align-items:center;width:100%;padding:6px 10px;border:0;border-radius:8px;background:transparent;
@@ -848,16 +889,10 @@ const CSS = `
 .sbr-piste u{position:absolute;top:-3px;bottom:-3px;left:62.5%;width:2px;background:var(--txt);opacity:.65}
 .sbr-statut{order:4;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
 
-.sbr-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;
-  background:color-mix(in srgb,#16a34a 14%,var(--surface));border:1px solid var(--ligne);
-  color:var(--txt);text-decoration:none;font-size:13px}
-.sbr-footer strong{margin-left:auto;color:var(--title-green);text-decoration:underline}
-
-/* ---- Carte Leaflet : calée exactement sur le haut et le bas des cartes (marge 16px = padding du panneau) ---- */
+/* ---- Carte Leaflet ---- */
 .sbr .sbr-map .sbr-leaflet{position:absolute;top:16px;bottom:16px;left:0;right:16px;
   height:auto;width:auto;border-radius:14px;border:1px solid var(--ligne)}
 
-/* ---- Carte : fond Esri clair dans les deux thèmes -> contrôles en couleurs claires FIXES ---- */
 .sbr .leaflet-container{background:#e5e7eb;font-family:var(--corps)}
 .sbr .sbr-ap-label{background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:5px;font-size:12px;font-weight:700;
   box-shadow:0 2px 8px rgba(0,0,0,.2);padding:3px 7px}
@@ -905,8 +940,6 @@ const CSS = `
   .sbr-graph-grand{min-height:380px}
 }
 @container sbr (max-width:1023px){
-  .sbr-in{height:auto;min-height:0}
-  .sbr-top{position:sticky;top:0}
   .sbr-body{display:flex;flex-direction:column;flex:none}
   .sbr-map{order:-1;height:56vh;min-height:320px;flex:none}
   .sbr-panel{overflow:visible;border-right:0}
@@ -928,7 +961,6 @@ const CSS = `
   .sbr-graph{min-height:230px}
   .sbr-graph-grand{min-height:280px}
   .sbr-champ select{min-width:140px}
-  .sbr-footer strong{margin-left:0}
 }
 
 /* ---- Impression / PDF : toujours en clair, même en thème sombre ---- */
@@ -944,7 +976,6 @@ const CSS = `
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sbr-in{height:auto}
   .sbr-print-titre{display:block;grid-column:1/-1;font-family:var(--titre);font-size:16px;font-weight:700}
-  .sbr-footer{display:none}
   .sbr-carte{break-inside:avoid;box-shadow:none}
 }
 @media (prefers-reduced-motion:reduce){ .sbr *{transition:none !important;animation:none !important} }
