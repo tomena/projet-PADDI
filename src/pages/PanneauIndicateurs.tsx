@@ -70,6 +70,8 @@ export default function PanneauIndicateurs({
           ouvert={eduOuvert}
           onFermer={fermerEdu}
           region={zone.region}
+          district={zone.district}
+          commune={zone.commune}
           niveauZone={zone.niveau}
           lang={lang}
         />
