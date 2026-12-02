@@ -1,8 +1,7 @@
 /**
  * EducationIndicateurs.tsx — indicateurs d'éducation de l'Annuaire statistique MEN 2025-2026.
- * v3 : les trois indicateurs principaux (élèves par enseignant, élèves par salle, places assises pour 100 élèves)
- * sont d'abord affichés au niveau du CISCO (district), puis, en dessous, au niveau de la DREN pour comparaison.
- * Les indicateurs non publiés au niveau du CISCO sont signalés comme tels, sans valeur de remplacement.
+ * v4 : au niveau du CISCO, deux indicateurs seulement (élèves par enseignant, places assises pour 100 élèves) ;
+ * export en PDF via la fenêtre d'impression du navigateur (« Enregistrer au format PDF »).
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -47,7 +46,24 @@ const FR = {
   parite: { parite: "Parité", filles: "Disparité au détriment des filles", garcons: "Disparité au détriment des garçons" },
   vsNat: { plus: "{p} % au-dessus du national", moins: "{p} % en dessous du national", egal: "Proche du national" },
   etendue: "Étendue entre DREN : {a} – {b}",
-  exporter: "Exporter (CSV)",
+  exporter: "Exporter (PDF)",
+  pdf: {
+    titre: "Indicateurs d'éducation",
+    zone: "Zone",
+    secteur: "Secteur",
+    milieu: "Milieu",
+    niveau: "Niveau",
+    colInd: "Indicateur",
+    colVal: "Valeur",
+    colNat: "National",
+    colRang: "Rang",
+    colPos: "Position",
+    cisco: "Au niveau du CISCO",
+    dren: "Au niveau de la DREN",
+    sources: "Sources et méthode",
+    imprime: "Imprimé le",
+    nonPubl: "Non publié",
+  },
   ind: {
     ptr: { nom: "Élèves par enseignant", unite: "élèves / enseignant", def: "Nombre moyen d'élèves pour un enseignant. Plus il est bas, plus l'encadrement est favorable.", f: "Effectifs ÷ personnel enseignant" },
     classe: { nom: "Élèves par salle de classe", unite: "élèves / salle", def: "Nombre moyen d'élèves pour une salle de classe. Plus il est bas, moins les classes sont chargées.", f: "Effectifs ÷ salles de classe" },
@@ -105,7 +121,24 @@ const EN: Txt = {
   parite: { parite: "Parity", filles: "Disparity against girls", garcons: "Disparity against boys" },
   vsNat: { plus: "{p} % above national", moins: "{p} % below national", egal: "Close to national" },
   etendue: "Range across DRENs: {a} – {b}",
-  exporter: "Export (CSV)",
+  exporter: "Export (PDF)",
+  pdf: {
+    titre: "Education indicators",
+    zone: "Area",
+    secteur: "Sector",
+    milieu: "Area type",
+    niveau: "Level",
+    colInd: "Indicator",
+    colVal: "Value",
+    colNat: "National",
+    colRang: "Rank",
+    colPos: "Position",
+    cisco: "At CISCO level",
+    dren: "At DREN level",
+    sources: "Sources and method",
+    imprime: "Printed on",
+    nonPubl: "Not published",
+  },
   ind: {
     ptr: { nom: "Pupils per teacher", unite: "pupils / teacher", def: "Average number of pupils for one teacher. Lower means more favourable staffing.", f: "Enrolment ÷ teaching staff" },
     classe: { nom: "Pupils per classroom", unite: "pupils / room", def: "Average number of pupils per classroom. Lower means less crowded classes.", f: "Enrolment ÷ classrooms" },
@@ -139,8 +172,12 @@ const COUL_PARITE: Record<LectureParite, string> = { parite: "#2f7d4f", filles: 
 
 const CATS_CISCO: CategorieEdu[] = ["universite", "lycee", "college", "primaire", "autre"];
 
-type IdCisco = "ptr" | "classe" | "places";
-const ORDRE_CISCO: IdCisco[] = ["ptr", "classe", "places"];
+// Au niveau du CISCO, seuls ces deux indicateurs sont publiés (pas d'élèves par salle).
+type IdCisco = "ptr" | "places";
+const ORDRE_CISCO: IdCisco[] = ["ptr", "places"];
+
+const echappe = (s: unknown) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[c]);
 
 export default function EducationIndicateurs({
   region, district, commune, niveauZone, lang,
@@ -188,26 +225,69 @@ export default function EducationIndicateurs({
 
   const compte = (cat: CategorieEdu) => (etabZone ? etabZone.filter((e) => e.categorie === cat).length : 0);
 
-  const exporter = () => {
-    const q = (v: string | number | null) => (v == null ? "" : `"${String(v).replace(/"/g, '""')}"`);
-    const lignes: (string | number | null)[][] = [[
-      "dren", "secteur", "milieu", "niveau", "indicateur", "valeur", "unite", "national", "rang", "sur", "position", "annee", "source",
-    ]];
-    (Object.keys(t.niveaux) as Niv[]).forEach((n) => {
-      INDICATEURS.filter((i) => i.niveaux.includes(n)).forEach((i) => {
-        const r = lireIndicateur(i, sec, dren, mil, n);
-        lignes.push([dren, t.secteurs[sec], t.milieux[mil], t.niveaux[n], t.ind[i.id].nom,
-          r.valeur == null ? null : +r.valeur.toFixed(4), t.ind[i.id].unite, r.national == null ? null : +r.national.toFixed(4),
-          r.rang, r.rang == null ? null : r.sur, i.special === "parite" && r.valeur != null ? t.parite[lectureParite(r.valeur)] : t.position[r.position],
-          ANNUAIRE_META.annee, ANNUAIRE_META.source]);
-      });
-    });
-    const csv = "\uFEFF" + lignes.map((l) => l.map(q).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `education-${dren.replace(/[^A-Za-z0-9]+/g, "_")}-${sec}-${mil}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  /** Valeur CISCO d'un indicateur publié à ce niveau, ou null. */
+  const valeurCisco = (id: IdCisco): number | null =>
+    !cisco.ind ? null : id === "ptr" ? cisco.ind.ptr : cisco.ind.places100;
+
+  /** Ouvre une fenêtre d'impression : l'utilisateur choisit « Enregistrer au format PDF ». */
+  const exporterPdf = () => {
+    const p = t.pdf;
+    const zone = [district, commune].filter(Boolean).join(" › ") || dren;
+    const lignesDren = inds.map((ind) => {
+      const r = lireIndicateur(ind, sec, dren, mil, niv);
+      const v = r.valeur == null ? "—" : N(r.valeur, ind.decimales) + (ind.pourcent ? " %" : "");
+      const nat = r.national == null ? "—" : N(r.national, ind.decimales) + (ind.pourcent ? " %" : "");
+      const pos = ind.special === "parite" && r.valeur != null ? t.parite[lectureParite(r.valeur)] : t.position[r.position];
+      return `<tr><td>${echappe(t.ind[ind.id].nom)}<small>${echappe(t.ind[ind.id].unite)}</small></td>` +
+        `<td class="n">${echappe(v)}</td><td class="n">${echappe(nat)}</td>` +
+        `<td class="n">${r.rang == null ? "—" : echappe(fill(t.rang, { r: r.rang, n: r.sur }))}</td>` +
+        `<td>${echappe(pos)}</td></tr>`;
+    }).join("");
+
+    const lignesCisco = district
+      ? ORDRE_CISCO.map((id) => {
+          const v = valeurCisco(id);
+          const dec = id === "places" ? 0 : 1;
+          return `<tr><td>${echappe(t.ind[id].nom)}<small>${echappe(t.ind[id].unite)}</small></td>` +
+            `<td class="n">${v == null ? echappe(p.nonPubl) : echappe(N(v, dec))}</td></tr>`;
+        }).join("")
+      : "";
+
+    const html = `<!doctype html><html lang="${echappe(lang)}"><head><meta charset="utf-8">
+<title>${echappe(p.titre)} — ${echappe(zone)}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c2822; margin: 0; }
+  h1 { font-size: 19px; margin: 0 0 2px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; color: #1f6f50; }
+  .meta { color: #555; font-size: 11.5px; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #d9d6cc; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { background: #f3f1ea; font-size: 11.5px; }
+  td small { display: block; color: #6b7770; font-size: 10.5px; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .note { font-size: 10.5px; color: #555; margin-top: 8px; }
+  ul { padding-left: 16px; font-size: 10.5px; color: #444; }
+  li { margin: 3px 0; }
+</style></head><body>
+<h1>${echappe(p.titre)}</h1>
+<p class="meta">${echappe(t.sousTitre)}</p>
+<p class="meta"><b>${echappe(p.zone)} :</b> ${echappe(zone)} · <b>${echappe(p.secteur)} :</b> ${echappe(t.secteurs[sec])} · <b>${echappe(p.milieu)} :</b> ${echappe(t.milieux[mil])} · <b>${echappe(p.niveau)} :</b> ${echappe(t.niveaux[niv])}</p>
+${district ? `<h2>${echappe(p.cisco)}</h2><table><thead><tr><th>${echappe(p.colInd)}</th><th class="n">${echappe(p.colVal)}</th></tr></thead><tbody>${lignesCisco}</tbody></table>` : ""}
+<h2>${echappe(fill(t.drenIndic, { dren }))}</h2>
+<table><thead><tr><th>${echappe(p.colInd)}</th><th class="n">${echappe(p.colVal)}</th><th class="n">${echappe(p.colNat)}</th><th class="n">${echappe(p.colRang)}</th><th>${echappe(p.colPos)}</th></tr></thead><tbody>${lignesDren}</tbody></table>
+<h2>${echappe(p.sources)}</h2>
+<ul>${t.limites.map((l) => `<li>${echappe(l)}</li>`).join("")}</ul>
+<p class="note">${echappe(fill(t.source, { s: ANNUAIRE_META.source }))}</p>
+<p class="note">${echappe(p.imprime)} ${echappe(new Date().toLocaleDateString(loc))}</p>
+<script>window.onload = function () { window.print(); };</script>
+</body></html>`;
+
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
   };
 
   const segment = <T extends string>(valeur: T, set: (v: T) => void, options: Record<T, string>, aria: string) => (
@@ -248,11 +328,16 @@ export default function EducationIndicateurs({
         <p className="at-note">{t.ciscoIntrouvable}</p>
       ) : (
         <ul className="ed-list">
-          {ORDRE_CISCO.map((id) => {
-            const v = id === "ptr" ? cisco.ind!.ptr : id === "classe" ? cisco.ind!.classe : cisco.ind!.places100;
+          {ORDRE_CISCO.map((id, i) => {
+            const v = valeurCisco(id);
             const dec = id === "places" ? 0 : 1;
             return (
-              <li key={id} className="ed-row ed-row-cisco">
+              <li
+                key={id}
+                className="ed-row ed-row-cisco"
+                // « Places » sous « Élèves par enseignant », à gauche
+                style={i === 1 ? { gridColumn: 1 } : undefined}
+              >
                 <div className="ed-top">
                   <div>
                     <div className="ed-nom">{t.ind[id].nom}</div>
@@ -313,7 +398,7 @@ export default function EducationIndicateurs({
       )}
 
       <div className="ed-actions">
-        <button type="button" className="at-tool" onClick={exporter}>{t.exporter}</button>
+        <button type="button" className="at-tool" onClick={exporterPdf}>{t.exporter}</button>
       </div>
 
       <details className="at-meth">
@@ -392,7 +477,7 @@ const CSS = `
 .ed-cisco-counts b{font-family:'Newsreader',Georgia,serif;font-size:17px;font-weight:500;color:var(--c-ink,#1c2822);margin-right:3px}
 .ed-cisco .at-note{margin:8px 0 0}
 .ed-cisco-ind{margin:0 0 12px}
-.ed-sous-titre{font-weight:700;font-size:13px;margin:0 0 6px;color:var(--c-ink2,#4a5850);text-transform:none}
+.ed-sous-titre{font-weight:700;font-size:13px;margin:0 0 6px;color:var(--c-ink2,#4a5850)}
 .ed-row-cisco{border-left:4px solid var(--c-acc,#1f6f50)}
 .ed-np{font-size:11.5px;font-weight:600;color:var(--c-ink3,#7a867f);font-family:inherit;white-space:normal;text-align:right;display:inline-block;max-width:9em;line-height:1.25}
 .ed-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
