@@ -1,12 +1,6 @@
-/**
- * PanneauIndicateurs.tsx
- *
- * - Économie : marchés et routes, issus d'OpenStreetMap (OsmIndicateurs).
- * - Social   : santé et éducation (SanteFormations). La population RGPH3 est
- *              affichée dans le bandeau de la zone, avant Santé / Éducation.
- */
 import OsmIndicateurs from "./OsmIndicateurs";
 import SanteFormations from "./SanteFormations";
+import EducationIndicateurs from "./EducationIndicateurs";
 import { usePopulation, PopulationBandeau } from "./Population";
 import { TERR_TEXTS, type Lang } from "./territoireTexts";
 
@@ -30,7 +24,6 @@ export default function PanneauIndicateurs({
 }) {
   const tx = TERR_TEXTS[lang];
 
-  // Hook appelé avant tout return conditionnel (règle des hooks).
   const pop = usePopulation({
     region: zone.region,
     district: zone.district,
@@ -44,12 +37,15 @@ export default function PanneauIndicateurs({
 
   if (theme === "social") {
     return (
-      <SanteFormations
-        region={zone.region}
-        district={zone.district}
-        commune={zone.commune}
-        population={<PopulationBandeau pop={pop} />}
-      />
+      <>
+        <SanteFormations
+          region={zone.region}
+          district={zone.district}
+          commune={zone.commune}
+          population={<PopulationBandeau pop={pop} />}
+        />
+        <EducationIndicateurs region={zone.region} niveauZone={zone.niveau} lang={lang} />
+      </>
     );
   }
 
