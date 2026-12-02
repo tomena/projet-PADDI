@@ -14,6 +14,19 @@ export type ZoneSel = {
   geometry: unknown | null;
 };
 
+const STYLE_EDU = `
+.at-edu-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:999px;
+  border:1px solid var(--c-acc,#1f6f50);
+  background:transparent;color:var(--c-acc,#1f6f50);
+  font:inherit;font-size:12px;font-weight:600;line-height:1.2;
+  cursor:pointer;white-space:nowrap;
+}
+.at-edu-btn:hover{background:var(--c-acc,#1f6f50);color:#fff}
+.at-edu-btn:focus-visible{outline:2px solid var(--c-acc,#1f6f50);outline-offset:2px}
+`;
+
 export default function PanneauIndicateurs({
   theme,
   lang,
@@ -40,6 +53,19 @@ export default function PanneauIndicateurs({
   }
 
   if (theme === "social") {
+    const libelleEdu =
+      lang === "en" ? "View yearbook indicators" : "Voir les indicateurs de l'annuaire";
+
+    // Bouton passé à SanteFormations : il s'affiche dans la carte Éducation, sous son titre.
+    const boutonEducation = (
+      <>
+        <style>{STYLE_EDU}</style>
+        <button type="button" className="at-edu-btn" onClick={() => setEduOuvert(true)}>
+          {libelleEdu}
+        </button>
+      </>
+    );
+
     return (
       <>
         <SanteFormations
@@ -47,10 +73,8 @@ export default function PanneauIndicateurs({
           district={zone.district}
           commune={zone.commune}
           population={<PopulationBandeau pop={pop} />}
+          educationAction={boutonEducation}
         />
-        <button type="button" className="at-tool" onClick={() => setEduOuvert(true)}>
-          {lang === "en" ? "Education: view yearbook indicators" : "Éducation : voir les indicateurs de l'annuaire"}
-        </button>
         <EducationPopup
           ouvert={eduOuvert}
           onFermer={fermerEdu}
