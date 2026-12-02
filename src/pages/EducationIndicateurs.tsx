@@ -1,13 +1,8 @@
 /**
  * EducationIndicateurs.tsx — indicateurs d'éducation de l'Annuaire statistique MEN 2025-2026.
- * v2 : bloc CISCO (district) avec le nombre d'établissements de la zone ; indicateurs en deux colonnes.
- *
- * Lecture : pour chaque indicateur, la valeur de la zone (point), la moyenne nationale (trait),
- * l'étendue observée entre DREN (barre grise) et le rang de la DREN (1 = situation la plus favorable).
- * Aucune norme n'est supposée, sauf la convention UNESCO de parité (0,97 à 1,03).
- *
- * Données : DREN uniquement pour les indicateurs de l'annuaire. Le comptage des établissements
- * par CISCO (district) vient de la base de localisation éducation.
+ * v3 : les trois indicateurs principaux (élèves par enseignant, élèves par salle, places assises pour 100 élèves)
+ * sont d'abord affichés au niveau du CISCO (district), puis, en dessous, au niveau de la DREN pour comparaison.
+ * Les indicateurs non publiés au niveau du CISCO sont signalés comme tels, sans valeur de remplacement.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -16,17 +11,22 @@ import {
   type Niv, type Secteur, type Milieu, type Position, type Indicateur, type LectureParite,
 } from "./educationAnnuaire";
 import { chargerEducation, ecolesDansZone, type Ecole, type CategorieEdu } from "../lib/education";
+import { useCisco } from "../lib/educationCisco";
 
 const FR = {
   titre: "Éducation : indicateurs de l'annuaire scolaire",
   sousTitre: "Année scolaire 2025-2026 · Source : Ministère de l'Éducation nationale",
   chargement: "Chargement…",
   niveauDonnee: "Niveau des données : DREN {dren} (région scolaire).",
-  niveauDonneeAmont: "L'annuaire publie ses indicateurs à l'échelle de la DREN {dren}, qui contient la zone choisie.",
+  niveauDonneeAmont: "Les indicateurs ci-dessous sont publiés par CISCO (district) et par DREN {dren}.",
   cisco: "CISCO : {nom}",
   ciscoTotal: "établissements",
   ciscoAucun: "Aucun établissement enregistré dans ce CISCO.",
-  ciscoNote: "L'annuaire ne publie pas ses indicateurs au niveau du CISCO ; le comptage des établissements, lui, l'est.",
+  ciscoNote: "Indicateurs calculés à partir de l'annuaire, au niveau du CISCO, secteurs public et privé additionnés.",
+  ciscoIndic: "Au niveau du CISCO",
+  ciscoIntrouvable: "Aucune donnée de l'annuaire pour ce district.",
+  nonPublie: "Non publié au niveau du CISCO",
+  drenIndic: "Au niveau de la DREN {dren} (comparaison)",
   cats: { universite: "Universités", lycee: "Lycées", college: "Collèges", primaire: "Écoles primaires", autre: "Autres" },
   nonDispo: "L'annuaire ne contient pas de données pour la région « {region} ». Vérifiez que son nom correspond à une DREN (23 DREN publiées).",
   choisir: "Sélectionnez une région pour afficher les indicateurs d'éducation.",
@@ -60,14 +60,14 @@ const FR = {
   },
   methode: "Méthode, définitions et limites",
   limites: [
-    "Données administratives déclarées par les établissements, agrégées par DREN. Une moyenne régionale peut cacher de grands écarts entre communes.",
+    "Données administratives déclarées par les établissements. Les indicateurs par CISCO proviennent des tableaux de l'annuaire par CISCO ; ceux par DREN sont des agrégats régionaux, qui peuvent masquer de grands écarts entre districts.",
     "Il s'agit de ratios de moyens (encadrement, locaux, mobilier), de résultats et de parité, pas de taux de scolarisation : l'annuaire ne donne pas la population en âge scolaire.",
     "Le rang compare les DREN entre elles pour le même secteur et le même milieu. Le premier tiers est dit « plus favorable », le dernier « moins favorable ». Aucun seuil officiel n'est utilisé. Les indicateurs de contexte (taille, handicap) ne sont pas classés.",
     "La parité suit la convention UNESCO : un indice filles ÷ garçons entre 0,97 et 1,03 est considéré comme la parité.",
     "Une place assise n'est pas une capacité d'accueil mesurée : elle compte le mobilier déclaré, pas la taille des salles.",
     "« Ensemble » additionne rural et urbain. Pour un secteur ou un milieu peu présent, les petits effectifs rendent les ratios instables.",
   ],
-  source: "Source : {s}. Tableaux par DREN : statistiques globales, effectifs par genre, élèves en situation de handicap.",
+  source: "Source : {s}. Tableaux par CISCO et par DREN : effectifs, personnel, salles, mobilier, élèves en situation de handicap.",
 };
 type Txt = typeof FR;
 
@@ -76,11 +76,15 @@ const EN: Txt = {
   sousTitre: "School year 2025-2026 · Source: Ministry of National Education",
   chargement: "Loading…",
   niveauDonnee: "Data level: DREN {dren} (school region).",
-  niveauDonneeAmont: "The yearbook publishes its indicators at DREN {dren} level, which contains the selected area.",
+  niveauDonneeAmont: "The indicators below are published by CISCO (district) and by DREN {dren}.",
   cisco: "CISCO: {nom}",
   ciscoTotal: "schools",
   ciscoAucun: "No school recorded in this CISCO.",
-  ciscoNote: "The yearbook does not publish its indicators at CISCO level; the school count, however, is.",
+  ciscoNote: "Indicators computed from the yearbook at CISCO level, public and private sectors combined.",
+  ciscoIndic: "At CISCO level",
+  ciscoIntrouvable: "No yearbook data for this district.",
+  nonPublie: "Not published at CISCO level",
+  drenIndic: "At DREN {dren} level (comparison)",
   cats: { universite: "Universities", lycee: "Upper secondary", college: "Lower secondary", primaire: "Primary schools", autre: "Others" },
   nonDispo: "The yearbook has no data for the region “{region}”. Check that its name matches one of the 23 published DRENs.",
   choisir: "Select a region to display education indicators.",
@@ -114,14 +118,14 @@ const EN: Txt = {
   },
   methode: "Method, definitions and limits",
   limites: [
-    "Administrative data reported by schools, aggregated by DREN. A regional average can hide large gaps between communes.",
+    "Administrative data reported by schools. CISCO indicators come from the yearbook's CISCO tables; DREN indicators are regional aggregates, which can hide large gaps between districts.",
     "These are ratios of resources (staffing, rooms, furniture), results and parity, not enrolment rates: the yearbook gives no school-age population.",
     "The rank compares DRENs with each other for the same sector and area. The top third is “more favourable”, the bottom third “less favourable”. No official threshold is used. Context indicators (size, disability) are not ranked.",
     "Parity follows the UNESCO convention: a girls ÷ boys index between 0.97 and 1.03 is considered parity.",
     "A seat is not a measured capacity: it counts declared furniture, not room size.",
     "“All” adds rural and urban. For a sector or area with few pupils, small numbers make ratios unstable.",
   ],
-  source: "Source: {s}. Tables by DREN: global statistics, enrolment by gender, pupils with a disability.",
+  source: "Source: {s}. Tables by CISCO and by DREN: staffing, rooms, furniture, pupils with a disability.",
 };
 
 const TEXTES: Record<string, Txt> = { fr: FR, en: EN };
@@ -134,6 +138,9 @@ const COUL: Record<Position, string> = { favorable: "#2f7d4f", intermediaire: "#
 const COUL_PARITE: Record<LectureParite, string> = { parite: "#2f7d4f", filles: "#b23a2e", garcons: "#c58a1b" };
 
 const CATS_CISCO: CategorieEdu[] = ["universite", "lycee", "college", "primaire", "autre"];
+
+type IdCisco = "ptr" | "classe" | "places";
+const ORDRE_CISCO: IdCisco[] = ["ptr", "classe", "places"];
 
 export default function EducationIndicateurs({
   region, district, commune, niveauZone, lang,
@@ -161,15 +168,15 @@ export default function EducationIndicateurs({
   const dren = useMemo(() => trouverDren(region), [region]);
   const inds = useMemo(() => INDICATEURS.filter((i) => i.niveaux.includes(niv)), [niv]);
 
-  // Établissements du CISCO (district) choisi, ou de la commune si elle est choisie
+  // Établissements du CISCO (district) choisi
   const etabZone = useMemo(() => {
     if (!ecoles || !region || !district) return null;
-    return ecolesDansZone(ecoles, {
-      region,
-      district,
-      commune: commune ?? null,
-    } as any);
+    return ecolesDansZone(ecoles, { region, district, commune: commune ?? null } as any);
   }, [ecoles, region, district, commune]);
+
+  // Indicateurs au niveau du CISCO (annuaire par CISCO)
+  const secCisco = sec === "public" ? "pub" : sec === "prive" ? "priv" : "public_prive";
+  const cisco = useCisco(district ?? null, niv, secCisco);
 
   if (!region) return <p className="at-note">{t.choisir}</p>;
   if (!dren) return <p className="at-alert" role="alert">{fill(t.nonDispo, { region })}</p>;
@@ -232,6 +239,37 @@ export default function EducationIndicateurs({
     </div>
   ) : null;
 
+  const blocIndCisco = district ? (
+    <div className="ed-cisco-ind">
+      <div className="ed-sous-titre">{t.ciscoIndic}</div>
+      {cisco.busy ? (
+        <p className="at-note">{t.chargement}</p>
+      ) : !cisco.ind ? (
+        <p className="at-note">{t.ciscoIntrouvable}</p>
+      ) : (
+        <ul className="ed-list">
+          {ORDRE_CISCO.map((id) => {
+            const v = id === "ptr" ? cisco.ind!.ptr : id === "classe" ? cisco.ind!.classe : cisco.ind!.places100;
+            const dec = id === "places" ? 0 : 1;
+            return (
+              <li key={id} className="ed-row ed-row-cisco">
+                <div className="ed-top">
+                  <div>
+                    <div className="ed-nom">{t.ind[id].nom}</div>
+                    <div className="ed-unite">{t.ind[id].unite}</div>
+                  </div>
+                  <div className="ed-val" style={{ color: v == null ? undefined : COUL.neutre }}>
+                    {v == null ? <span className="ed-np">{t.nonPublie}</span> : N(v, dec)}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  ) : null;
+
   return (
     <section className="at-card ed" aria-label={t.titre}>
       <style>{CSS}</style>
@@ -242,12 +280,15 @@ export default function EducationIndicateurs({
       </p>
 
       {blocCisco}
+      {blocIndCisco}
 
       <div className="ed-ctl">
         {segment(niv, setNiv, t.niveaux, "Niveau")}
         {segment(sec, setSec, t.secteurs, "Secteur")}
         {segment(mil, setMil, t.milieux, "Milieu")}
       </div>
+
+      <div className="ed-sous-titre">{fill(t.drenIndic, { dren })}</div>
 
       {!cles || cles.eff === 0 ? (
         <p className="at-note">{t.aucune}</p>
@@ -350,6 +391,10 @@ const CSS = `
 .ed-cisco-counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--c-ink2,#4a5850)}
 .ed-cisco-counts b{font-family:'Newsreader',Georgia,serif;font-size:17px;font-weight:500;color:var(--c-ink,#1c2822);margin-right:3px}
 .ed-cisco .at-note{margin:8px 0 0}
+.ed-cisco-ind{margin:0 0 12px}
+.ed-sous-titre{font-weight:700;font-size:13px;margin:0 0 6px;color:var(--c-ink2,#4a5850);text-transform:none}
+.ed-row-cisco{border-left:4px solid var(--c-acc,#1f6f50)}
+.ed-np{font-size:11.5px;font-weight:600;color:var(--c-ink3,#7a867f);font-family:inherit;white-space:normal;text-align:right;display:inline-block;max-width:9em;line-height:1.25}
 .ed-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .ed-seg{display:flex;gap:2px;border:1px solid var(--c-line,#d8d4c8);border-radius:9px;padding:2px;flex-wrap:wrap}
 .ed-seg button{padding:4px 9px;border:0;border-radius:7px;background:transparent;color:var(--c-ink2,#4a5850);font:inherit;font-size:12.5px;cursor:pointer}
