@@ -25,6 +25,16 @@ interface CoutActivite {
 
 const fr = {
   title: "Budget de l’antenne",
+  // Titre selon l'UC choisie ; la clé « Tous » sert aussi de titre par défaut
+  titres: {
+    "UCT": "Budget de l’unité centrale de coordination",
+    "UCR-B": "Budget de l’antenne de Boeny",
+    "UCR-D": "Budget de l’antenne de DIANA",
+    "UCR-A": "Budget de l’antenne d’Ambositra",
+    "UCR-F": "Budget de l’antenne de Farafangana",
+    "UCR-FD": "Budget de l’antenne de Fort-Dauphin",
+    "Tous": "Budget de l’antenne",
+  },
   subtitle: "Suivi budgétaire · Plan Stratégique 2024 - 2030",
   updated: "Mise à jour",
   update: "Mettre à jour",
@@ -75,6 +85,15 @@ type Txt = typeof fr;
 
 const en: Txt = {
   title: "Office budget",
+  titres: {
+    "UCT": "Budget of the Central Coordination Unit",
+    "UCR-B": "Budget of the Boeny office",
+    "UCR-D": "Budget of the DIANA office",
+    "UCR-A": "Budget of the Ambositra office",
+    "UCR-F": "Budget of the Farafangana office",
+    "UCR-FD": "Budget of the Fort-Dauphin office",
+    "Tous": "Office budget",
+  },
   subtitle: "Budget monitoring · Strategic Plan 2024 - 2030",
   updated: "Updated",
   update: "Update",
@@ -123,6 +142,15 @@ const en: Txt = {
 
 const de: Txt = {
   title: "Budget der Antenne",
+  titres: {
+    "UCT": "Budget der Zentralen Koordinationseinheit",
+    "UCR-B": "Budget der Antenne Boeny",
+    "UCR-D": "Budget der Antenne DIANA",
+    "UCR-A": "Budget der Antenne Ambositra",
+    "UCR-F": "Budget der Antenne Farafangana",
+    "UCR-FD": "Budget der Antenne Fort-Dauphin",
+    "Tous": "Budget der Antenne",
+  },
   subtitle: "Budgetüberwachung · Strategischer Plan 2024 - 2030",
   updated: "Aktualisiert",
   update: "Aktualisieren",
@@ -171,6 +199,15 @@ const de: Txt = {
 
 const mg: Txt = {
   title: "Tetibolan’ny antenina",
+  titres: {
+    "UCT": "Tetibolan’ny Vondrom-pandrindrana Foibe",
+    "UCR-B": "Tetibolan’ny antenina Boeny",
+    "UCR-D": "Tetibolan’ny antenina DIANA",
+    "UCR-A": "Tetibolan’ny antenina Ambositra",
+    "UCR-F": "Tetibolan’ny antenina Farafangana",
+    "UCR-FD": "Tetibolan’ny antenina Fort-Dauphin",
+    "Tous": "Tetibolan’ny antenina",
+  },
   subtitle: "Fanaraha-maso ny tetibola · Drafitra Stratejika 2024 - 2030",
   updated: "Nohavaozina",
   update: "Havaozina",
@@ -522,6 +559,9 @@ export default function BudgetAntenne() {
     });
   })();
 
+  // Titre selon l'UC choisie (« Tous » = titre générique)
+  const titrePage = t.titres[uc] ?? t.title;
+
   const annees = useMemo(
     () => Array.from(new Set(data.map((d) => d.Année))).sort((a, b) => a - b),
     [data]
@@ -651,7 +691,7 @@ export default function BudgetAntenne() {
               <IconeSuiviCouts size={40} />
             </div>
             <div>
-              <h1 className="ba-h1">{t.title}</h1>
+              <h1 className="ba-h1">{titrePage}</h1>
               <div className="ba-sub">{t.subtitle}</div>
             </div>
           </div>
