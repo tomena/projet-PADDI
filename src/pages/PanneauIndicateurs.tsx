@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import OsmIndicateurs from "./OsmIndicateurs";
 import SanteFormations from "./SanteFormations";
 import EducationPopup from "./EducationPopup";
-import { usePopulation, PopulationBandeau } from "./Population";
 import { TERR_TEXTS, type Lang } from "./territoireTexts";
 
 export type ZoneSel = {
@@ -39,11 +38,6 @@ export default function PanneauIndicateurs({
   const tx = TERR_TEXTS[lang];
 
   // Hooks appelés avant tout return conditionnel (règle des hooks).
-  const pop = usePopulation({
-    region: zone.region,
-    district: zone.district,
-    commune: zone.commune,
-  });
   const [eduOuvert, setEduOuvert] = useState(false);
   const fermerEdu = useCallback(() => setEduOuvert(false), []);
 
@@ -72,7 +66,6 @@ export default function PanneauIndicateurs({
           region={zone.region}
           district={zone.district}
           commune={zone.commune}
-          population={<PopulationBandeau pop={pop} />}
           educationAction={boutonEducation}
         />
         <EducationPopup
