@@ -1,0 +1,5870 @@
+{
+ "source": "MEN Annuaire statistique 2025-2026",
+ "par_cisco": {
+  "AMBATONDRAZAKA": {
+   "nom": "AMBATONDRAZAKA",
+   "dren_pdf": "ALAOTRA-MANGORO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5183,
+     "filles": 2706,
+     "salles": 200,
+     "ens": 223,
+     "etab": 164,
+     "places": 3397
+    },
+    "pre_priv": {
+     "eff": 5259,
+     "filles": 2646,
+     "salles": 197,
+     "ens": 206,
+     "etab": 117,
+     "places": 5546
+    },
+    "pri_pub": {
+     "eff": 46977,
+     "filles": 23203,
+     "places": 19011,
+     "ens": 1376
+    },
+    "pri_priv": {
+     "eff": 18410,
+     "filles": 9071,
+     "places": 14237,
+     "ens": 578
+    },
+    "col_pub": {
+     "eff": 14771,
+     "filles": 8229,
+     "ens": 597,
+     "places": 12212
+    },
+    "col_priv": {
+     "eff": 6515,
+     "filles": 3296,
+     "places": 7073
+    },
+    "lyc_pub": {
+     "ens": 240
+    },
+    "lyc_priv": {
+     "ens": 192
+    }
+   }
+  },
+  "AMPARAFARAVOLA": {
+   "nom": "AMPARAFARAVOLA",
+   "dren_pdf": "ALAOTRA-MANGORO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5906,
+     "filles": 3061,
+     "salles": 192,
+     "ens": 227,
+     "etab": 162,
+     "places": 4086
+    },
+    "pre_priv": {
+     "eff": 3879,
+     "filles": 1980,
+     "salles": 145,
+     "ens": 145,
+     "etab": 80,
+     "places": 3993
+    },
+    "pri_pub": {
+     "eff": 42519,
+     "filles": 21227,
+     "places": 32683,
+     "ens": 1104
+    },
+    "pri_priv": {
+     "eff": 12724,
+     "filles": 6118,
+     "places": 13545,
+     "ens": 417
+    },
+    "col_pub": {
+     "eff": 12826,
+     "filles": 7026,
+     "ens": 511,
+     "places": 11739
+    },
+    "col_priv": {
+     "eff": 5433,
+     "filles": 2802,
+     "places": 6555
+    },
+    "lyc_pub": {
+     "ens": 151
+    },
+    "lyc_priv": {
+     "ens": 236
+    }
+   }
+  },
+  "ANDILAMENA": {
+   "nom": "ANDILAMENA",
+   "dren_pdf": "ALAOTRA-MANGORO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1721,
+     "filles": 894,
+     "salles": 65,
+     "ens": 70,
+     "etab": 44,
+     "places": 849
+    },
+    "pre_priv": {
+     "eff": 1137,
+     "filles": 559,
+     "salles": 29,
+     "ens": 28,
+     "etab": 16,
+     "places": 1067
+    },
+    "pri_pub": {
+     "eff": 19948,
+     "filles": 9781,
+     "places": 12213,
+     "ens": 582
+    },
+    "pri_priv": {
+     "eff": 3442,
+     "filles": 1664,
+     "places": 3565,
+     "ens": 100
+    },
+    "col_pub": {
+     "eff": 4819,
+     "filles": 2383,
+     "ens": 177,
+     "places": 4064
+    },
+    "col_priv": {
+     "eff": 1321,
+     "filles": 672,
+     "places": 1520
+    },
+    "lyc_pub": {
+     "ens": 50
+    },
+    "lyc_priv": {
+     "ens": 29
+    }
+   }
+  },
+  "ANOSIBEANALA": {
+   "nom": "ANOSIBE AN'ALA",
+   "dren_pdf": "ALAOTRA-MANGORO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3647,
+     "filles": 1900,
+     "salles": 127,
+     "ens": 149,
+     "etab": 123,
+     "places": 1556
+    },
+    "pre_priv": {
+     "eff": 173,
+     "filles": 93,
+     "salles": 5,
+     "ens": 3,
+     "etab": 2,
+     "places": 194
+    },
+    "pri_pub": {
+     "eff": 30938,
+     "filles": 15142,
+     "places": 20579,
+     "ens": 857
+    },
+    "pri_priv": {
+     "eff": 416,
+     "filles": 222,
+     "places": 400,
+     "ens": 9
+    },
+    "col_pub": {
+     "eff": 3499,
+     "filles": 1770,
+     "ens": 203,
+     "places": 3098
+    },
+    "col_priv": {
+     "eff": 303,
+     "filles": 160,
+     "places": 400
+    },
+    "lyc_pub": {
+     "ens": 43
+    },
+    "lyc_priv": {
+     "ens": 19
+    }
+   }
+  },
+  "MORAMANGA": {
+   "nom": "MORAMANGA",
+   "dren_pdf": "ALAOTRA-MANGORO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7787,
+     "filles": 3895,
+     "salles": 274,
+     "ens": 302,
+     "etab": 236,
+     "places": 6104
+    },
+    "pre_priv": {
+     "eff": 4747,
+     "filles": 2366,
+     "salles": 198,
+     "ens": 219,
+     "etab": 112,
+     "places": 6258
+    },
+    "pri_pub": {
+     "eff": 60842,
+     "filles": 30035,
+     "places": 48890,
+     "ens": 1578
+    },
+    "pri_priv": {
+     "eff": 13435,
+     "filles": 6667,
+     "places": 15830,
+     "ens": 518
+    },
+    "col_pub": {
+     "eff": 17231,
+     "filles": 9490,
+     "ens": 765,
+     "places": 15768
+    },
+    "col_priv": {
+     "eff": 6562,
+     "filles": 3500,
+     "places": 8270
+    },
+    "lyc_pub": {
+     "ens": 255
+    },
+    "lyc_priv": {
+     "ens": 246
+    }
+   }
+  },
+  "AMBATOFINANDRAHANA": {
+   "nom": "AMBATOFINANDRA HANA",
+   "dren_pdf": "AMORON'I MANIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5743,
+     "filles": 3040,
+     "salles": 158,
+     "ens": 246,
+     "etab": 173,
+     "places": 1622
+    },
+    "pre_priv": {
+     "eff": 1545,
+     "filles": 785,
+     "salles": 44,
+     "ens": 47,
+     "etab": 27,
+     "places": 1231
+    },
+    "pri_pub": {
+     "eff": 40049,
+     "filles": 20598,
+     "places": 18465,
+     "ens": 1095
+    },
+    "pri_priv": {
+     "eff": 8929,
+     "filles": 4487,
+     "places": 4433,
+     "ens": 216
+    },
+    "col_pub": {
+     "eff": 5923,
+     "filles": 3221,
+     "ens": 306,
+     "places": 4601
+    },
+    "col_priv": {
+     "eff": 2175,
+     "filles": 1081,
+     "places": 2418
+    },
+    "lyc_pub": {
+     "ens": 91
+    },
+    "lyc_priv": {
+     "ens": 53
+    }
+   }
+  },
+  "AMBOSITRA": {
+   "nom": "AMBOSITRA",
+   "dren_pdf": "AMORON'I MANIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6480,
+     "filles": 3236,
+     "salles": 173,
+     "ens": 279,
+     "etab": 214,
+     "places": 3247
+    },
+    "pre_priv": {
+     "eff": 2841,
+     "filles": 1402,
+     "salles": 83,
+     "ens": 91,
+     "etab": 47,
+     "places": 2848
+    },
+    "pri_pub": {
+     "eff": 51127,
+     "filles": 24890,
+     "places": 21657,
+     "ens": 1359
+    },
+    "pri_priv": {
+     "eff": 12513,
+     "filles": 6183,
+     "places": 5934,
+     "ens": 344
+    },
+    "col_pub": {
+     "eff": 14424,
+     "filles": 7880,
+     "ens": 606,
+     "places": 10696
+    },
+    "col_priv": {
+     "eff": 4533,
+     "filles": 2237,
+     "places": 5007
+    },
+    "lyc_pub": {
+     "ens": 229
+    },
+    "lyc_priv": {
+     "ens": 89
+    }
+   }
+  },
+  "FANDRIANA": {
+   "nom": "FANDRIANA",
+   "dren_pdf": "AMORON'I MANIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5785,
+     "filles": 2895,
+     "salles": 259,
+     "ens": 265,
+     "etab": 236,
+     "places": 4437
+    },
+    "pre_priv": {
+     "eff": 1283,
+     "filles": 634,
+     "salles": 51,
+     "ens": 48,
+     "etab": 25,
+     "places": 1252
+    },
+    "pri_pub": {
+     "eff": 40358,
+     "filles": 19415,
+     "places": 27802,
+     "ens": 1516
+    },
+    "pri_priv": {
+     "eff": 8273,
+     "filles": 3988,
+     "places": 3816,
+     "ens": 274
+    },
+    "col_pub": {
+     "eff": 13014,
+     "filles": 6758,
+     "ens": 746,
+     "places": 11512
+    },
+    "col_priv": {
+     "eff": 3121,
+     "filles": 1581,
+     "places": 3155
+    },
+    "lyc_pub": {
+     "ens": 201
+    },
+    "lyc_priv": {
+     "ens": 93
+    }
+   }
+  },
+  "MANANDRIANA": {
+   "nom": "MANANDRIANA",
+   "dren_pdf": "AMORON'I MANIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2996,
+     "filles": 1475,
+     "salles": 116,
+     "ens": 166,
+     "etab": 126,
+     "places": 1430
+    },
+    "pre_priv": {
+     "eff": 594,
+     "filles": 306,
+     "salles": 22,
+     "ens": 23,
+     "etab": 14,
+     "places": 470
+    },
+    "pri_pub": {
+     "eff": 17373,
+     "filles": 8722,
+     "places": 8884,
+     "ens": 582
+    },
+    "pri_priv": {
+     "eff": 2728,
+     "filles": 1356,
+     "places": 799,
+     "ens": 83
+    },
+    "col_pub": {
+     "eff": 4991,
+     "filles": 2700,
+     "ens": 218,
+     "places": 3821
+    },
+    "col_priv": {
+     "eff": 652,
+     "filles": 325,
+     "places": 688
+    },
+    "lyc_pub": {
+     "ens": 97
+    },
+    "lyc_priv": {
+     "ens": 43
+    }
+   }
+  },
+  "AMBOHIDRATRIMO": {
+   "nom": "AMBOHIDRATRIMO",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3747,
+     "filles": 1865,
+     "salles": 143,
+     "ens": 150,
+     "etab": 122,
+     "places": 4241
+    },
+    "pre_priv": {
+     "eff": 18334,
+     "filles": 9054,
+     "salles": 814,
+     "ens": 971,
+     "etab": 327,
+     "places": 21434
+    },
+    "pri_pub": {
+     "eff": 33686,
+     "filles": 16165,
+     "places": 30123,
+     "ens": 902
+    },
+    "pri_priv": {
+     "eff": 43643,
+     "filles": 21320,
+     "places": 50391,
+     "ens": 1761
+    },
+    "col_pub": {
+     "eff": 13823,
+     "filles": 7269,
+     "ens": 485,
+     "places": 13240
+    },
+    "col_priv": {
+     "eff": 23560,
+     "filles": 11995,
+     "places": 27947
+    },
+    "lyc_pub": {
+     "ens": 306
+    },
+    "lyc_priv": {
+     "ens": 852
+    }
+   }
+  },
+  "ANDRAMASINA": {
+   "nom": "ANDRAMASINA",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2329,
+     "filles": 1176,
+     "salles": 102,
+     "ens": 101,
+     "etab": 98,
+     "places": 1972
+    },
+    "pre_priv": {
+     "eff": 1442,
+     "filles": 701,
+     "salles": 62,
+     "ens": 62,
+     "etab": 49,
+     "places": 1554
+    },
+    "pri_pub": {
+     "eff": 19006,
+     "filles": 9170,
+     "places": 17106,
+     "ens": 530
+    },
+    "pri_priv": {
+     "eff": 11916,
+     "filles": 5789,
+     "places": 13260,
+     "ens": 405
+    },
+    "col_pub": {
+     "eff": 6782,
+     "filles": 3668,
+     "ens": 306,
+     "places": 6121
+    },
+    "col_priv": {
+     "eff": 3070,
+     "filles": 1668,
+     "places": 3618
+    },
+    "lyc_pub": {
+     "ens": 107
+    },
+    "lyc_priv": {
+     "ens": 127
+    }
+   }
+  },
+  "ANJOZOROBE": {
+   "nom": "ANJOZOROBE",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 8554,
+     "filles": 4209,
+     "salles": 352,
+     "ens": 405,
+     "etab": 303,
+     "places": 5716
+    },
+    "pre_priv": {
+     "eff": 1777,
+     "filles": 844,
+     "salles": 83,
+     "ens": 77,
+     "etab": 59,
+     "places": 1779
+    },
+    "pri_pub": {
+     "eff": 34413,
+     "filles": 16617,
+     "places": 30254,
+     "ens": 1269
+    },
+    "pri_priv": {
+     "eff": 8562,
+     "filles": 4170,
+     "places": 8237,
+     "ens": 299
+    },
+    "col_pub": {
+     "eff": 10181,
+     "filles": 5438,
+     "ens": 506,
+     "places": 9718
+    },
+    "col_priv": {
+     "eff": 2214,
+     "filles": 1183,
+     "places": 2293
+    },
+    "lyc_pub": {
+     "ens": 152
+    },
+    "lyc_priv": {
+     "ens": 70
+    }
+   }
+  },
+  "ANKAZOBE": {
+   "nom": "ANKAZOBE",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4117,
+     "filles": 2043,
+     "salles": 159,
+     "ens": 186,
+     "etab": 138,
+     "places": 2887
+    },
+    "pre_priv": {
+     "eff": 2001,
+     "filles": 982,
+     "salles": 74,
+     "ens": 78,
+     "etab": 46,
+     "places": 2150
+    },
+    "pri_pub": {
+     "eff": 33190,
+     "filles": 16283,
+     "places": 26529,
+     "ens": 1070
+    },
+    "pri_priv": {
+     "eff": 9106,
+     "filles": 4409,
+     "places": 9854,
+     "ens": 305
+    },
+    "col_pub": {
+     "eff": 7314,
+     "filles": 3704,
+     "ens": 402,
+     "places": 7522
+    },
+    "col_priv": {
+     "eff": 3189,
+     "filles": 1692,
+     "places": 2872
+    },
+    "lyc_pub": {
+     "ens": 123
+    },
+    "lyc_priv": {
+     "ens": 84
+    }
+   }
+  },
+  "ANTANANARIVOATSIMONDRANO": {
+   "nom": "ANTANANARIVO ATSIMONDRANO",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6320,
+     "filles": 3093,
+     "salles": 203,
+     "ens": 254,
+     "etab": 140,
+     "places": 5538
+    },
+    "pre_priv": {
+     "eff": 29059,
+     "filles": 14477,
+     "salles": 1167,
+     "ens": 1447,
+     "etab": 434,
+     "places": 35315
+    },
+    "pri_pub": {
+     "eff": 38397,
+     "filles": 18469,
+     "places": 29710,
+     "ens": 908
+    },
+    "pri_priv": {
+     "eff": 66225,
+     "filles": 32345,
+     "places": 74442,
+     "ens": 2564
+    },
+    "col_pub": {
+     "eff": 18416,
+     "filles": 9577,
+     "ens": 710,
+     "places": 16065
+    },
+    "col_priv": {
+     "eff": 36352,
+     "filles": 18604,
+     "places": 44177
+    },
+    "lyc_pub": {
+     "ens": 548
+    },
+    "lyc_priv": {
+     "ens": 1322
+    }
+   }
+  },
+  "ANTANANARIVOAVARADRANO": {
+   "nom": "ANTANANARIVO AVARADRANO",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4969,
+     "filles": 2446,
+     "salles": 180,
+     "ens": 202,
+     "etab": 152,
+     "places": 4950
+    },
+    "pre_priv": {
+     "eff": 24585,
+     "filles": 12066,
+     "salles": 975,
+     "ens": 1168,
+     "etab": 381,
+     "places": 25947
+    },
+    "pri_pub": {
+     "eff": 26785,
+     "filles": 12707,
+     "places": 25732,
+     "ens": 856
+    },
+    "pri_priv": {
+     "eff": 47240,
+     "filles": 23023,
+     "places": 52947,
+     "ens": 1979
+    },
+    "col_pub": {
+     "eff": 14714,
+     "filles": 7886,
+     "ens": 639,
+     "places": 12233
+    },
+    "col_priv": {
+     "eff": 25274,
+     "filles": 12767,
+     "places": 29626
+    },
+    "lyc_pub": {
+     "ens": 428
+    },
+    "lyc_priv": {
+     "ens": 1061
+    }
+   }
+  },
+  "ANTANANARIVORENIVOHITRA": {
+   "nom": "ANTANANARIVO RENIVOHITRA",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6310,
+     "filles": 3175,
+     "salles": 140,
+     "ens": 235,
+     "etab": 89,
+     "places": 5000
+    },
+    "pre_priv": {
+     "eff": 39637,
+     "filles": 19651,
+     "salles": 1596,
+     "ens": 1905,
+     "etab": 508,
+     "places": 48036
+    },
+    "pri_pub": {
+     "eff": 43911,
+     "filles": 21505,
+     "places": 30213,
+     "ens": 874
+    },
+    "pri_priv": {
+     "eff": 84958,
+     "filles": 42021,
+     "places": 98019,
+     "ens": 3153
+    },
+    "col_pub": {
+     "eff": 22995,
+     "filles": 12091,
+     "ens": 675,
+     "places": 19299
+    },
+    "col_priv": {
+     "eff": 52761,
+     "filles": 26915,
+     "places": 64608
+    },
+    "lyc_pub": {
+     "ens": 685
+    },
+    "lyc_priv": {
+     "ens": 2006
+    }
+   }
+  },
+  "MANJAKANDRIANA": {
+   "nom": "MANJAKANDRIANA",
+   "dren_pdf": "ANALAMANGA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5418,
+     "filles": 2681,
+     "salles": 272,
+     "ens": 284,
+     "etab": 236,
+     "places": 5066
+    },
+    "pre_priv": {
+     "eff": 3890,
+     "filles": 2007,
+     "salles": 168,
+     "ens": 178,
+     "etab": 114,
+     "places": 4526
+    },
+    "pri_pub": {
+     "eff": 24030,
+     "filles": 11225,
+     "places": 24979,
+     "ens": 937
+    },
+    "pri_priv": {
+     "eff": 11682,
+     "filles": 5615,
+     "places": 13353,
+     "ens": 481
+    },
+    "col_pub": {
+     "eff": 12460,
+     "filles": 6651,
+     "ens": 573,
+     "places": 11560
+    },
+    "col_priv": {
+     "eff": 4265,
+     "filles": 2174,
+     "places": 5352
+    },
+    "lyc_pub": {
+     "ens": 268
+    },
+    "lyc_priv": {
+     "ens": 188
+    }
+   }
+  },
+  "FENERIVEEST": {
+   "nom": "FENERIVE EST",
+   "dren_pdf": "ANALANJIROFO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 10792,
+     "filles": 5534,
+     "salles": 337,
+     "ens": 488,
+     "etab": 312,
+     "places": 6077
+    },
+    "pre_priv": {
+     "eff": 5635,
+     "filles": 2869,
+     "salles": 160,
+     "ens": 179,
+     "etab": 70,
+     "places": 5728
+    },
+    "pri_pub": {
+     "eff": 46285,
+     "filles": 22979,
+     "places": 38826,
+     "ens": 1616
+    },
+    "pri_priv": {
+     "eff": 13489,
+     "filles": 6811,
+     "places": 12914,
+     "ens": 366
+    },
+    "col_pub": {
+     "eff": 13855,
+     "filles": 7652,
+     "ens": 728,
+     "places": 9951
+    },
+    "col_priv": {
+     "eff": 7043,
+     "filles": 3575,
+     "places": 8633
+    },
+    "lyc_pub": {
+     "ens": 234
+    },
+    "lyc_priv": {
+     "ens": 167
+    }
+   }
+  },
+  "MANANARANORD": {
+   "nom": "MANANARA NORD",
+   "dren_pdf": "ANALANJIROFO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 9842,
+     "filles": 4888,
+     "salles": 287,
+     "ens": 271,
+     "etab": 216,
+     "places": 5763
+    },
+    "pre_priv": {
+     "eff": 3598,
+     "filles": 1834,
+     "salles": 131,
+     "ens": 117,
+     "etab": 41,
+     "places": 3285
+    },
+    "pri_pub": {
+     "eff": 46018,
+     "filles": 22436,
+     "places": 39329,
+     "ens": 1031
+    },
+    "pri_priv": {
+     "eff": 8217,
+     "filles": 4022,
+     "places": 9276,
+     "ens": 218
+    },
+    "col_pub": {
+     "eff": 11250,
+     "filles": 5955,
+     "ens": 325,
+     "places": 9305
+    },
+    "col_priv": {
+     "eff": 5232,
+     "filles": 2675,
+     "places": 6081
+    },
+    "lyc_pub": {
+     "ens": 92
+    },
+    "lyc_priv": {
+     "ens": 114
+    }
+   }
+  },
+  "MAROANTSETRA": {
+   "nom": "MAROANTSETRA",
+   "dren_pdf": "ANALANJIROFO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6788,
+     "filles": 3401,
+     "salles": 217,
+     "ens": 271,
+     "etab": 150,
+     "places": 4563
+    },
+    "pre_priv": {
+     "eff": 2041,
+     "filles": 1037,
+     "salles": 60,
+     "ens": 60,
+     "etab": 23,
+     "places": 2273
+    },
+    "pri_pub": {
+     "eff": 43849,
+     "filles": 20942,
+     "places": 34863,
+     "ens": 1270
+    },
+    "pri_priv": {
+     "eff": 5370,
+     "filles": 2681,
+     "places": 5691,
+     "ens": 139
+    },
+    "col_pub": {
+     "eff": 13837,
+     "filles": 7028,
+     "ens": 588,
+     "places": 12992
+    },
+    "col_priv": {
+     "eff": 2427,
+     "filles": 1266,
+     "places": 3027
+    },
+    "lyc_pub": {
+     "ens": 115
+    },
+    "lyc_priv": {
+     "ens": 139
+    }
+   }
+  },
+  "SAINTEMARIE": {
+   "nom": "SAINTE MARIE",
+   "dren_pdf": "ANALANJIROFO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1159,
+     "filles": 594,
+     "salles": 31,
+     "ens": 48,
+     "etab": 20,
+     "places": 752
+    },
+    "pre_priv": {
+     "eff": 815,
+     "filles": 436,
+     "salles": 26,
+     "ens": 35,
+     "etab": 11,
+     "places": 684
+    },
+    "pri_pub": {
+     "eff": 4155,
+     "filles": 1957,
+     "places": 3232,
+     "ens": 83
+    },
+    "pri_priv": {
+     "eff": 1261,
+     "filles": 622,
+     "places": 1384,
+     "ens": 39
+    },
+    "col_pub": {
+     "eff": 1859,
+     "filles": 1029,
+     "ens": 57,
+     "places": 1815
+    },
+    "col_priv": {
+     "eff": 713,
+     "filles": 393,
+     "places": 821
+    },
+    "lyc_pub": {
+     "ens": 26
+    },
+    "lyc_priv": {
+     "ens": 15
+    }
+   }
+  },
+  "SOANIERANAIVONGO": {
+   "nom": "SOANIERANA IVONGO",
+   "dren_pdf": "ANALANJIROFO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7476,
+     "filles": 3767,
+     "salles": 245,
+     "ens": 291,
+     "etab": 190,
+     "places": 2635
+    },
+    "pre_priv": {
+     "eff": 1317,
+     "filles": 642,
+     "salles": 45,
+     "ens": 49,
+     "etab": 20,
+     "places": 1401
+    },
+    "pri_pub": {
+     "eff": 26122,
+     "filles": 12961,
+     "places": 18382,
+     "ens": 632
+    },
+    "pri_priv": {
+     "eff": 3258,
+     "filles": 1623,
+     "places": 3227,
+     "ens": 101
+    },
+    "col_pub": {
+     "eff": 7647,
+     "filles": 4074,
+     "ens": 281,
+     "places": 6070
+    },
+    "col_priv": {
+     "eff": 1369,
+     "filles": 728,
+     "places": 1571
+    },
+    "lyc_pub": {
+     "ens": 89
+    },
+    "lyc_priv": {
+     "ens": 70
+    }
+   }
+  },
+  "VAVATENINA": {
+   "nom": "VAVATENINA",
+   "dren_pdf": "ANALANJIROFO",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 9414,
+     "filles": 4836,
+     "salles": 284,
+     "ens": 320,
+     "etab": 209,
+     "places": 4197
+    },
+    "pre_priv": {
+     "eff": 1966,
+     "filles": 992,
+     "salles": 50,
+     "ens": 56,
+     "etab": 25,
+     "places": 1822
+    },
+    "pri_pub": {
+     "eff": 39376,
+     "filles": 19518,
+     "places": 25937,
+     "ens": 1069
+    },
+    "pri_priv": {
+     "eff": 5047,
+     "filles": 2499,
+     "places": 4944,
+     "ens": 125
+    },
+    "col_pub": {
+     "eff": 8679,
+     "filles": 4494,
+     "ens": 497,
+     "places": 7501
+    },
+    "col_priv": {
+     "eff": 2922,
+     "filles": 1501,
+     "places": 3212
+    },
+    "lyc_pub": {
+     "ens": 116
+    },
+    "lyc_priv": {
+     "ens": 90
+    }
+   }
+  },
+  "AMBOVOMBE": {
+   "nom": "AMBOVOMBE",
+   "dren_pdf": "ANDROY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 25134,
+     "filles": 13522,
+     "salles": 332,
+     "ens": 936,
+     "etab": 303,
+     "places": 4993
+    },
+    "pre_priv": {
+     "eff": 1208,
+     "filles": 637,
+     "salles": 26,
+     "ens": 41,
+     "etab": 11,
+     "places": 1186
+    },
+    "pri_pub": {
+     "eff": 79240,
+     "filles": 43159,
+     "places": 18172,
+     "ens": 1288
+    },
+    "pri_priv": {
+     "eff": 4427,
+     "filles": 2361,
+     "places": 3543,
+     "ens": 88
+    },
+    "col_pub": {
+     "eff": 9831,
+     "filles": 5615,
+     "ens": 635,
+     "places": 5344
+    },
+    "col_priv": {
+     "eff": 1120,
+     "filles": 595,
+     "places": 1203
+    },
+    "lyc_pub": {
+     "ens": 126
+    },
+    "lyc_priv": {
+     "ens": 30
+    }
+   }
+  },
+  "ANTANIMORASUD": {
+   "nom": "ANTANIMORA SUD",
+   "dren_pdf": "ANDROY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5970,
+     "filles": 3255,
+     "salles": 122,
+     "ens": 146,
+     "etab": 121,
+     "places": 1298
+    },
+    "pre_priv": {
+     "eff": 199,
+     "filles": 95,
+     "salles": 5,
+     "ens": 4,
+     "etab": 3,
+     "places": 90
+    },
+    "pri_pub": {
+     "eff": 37320,
+     "filles": 20563,
+     "places": 10449,
+     "ens": 476
+    },
+    "pri_priv": {
+     "eff": 1774,
+     "filles": 935,
+     "places": 1405,
+     "ens": 21
+    },
+    "col_pub": {
+     "eff": 3464,
+     "filles": 1948,
+     "ens": 124,
+     "places": 1353
+    },
+    "col_priv": {
+     "eff": 308,
+     "filles": 167,
+     "places": 314
+    },
+    "lyc_pub": {
+     "ens": 35
+    },
+    "lyc_priv": {
+     "ens": 2
+    }
+   }
+  },
+  "BEKILY": {
+   "nom": "BEKILY",
+   "dren_pdf": "ANDROY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 14762,
+     "filles": 7988,
+     "salles": 201,
+     "ens": 500,
+     "etab": 251,
+     "places": 1469
+    },
+    "pre_priv": {
+     "eff": 447,
+     "filles": 238,
+     "salles": 11,
+     "ens": 14,
+     "etab": 5,
+     "places": 445
+    },
+    "pri_pub": {
+     "eff": 67752,
+     "filles": 36712,
+     "places": 16916,
+     "ens": 1159
+    },
+    "pri_priv": {
+     "eff": 2117,
+     "filles": 1073,
+     "places": 2306,
+     "ens": 42
+    },
+    "col_pub": {
+     "eff": 4625,
+     "filles": 2506,
+     "ens": 259,
+     "places": 2227
+    },
+    "col_priv": {
+     "eff": 662,
+     "filles": 335,
+     "places": 480
+    },
+    "lyc_pub": {
+     "ens": 45
+    },
+    "lyc_priv": {
+     "ens": 14
+    }
+   }
+  },
+  "BELOHA": {
+   "nom": "BELOHA",
+   "dren_pdf": "ANDROY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 11610,
+     "filles": 6321,
+     "salles": 169,
+     "ens": 345,
+     "etab": 203,
+     "places": 996
+    },
+    "pre_priv": {
+     "eff": 212,
+     "filles": 108,
+     "salles": 3,
+     "ens": 5,
+     "etab": 2,
+     "places": 169
+    },
+    "pri_pub": {
+     "eff": 49333,
+     "filles": 28291,
+     "places": 12301,
+     "ens": 957
+    },
+    "pri_priv": {
+     "eff": 1306,
+     "filles": 682,
+     "places": 803,
+     "ens": 23
+    },
+    "col_pub": {
+     "eff": 4603,
+     "filles": 3142,
+     "ens": 275,
+     "places": 1768
+    },
+    "col_priv": {
+     "eff": 325,
+     "filles": 167,
+     "places": 194
+    },
+    "lyc_pub": {
+     "ens": 53
+    },
+    "lyc_priv": {
+     "ens": 6
+    }
+   }
+  },
+  "TSIHOMBE": {
+   "nom": "TSIHOMBE",
+   "dren_pdf": "ANDROY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 27976,
+     "filles": 15087,
+     "salles": 505,
+     "ens": 1143,
+     "etab": 376,
+     "places": 889
+    },
+    "pre_priv": {
+     "eff": 358,
+     "filles": 180,
+     "salles": 7,
+     "ens": 10,
+     "etab": 4,
+     "places": 314
+    },
+    "pri_pub": {
+     "eff": 65441,
+     "filles": 35748,
+     "places": 10449,
+     "ens": 1984
+    },
+    "pri_priv": {
+     "eff": 1893,
+     "filles": 917,
+     "places": 1840,
+     "ens": 37
+    },
+    "col_pub": {
+     "eff": 9668,
+     "filles": 6288,
+     "ens": 729,
+     "places": 3207
+    },
+    "col_priv": {
+     "eff": 812,
+     "filles": 440,
+     "places": 750
+    },
+    "lyc_pub": {
+     "ens": 105
+    },
+    "lyc_priv": {
+     "ens": 3
+    }
+   }
+  },
+  "AMBOASARY": {
+   "nom": "AMBOASARY",
+   "dren_pdf": "ANOSY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 13730,
+     "filles": 7473,
+     "salles": 213,
+     "ens": 618,
+     "etab": 228,
+     "places": 2117
+    },
+    "pre_priv": {
+     "eff": 871,
+     "filles": 458,
+     "salles": 16,
+     "ens": 23,
+     "etab": 14,
+     "places": 630
+    },
+    "pri_pub": {
+     "eff": 85993,
+     "filles": 46909,
+     "places": 21084,
+     "ens": 1579
+    },
+    "pri_priv": {
+     "eff": 3004,
+     "filles": 1554,
+     "places": 3104,
+     "ens": 75
+    },
+    "col_pub": {
+     "eff": 9066,
+     "filles": 5123,
+     "ens": 887,
+     "places": 5583
+    },
+    "col_priv": {
+     "eff": 1211,
+     "filles": 611,
+     "places": 1282
+    },
+    "lyc_pub": {
+     "ens": 164
+    },
+    "lyc_priv": {
+     "ens": 17
+    }
+   }
+  },
+  "BETROKA": {
+   "nom": "BETROKA",
+   "dren_pdf": "ANOSY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6614,
+     "filles": 3378,
+     "salles": 143,
+     "ens": 287,
+     "etab": 141,
+     "places": 475
+    },
+    "pre_priv": {
+     "eff": 1502,
+     "filles": 695,
+     "salles": 37,
+     "ens": 45,
+     "etab": 16,
+     "places": 934
+    },
+    "pri_pub": {
+     "eff": 35101,
+     "filles": 18115,
+     "places": 11711,
+     "ens": 424
+    },
+    "pri_priv": {
+     "eff": 5323,
+     "filles": 2663,
+     "places": 4917,
+     "ens": 132
+    },
+    "col_pub": {
+     "eff": 2334,
+     "filles": 1142,
+     "ens": 129,
+     "places": 2020
+    },
+    "col_priv": {
+     "eff": 1653,
+     "filles": 820,
+     "places": 2066
+    },
+    "lyc_pub": {
+     "ens": 57
+    },
+    "lyc_priv": {
+     "ens": 51
+    }
+   }
+  },
+  "TAOLAGNARO": {
+   "nom": "TAOLAGNARO",
+   "dren_pdf": "ANOSY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 13042,
+     "filles": 6881,
+     "salles": 175,
+     "ens": 608,
+     "etab": 250,
+     "places": 3793
+    },
+    "pre_priv": {
+     "eff": 3337,
+     "filles": 1615,
+     "salles": 79,
+     "ens": 127,
+     "etab": 28,
+     "places": 2289
+    },
+    "pri_pub": {
+     "eff": 66869,
+     "filles": 34805,
+     "places": 32399,
+     "ens": 1472
+    },
+    "pri_priv": {
+     "eff": 6583,
+     "filles": 3259,
+     "places": 6085,
+     "ens": 189
+    },
+    "col_pub": {
+     "eff": 11113,
+     "filles": 5323,
+     "ens": 569,
+     "places": 7754
+    },
+    "col_priv": {
+     "eff": 3923,
+     "filles": 2029,
+     "places": 4417
+    },
+    "lyc_pub": {
+     "ens": 151
+    },
+    "lyc_priv": {
+     "ens": 109
+    }
+   }
+  },
+  "AMPANIHY": {
+   "nom": "AMPANIHY",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 33741,
+     "filles": 18788,
+     "salles": 622,
+     "ens": 720,
+     "etab": 475,
+     "places": 4422
+    },
+    "pre_priv": {
+     "eff": 233,
+     "filles": 108,
+     "salles": 7,
+     "ens": 6,
+     "etab": 4,
+     "places": 136
+    },
+    "pri_pub": {
+     "eff": 114484,
+     "filles": 65339,
+     "places": 21764,
+     "ens": 2313
+    },
+    "pri_priv": {
+     "eff": 3171,
+     "filles": 1675,
+     "places": 1213,
+     "ens": 49
+    },
+    "col_pub": {
+     "eff": 11613,
+     "filles": 7296,
+     "ens": 489,
+     "places": 3093
+    },
+    "col_priv": {
+     "eff": 874,
+     "filles": 459,
+     "places": 816
+    },
+    "lyc_pub": {
+     "ens": 108
+    },
+    "lyc_priv": {
+     "ens": 27
+    }
+   }
+  },
+  "ANKAZOABO": {
+   "nom": "ANKAZOABO",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6754,
+     "filles": 3459,
+     "salles": 123,
+     "ens": 282,
+     "etab": 109,
+     "places": 678
+    },
+    "pre_priv": {
+     "eff": 340,
+     "filles": 179,
+     "salles": 12,
+     "ens": 12,
+     "etab": 6,
+     "places": 607
+    },
+    "pri_pub": {
+     "eff": 9369,
+     "filles": 4685,
+     "places": 3998,
+     "ens": 197
+    },
+    "pri_priv": {
+     "eff": 1740,
+     "filles": 864,
+     "places": 1566,
+     "ens": 35
+    },
+    "col_pub": {
+     "eff": 899,
+     "filles": 459,
+     "ens": 53,
+     "places": 920
+    },
+    "col_priv": {
+     "eff": 834,
+     "filles": 435,
+     "places": 864
+    },
+    "lyc_pub": {
+     "ens": 23
+    },
+    "lyc_priv": {
+     "ens": 18
+    }
+   }
+  },
+  "BENENITRA": {
+   "nom": "BENENITRA",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3930,
+     "filles": 2144,
+     "salles": 65,
+     "ens": 151,
+     "etab": 65,
+     "places": 240
+    },
+    "pre_priv": {
+     "eff": 149,
+     "filles": 66,
+     "salles": 4,
+     "ens": 3,
+     "etab": 2,
+     "places": 142
+    },
+    "pri_pub": {
+     "eff": 9434,
+     "filles": 5034,
+     "places": 3430,
+     "ens": 405
+    },
+    "pri_priv": {
+     "eff": 335,
+     "filles": 172,
+     "places": 335,
+     "ens": 8
+    },
+    "col_pub": {
+     "eff": 550,
+     "filles": 264,
+     "ens": 70,
+     "places": 324
+    },
+    "col_priv": {
+     "eff": 114,
+     "filles": 59,
+     "places": 160
+    },
+    "lyc_pub": {
+     "ens": 22
+    },
+    "lyc_priv": {
+     "ens": 1
+    }
+   }
+  },
+  "BEROROHA": {
+   "nom": "BEROROHA",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5822,
+     "filles": 3084,
+     "salles": 101,
+     "ens": 234,
+     "etab": 100,
+     "places": 542
+    },
+    "pre_priv": {
+     "eff": 206,
+     "filles": 100,
+     "salles": 6,
+     "ens": 6,
+     "etab": 5,
+     "places": 217
+    },
+    "pri_pub": {
+     "eff": 12330,
+     "filles": 6597,
+     "places": 3525,
+     "ens": 458
+    },
+    "pri_priv": {
+     "eff": 923,
+     "filles": 490,
+     "places": 719,
+     "ens": 28
+    },
+    "col_pub": {
+     "eff": 1239,
+     "filles": 708,
+     "ens": 130,
+     "places": 1002
+    },
+    "col_priv": {
+     "eff": 211,
+     "filles": 94,
+     "places": 233
+    },
+    "lyc_pub": {
+     "ens": 13
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "BETIOKY": {
+   "nom": "BETIOKY",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 33813,
+     "filles": 19148,
+     "salles": 447,
+     "ens": 940,
+     "etab": 356,
+     "places": 3718
+    },
+    "pre_priv": {
+     "eff": 2446,
+     "filles": 1251,
+     "salles": 42,
+     "ens": 39,
+     "etab": 17,
+     "places": 1887
+    },
+    "pri_pub": {
+     "eff": 97396,
+     "filles": 55438,
+     "places": 17990,
+     "ens": 1784
+    },
+    "pri_priv": {
+     "eff": 5623,
+     "filles": 2968,
+     "places": 3684,
+     "ens": 81
+    },
+    "col_pub": {
+     "eff": 11964,
+     "filles": 6542,
+     "ens": 687,
+     "places": 3422
+    },
+    "col_priv": {
+     "eff": 1531,
+     "filles": 848,
+     "places": 1436
+    },
+    "lyc_pub": {
+     "ens": 150
+    },
+    "lyc_priv": {
+     "ens": 27
+    }
+   }
+  },
+  "MOROMBE": {
+   "nom": "MOROMBE",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 13134,
+     "filles": 7311,
+     "salles": 190,
+     "ens": 377,
+     "etab": 159,
+     "places": 1935
+    },
+    "pre_priv": {
+     "eff": 1398,
+     "filles": 723,
+     "salles": 34,
+     "ens": 29,
+     "etab": 17,
+     "places": 922
+    },
+    "pri_pub": {
+     "eff": 29792,
+     "filles": 16662,
+     "places": 13668,
+     "ens": 511
+    },
+    "pri_priv": {
+     "eff": 5433,
+     "filles": 2852,
+     "places": 3813,
+     "ens": 102
+    },
+    "col_pub": {
+     "eff": 3200,
+     "filles": 1819,
+     "ens": 125,
+     "places": 1773
+    },
+    "col_priv": {
+     "eff": 1790,
+     "filles": 915,
+     "places": 1535
+    },
+    "lyc_pub": {
+     "ens": 46
+    },
+    "lyc_priv": {
+     "ens": 23
+    }
+   }
+  },
+  "SAKARAHA": {
+   "nom": "SAKARAHA",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 8174,
+     "filles": 4475,
+     "salles": 153,
+     "ens": 280,
+     "etab": 144,
+     "places": 1504
+    },
+    "pre_priv": {
+     "eff": 1755,
+     "filles": 852,
+     "salles": 42,
+     "ens": 38,
+     "etab": 19,
+     "places": 1059
+    },
+    "pri_pub": {
+     "eff": 25833,
+     "filles": 14215,
+     "places": 8835,
+     "ens": 558
+    },
+    "pri_priv": {
+     "eff": 3736,
+     "filles": 1958,
+     "places": 3339,
+     "ens": 81
+    },
+    "col_pub": {
+     "eff": 2316,
+     "filles": 1309,
+     "ens": 134,
+     "places": 1557
+    },
+    "col_priv": {
+     "eff": 1232,
+     "filles": 629,
+     "places": 1157
+    },
+    "lyc_pub": {
+     "ens": 53
+    },
+    "lyc_priv": {
+     "ens": 19
+    }
+   }
+  },
+  "TOLIARAI": {
+   "nom": "TOLIARA I",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2773,
+     "filles": 1441,
+     "salles": 53,
+     "ens": 96,
+     "etab": 23,
+     "places": 1516
+    },
+    "pre_priv": {
+     "eff": 8385,
+     "filles": 4222,
+     "salles": 213,
+     "ens": 303,
+     "etab": 61,
+     "places": 7949
+    },
+    "pri_pub": {
+     "eff": 18347,
+     "filles": 9547,
+     "places": 6256,
+     "ens": 412
+    },
+    "pri_priv": {
+     "eff": 14860,
+     "filles": 7618,
+     "places": 15655,
+     "ens": 443
+    },
+    "col_pub": {
+     "eff": 5739,
+     "filles": 3006,
+     "ens": 435,
+     "places": 2731
+    },
+    "col_priv": {
+     "eff": 8491,
+     "filles": 4541,
+     "places": 9091
+    },
+    "lyc_pub": {
+     "ens": 342
+    },
+    "lyc_priv": {
+     "ens": 278
+    }
+   }
+  },
+  "TOLIARAII": {
+   "nom": "TOLIARA II",
+   "dren_pdf": "ATSIMO-ANDREFANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 32939,
+     "filles": 17905,
+     "salles": 417,
+     "ens": 1079,
+     "etab": 291,
+     "places": 8081
+    },
+    "pre_priv": {
+     "eff": 5098,
+     "filles": 2632,
+     "salles": 122,
+     "ens": 145,
+     "etab": 63,
+     "places": 5700
+    },
+    "pri_pub": {
+     "eff": 90345,
+     "filles": 48741,
+     "places": 29226,
+     "ens": 2878
+    },
+    "pri_priv": {
+     "eff": 15098,
+     "filles": 7848,
+     "places": 14499,
+     "ens": 398
+    },
+    "col_pub": {
+     "eff": 13436,
+     "filles": 8579,
+     "ens": 819,
+     "places": 6338
+    },
+    "col_priv": {
+     "eff": 5295,
+     "filles": 2677,
+     "places": 6319
+    },
+    "lyc_pub": {
+     "ens": 285
+    },
+    "lyc_priv": {
+     "ens": 92
+    }
+   }
+  },
+  "BEFOTAKA": {
+   "nom": "BEFOTAKA",
+   "dren_pdf": "ATSIMO-ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2344,
+     "filles": 1181,
+     "salles": 39,
+     "ens": 120,
+     "etab": 62,
+     "places": 266
+    },
+    "pre_priv": {
+     "eff": 279,
+     "filles": 124,
+     "salles": 4,
+     "ens": 5,
+     "etab": 2,
+     "places": 233
+    },
+    "pri_pub": {
+     "eff": 16668,
+     "filles": 7913,
+     "places": 4649,
+     "ens": 297
+    },
+    "pri_priv": {
+     "eff": 565,
+     "filles": 296,
+     "places": 546,
+     "ens": 11
+    },
+    "col_pub": {
+     "eff": 995,
+     "filles": 393,
+     "ens": 64,
+     "places": 802
+    },
+    "col_priv": {
+     "eff": 244,
+     "filles": 106,
+     "places": 150
+    },
+    "lyc_pub": {
+     "ens": 17
+    },
+    "lyc_priv": {
+     "ens": 7
+    }
+   }
+  },
+  "FARAFANGANA": {
+   "nom": "FARAFANGANA",
+   "dren_pdf": "ATSIMO-ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 28178,
+     "filles": 14540,
+     "salles": 334,
+     "ens": 897,
+     "etab": 316,
+     "places": 2614
+    },
+    "pre_priv": {
+     "eff": 2275,
+     "filles": 1131,
+     "salles": 58,
+     "ens": 81,
+     "etab": 20,
+     "places": 1884
+    },
+    "pri_pub": {
+     "eff": 132452,
+     "filles": 68405,
+     "places": 47631,
+     "ens": 2679
+    },
+    "pri_priv": {
+     "eff": 4907,
+     "filles": 2511,
+     "places": 4970,
+     "ens": 152
+    },
+    "col_pub": {
+     "eff": 19137,
+     "filles": 9322,
+     "ens": 831,
+     "places": 10242
+    },
+    "col_priv": {
+     "eff": 1983,
+     "filles": 1018,
+     "places": 2355
+    },
+    "lyc_pub": {
+     "ens": 221
+    },
+    "lyc_priv": {
+     "ens": 62
+    }
+   }
+  },
+  "MIDONGYSUD": {
+   "nom": "MIDONGY SUD",
+   "dren_pdf": "ATSIMO-ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4561,
+     "filles": 2234,
+     "salles": 70,
+     "ens": 235,
+     "etab": 104,
+     "places": 467
+    },
+    "pre_priv": {
+     "eff": 263,
+     "filles": 135,
+     "salles": 5,
+     "ens": 7,
+     "etab": 3,
+     "places": 318
+    },
+    "pri_pub": {
+     "eff": 17754,
+     "filles": 8396,
+     "places": 8950,
+     "ens": 596
+    },
+    "pri_priv": {
+     "eff": 679,
+     "filles": 323,
+     "places": 739,
+     "ens": 17
+    },
+    "col_pub": {
+     "eff": 3212,
+     "filles": 1360,
+     "ens": 163,
+     "places": 2160
+    },
+    "col_priv": {
+     "eff": 480,
+     "filles": 238,
+     "places": 493
+    },
+    "lyc_pub": {
+     "ens": 27
+    },
+    "lyc_priv": {
+     "ens": 11
+    }
+   }
+  },
+  "VANGAINDRANO": {
+   "nom": "VANGAINDRANO",
+   "dren_pdf": "ATSIMO-ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 10064,
+     "filles": 5135,
+     "salles": 178,
+     "ens": 508,
+     "etab": 195,
+     "places": 1742
+    },
+    "pre_priv": {
+     "eff": 1450,
+     "filles": 698,
+     "salles": 28,
+     "ens": 40,
+     "etab": 12,
+     "places": 1496
+    },
+    "pri_pub": {
+     "eff": 107443,
+     "filles": 51281,
+     "places": 43583,
+     "ens": 2629
+    },
+    "pri_priv": {
+     "eff": 4419,
+     "filles": 2204,
+     "places": 3550,
+     "ens": 94
+    },
+    "col_pub": {
+     "eff": 18073,
+     "filles": 7670,
+     "ens": 905,
+     "places": 12024
+    },
+    "col_priv": {
+     "eff": 2150,
+     "filles": 1027,
+     "places": 2379
+    },
+    "lyc_pub": {
+     "ens": 259
+    },
+    "lyc_priv": {
+     "ens": 71
+    }
+   }
+  },
+  "VONDROZO": {
+   "nom": "VONDROZO",
+   "dren_pdf": "ATSIMO-ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 10323,
+     "filles": 5470,
+     "salles": 129,
+     "ens": 413,
+     "etab": 216,
+     "places": 776
+    },
+    "pre_priv": {
+     "eff": 685,
+     "filles": 321,
+     "salles": 17,
+     "ens": 16,
+     "etab": 7,
+     "places": 916
+    },
+    "pri_pub": {
+     "eff": 56445,
+     "filles": 27424,
+     "places": 16518,
+     "ens": 1546
+    },
+    "pri_priv": {
+     "eff": 1459,
+     "filles": 667,
+     "places": 734,
+     "ens": 32
+    },
+    "col_pub": {
+     "eff": 5200,
+     "filles": 2351,
+     "ens": 367,
+     "places": 3763
+    },
+    "col_priv": {
+     "eff": 504,
+     "filles": 234,
+     "places": 583
+    },
+    "lyc_pub": {
+     "ens": 45
+    },
+    "lyc_priv": {
+     "ens": 4
+    }
+   }
+  },
+  "ANTANAMBAOMANAMPOTSY": {
+   "nom": "ANTANAMBAO MANAMPOTSY",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3542,
+     "filles": 1870,
+     "salles": 131,
+     "ens": 226,
+     "etab": 101,
+     "places": 1688
+    },
+    "pre_priv": {
+     "eff": 112,
+     "filles": 54,
+     "salles": 6,
+     "ens": 9,
+     "etab": 3,
+     "places": 103
+    },
+    "pri_pub": {
+     "eff": 16431,
+     "filles": 8061,
+     "places": 12718,
+     "ens": 495
+    },
+    "pri_priv": {
+     "eff": 275,
+     "filles": 126,
+     "places": 376,
+     "ens": 9
+    },
+    "col_pub": {
+     "eff": 2962,
+     "filles": 1681,
+     "ens": 110,
+     "places": 2337
+    },
+    "col_priv": {
+     "eff": 142,
+     "filles": 79,
+     "places": 195
+    },
+    "lyc_pub": {
+     "ens": 24
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "BRICKAVILLE": {
+   "nom": "BRICKAVILLE",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6629,
+     "filles": 3451,
+     "salles": 253,
+     "ens": 362,
+     "etab": 191,
+     "places": 3786
+    },
+    "pre_priv": {
+     "eff": 1082,
+     "filles": 523,
+     "salles": 34,
+     "ens": 41,
+     "etab": 21,
+     "places": 1280
+    },
+    "pri_pub": {
+     "eff": 46490,
+     "filles": 23176,
+     "places": 31666,
+     "ens": 1045
+    },
+    "pri_priv": {
+     "eff": 2719,
+     "filles": 1363,
+     "places": 3304,
+     "ens": 93
+    },
+    "col_pub": {
+     "eff": 7689,
+     "filles": 4275,
+     "ens": 291,
+     "places": 6454
+    },
+    "col_priv": {
+     "eff": 1458,
+     "filles": 740,
+     "places": 1785
+    },
+    "lyc_pub": {
+     "ens": 97
+    },
+    "lyc_priv": {
+     "ens": 49
+    }
+   }
+  },
+  "MAHANORO": {
+   "nom": "MAHANORO",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7591,
+     "filles": 4016,
+     "salles": 333,
+     "ens": 452,
+     "etab": 191,
+     "places": 3467
+    },
+    "pre_priv": {
+     "eff": 1462,
+     "filles": 745,
+     "salles": 45,
+     "ens": 42,
+     "etab": 15,
+     "places": 1675
+    },
+    "pri_pub": {
+     "eff": 75018,
+     "filles": 37586,
+     "places": 46138,
+     "ens": 1765
+    },
+    "pri_priv": {
+     "eff": 3781,
+     "filles": 1866,
+     "places": 2973,
+     "ens": 98
+    },
+    "col_pub": {
+     "eff": 11212,
+     "filles": 5836,
+     "ens": 471,
+     "places": 8513
+    },
+    "col_priv": {
+     "eff": 1801,
+     "filles": 916,
+     "places": 2111
+    },
+    "lyc_pub": {
+     "ens": 69
+    },
+    "lyc_priv": {
+     "ens": 61
+    }
+   }
+  },
+  "MAROLAMBO": {
+   "nom": "MAROLAMBO",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 10100,
+     "filles": 5313,
+     "salles": 323,
+     "ens": 559,
+     "etab": 231,
+     "places": 5396
+    },
+    "pre_priv": {
+     "eff": 36,
+     "filles": 16,
+     "salles": 6,
+     "ens": 4,
+     "etab": 2,
+     "places": 142
+    },
+    "pri_pub": {
+     "eff": 48645,
+     "filles": 24772,
+     "places": 38293,
+     "ens": 1166
+    },
+    "pri_priv": {
+     "eff": 110,
+     "filles": 53,
+     "places": 211,
+     "ens": 7
+    },
+    "col_pub": {
+     "eff": 5673,
+     "filles": 2911,
+     "ens": 257,
+     "places": 4454
+    },
+    "col_priv": {
+     "eff": 49,
+     "filles": 20,
+     "places": 369
+    },
+    "lyc_pub": {
+     "ens": 44
+    },
+    "lyc_priv": {
+     "ens": 4
+    }
+   }
+  },
+  "TOAMASINAI": {
+   "nom": "TOAMASINA I",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2630,
+     "filles": 1340,
+     "salles": 77,
+     "ens": 147,
+     "etab": 26,
+     "places": 2433
+    },
+    "pre_priv": {
+     "eff": 16902,
+     "filles": 8537,
+     "salles": 587,
+     "ens": 781,
+     "etab": 177,
+     "places": 21260
+    },
+    "pri_pub": {
+     "eff": 12780,
+     "filles": 6288,
+     "places": 7849,
+     "ens": 296
+    },
+    "pri_priv": {
+     "eff": 30988,
+     "filles": 15598,
+     "places": 36990,
+     "ens": 1015
+    },
+    "col_pub": {
+     "eff": 10085,
+     "filles": 5516,
+     "ens": 388,
+     "places": 7494
+    },
+    "col_priv": {
+     "eff": 17369,
+     "filles": 9262,
+     "places": 21255
+    },
+    "lyc_pub": {
+     "ens": 174
+    },
+    "lyc_priv": {
+     "ens": 612
+    }
+   }
+  },
+  "TOAMASINAII": {
+   "nom": "TOAMASINA II",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4775,
+     "filles": 2556,
+     "salles": 183,
+     "ens": 268,
+     "etab": 126,
+     "places": 2671
+    },
+    "pre_priv": {
+     "eff": 2195,
+     "filles": 1099,
+     "salles": 77,
+     "ens": 97,
+     "etab": 34,
+     "places": 2364
+    },
+    "pri_pub": {
+     "eff": 49695,
+     "filles": 24630,
+     "places": 33013,
+     "ens": 975
+    },
+    "pri_priv": {
+     "eff": 6526,
+     "filles": 3252,
+     "places": 7606,
+     "ens": 245
+    },
+    "col_pub": {
+     "eff": 10339,
+     "filles": 5561,
+     "ens": 261,
+     "places": 7080
+    },
+    "col_priv": {
+     "eff": 2718,
+     "filles": 1428,
+     "places": 2844
+    },
+    "lyc_pub": {
+     "ens": 149
+    },
+    "lyc_priv": {
+     "ens": 45
+    }
+   }
+  },
+  "VATOMANDRY": {
+   "nom": "VATOMANDRY",
+   "dren_pdf": "ATSINANANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6731,
+     "filles": 3514,
+     "salles": 240,
+     "ens": 390,
+     "etab": 172,
+     "places": 1753
+    },
+    "pre_priv": {
+     "eff": 1052,
+     "filles": 527,
+     "salles": 45,
+     "ens": 40,
+     "etab": 14,
+     "places": 1534
+    },
+    "pri_pub": {
+     "eff": 38655,
+     "filles": 19924,
+     "places": 20326,
+     "ens": 880
+    },
+    "pri_priv": {
+     "eff": 2546,
+     "filles": 1295,
+     "places": 2606,
+     "ens": 85
+    },
+    "col_pub": {
+     "eff": 5820,
+     "filles": 3206,
+     "ens": 282,
+     "places": 4515
+    },
+    "col_priv": {
+     "eff": 1374,
+     "filles": 681,
+     "places": 1949
+    },
+    "lyc_pub": {
+     "ens": 48
+    },
+    "lyc_priv": {
+     "ens": 32
+    }
+   }
+  },
+  "KANDREHO": {
+   "nom": "KANDREHO",
+   "dren_pdf": "BETSIBOKA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 606,
+     "filles": 331,
+     "salles": 14,
+     "ens": 29,
+     "etab": 21,
+     "places": 28
+    },
+    "pre_priv": {
+     "eff": 137,
+     "filles": 79,
+     "salles": 5,
+     "ens": 5,
+     "etab": 2,
+     "places": 71
+    },
+    "pri_pub": {
+     "eff": 5787,
+     "filles": 2847,
+     "places": 2063,
+     "ens": 221
+    },
+    "pri_priv": {
+     "eff": 351,
+     "filles": 174,
+     "places": 281,
+     "ens": 10
+    },
+    "col_pub": {
+     "eff": 1018,
+     "filles": 528,
+     "ens": 54,
+     "places": 550
+    },
+    "col_priv": {
+     "eff": 134,
+     "filles": 69,
+     "places": 133
+    },
+    "lyc_pub": {
+     "ens": 13
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "MAEVATANANA": {
+   "nom": "MAEVATANANA",
+   "dren_pdf": "BETSIBOKA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3987,
+     "filles": 2070,
+     "salles": 47,
+     "ens": 175,
+     "etab": 110,
+     "places": 892
+    },
+    "pre_priv": {
+     "eff": 1780,
+     "filles": 888,
+     "salles": 52,
+     "ens": 57,
+     "etab": 21,
+     "places": 1352
+    },
+    "pri_pub": {
+     "eff": 36850,
+     "filles": 18727,
+     "places": 17071,
+     "ens": 658
+    },
+    "pri_priv": {
+     "eff": 5773,
+     "filles": 2865,
+     "places": 3965,
+     "ens": 129
+    },
+    "col_pub": {
+     "eff": 7987,
+     "filles": 4373,
+     "ens": 232,
+     "places": 5552
+    },
+    "col_priv": {
+     "eff": 1601,
+     "filles": 841,
+     "places": 1507
+    },
+    "lyc_pub": {
+     "ens": 102
+    },
+    "lyc_priv": {
+     "ens": 50
+    }
+   }
+  },
+  "TSARATANANA": {
+   "nom": "TSARATANANA",
+   "dren_pdf": "BETSIBOKA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3168,
+     "filles": 1669,
+     "salles": 67,
+     "ens": 134,
+     "etab": 86,
+     "places": 932
+    },
+    "pre_priv": {
+     "eff": 771,
+     "filles": 427,
+     "salles": 23,
+     "ens": 26,
+     "etab": 15,
+     "places": 727
+    },
+    "pri_pub": {
+     "eff": 31123,
+     "filles": 15816,
+     "places": 14889,
+     "ens": 630
+    },
+    "pri_priv": {
+     "eff": 3378,
+     "filles": 1715,
+     "places": 3359,
+     "ens": 93
+    },
+    "col_pub": {
+     "eff": 4609,
+     "filles": 2434,
+     "ens": 168,
+     "places": 3554
+    },
+    "col_priv": {
+     "eff": 1664,
+     "filles": 854,
+     "places": 1814
+    },
+    "lyc_pub": {
+     "ens": 47
+    },
+    "lyc_priv": {
+     "ens": 10
+    }
+   }
+  },
+  "AMBATOBOENY": {
+   "nom": "AMBATO BOENY",
+   "dren_pdf": "BOENY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2683,
+     "filles": 1443,
+     "salles": 50,
+     "ens": 137,
+     "etab": 74,
+     "places": 783
+    },
+    "pre_priv": {
+     "eff": 2219,
+     "filles": 1153,
+     "salles": 66,
+     "ens": 75,
+     "etab": 36,
+     "places": 2294
+    },
+    "pri_pub": {
+     "eff": 40180,
+     "filles": 21182,
+     "places": 16279,
+     "ens": 762
+    },
+    "pri_priv": {
+     "eff": 7504,
+     "filles": 3733,
+     "places": 7771,
+     "ens": 202
+    },
+    "col_pub": {
+     "eff": 5575,
+     "filles": 2824,
+     "ens": 154,
+     "places": 3274
+    },
+    "col_priv": {
+     "eff": 3715,
+     "filles": 1849,
+     "places": 4151
+    },
+    "lyc_pub": {
+     "ens": 44
+    },
+    "lyc_priv": {
+     "ens": 83
+    }
+   }
+  },
+  "MAHAJANGAI": {
+   "nom": "MAHAJANGA I",
+   "dren_pdf": "BOENY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1320,
+     "filles": 663,
+     "salles": 22,
+     "ens": 53,
+     "etab": 16,
+     "places": 1177
+    },
+    "pre_priv": {
+     "eff": 11027,
+     "filles": 5553,
+     "salles": 395,
+     "ens": 479,
+     "etab": 148,
+     "places": 12144
+    },
+    "pri_pub": {
+     "eff": 12573,
+     "filles": 6325,
+     "places": 7452,
+     "ens": 210
+    },
+    "pri_priv": {
+     "eff": 25422,
+     "filles": 12601,
+     "places": 26952,
+     "ens": 774
+    },
+    "col_pub": {
+     "eff": 7201,
+     "filles": 4030,
+     "ens": 224,
+     "places": 4566
+    },
+    "col_priv": {
+     "eff": 14265,
+     "filles": 7454,
+     "places": 14728
+    },
+    "lyc_pub": {
+     "ens": 135
+    },
+    "lyc_priv": {
+     "ens": 383
+    }
+   }
+  },
+  "MAHAJANGAII": {
+   "nom": "MAHAJANGA II",
+   "dren_pdf": "BOENY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1865,
+     "filles": 1000,
+     "salles": 63,
+     "ens": 80,
+     "etab": 69,
+     "places": 1012
+    },
+    "pre_priv": {
+     "eff": 612,
+     "filles": 310,
+     "salles": 20,
+     "ens": 21,
+     "etab": 14,
+     "places": 863
+    },
+    "pri_pub": {
+     "eff": 18368,
+     "filles": 9694,
+     "places": 10220,
+     "ens": 384
+    },
+    "pri_priv": {
+     "eff": 2352,
+     "filles": 1173,
+     "places": 2242,
+     "ens": 79
+    },
+    "col_pub": {
+     "eff": 2704,
+     "filles": 1506,
+     "ens": 129,
+     "places": 2399
+    },
+    "col_priv": {
+     "eff": 1058,
+     "filles": 565,
+     "places": 1162
+    },
+    "lyc_pub": {
+     "ens": 66
+    },
+    "lyc_priv": {
+     "ens": 54
+    }
+   }
+  },
+  "MAROVOAY": {
+   "nom": "MAROVOAY",
+   "dren_pdf": "BOENY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1905,
+     "filles": 1032,
+     "salles": 52,
+     "ens": 80,
+     "etab": 70,
+     "places": 900
+    },
+    "pre_priv": {
+     "eff": 1193,
+     "filles": 609,
+     "salles": 45,
+     "ens": 49,
+     "etab": 28,
+     "places": 1237
+    },
+    "pri_pub": {
+     "eff": 32299,
+     "filles": 16699,
+     "places": 16531,
+     "ens": 611
+    },
+    "pri_priv": {
+     "eff": 4778,
+     "filles": 2320,
+     "places": 5189,
+     "ens": 147
+    },
+    "col_pub": {
+     "eff": 5613,
+     "filles": 2890,
+     "ens": 216,
+     "places": 3318
+    },
+    "col_priv": {
+     "eff": 2383,
+     "filles": 1226,
+     "places": 2457
+    },
+    "lyc_pub": {
+     "ens": 80
+    },
+    "lyc_priv": {
+     "ens": 43
+    }
+   }
+  },
+  "MITSINJO": {
+   "nom": "MITSINJO",
+   "dren_pdf": "BOENY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2085,
+     "filles": 1080,
+     "salles": 73,
+     "ens": 119,
+     "etab": 78,
+     "places": 822
+    },
+    "pre_priv": {
+     "eff": 695,
+     "filles": 363,
+     "salles": 14,
+     "ens": 17,
+     "etab": 10,
+     "places": 647
+    },
+    "pri_pub": {
+     "eff": 17317,
+     "filles": 9072,
+     "places": 7957,
+     "ens": 435
+    },
+    "pri_priv": {
+     "eff": 2371,
+     "filles": 1193,
+     "places": 2539,
+     "ens": 62
+    },
+    "col_pub": {
+     "eff": 2139,
+     "filles": 1182,
+     "ens": 99,
+     "places": 1867
+    },
+    "col_priv": {
+     "eff": 1087,
+     "filles": 571,
+     "places": 2459
+    },
+    "lyc_pub": {
+     "ens": 28
+    },
+    "lyc_priv": {
+     "ens": 33
+    }
+   }
+  },
+  "SOALALA": {
+   "nom": "SOALALA",
+   "dren_pdf": "BOENY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 559,
+     "filles": 277,
+     "salles": 15,
+     "ens": 28,
+     "etab": 17,
+     "places": 200
+    },
+    "pre_priv": {
+     "eff": 181,
+     "filles": 94,
+     "salles": 7,
+     "ens": 5,
+     "etab": 4,
+     "places": 163
+    },
+    "pri_pub": {
+     "eff": 11646,
+     "filles": 5879,
+     "places": 5387,
+     "ens": 289
+    },
+    "pri_priv": {
+     "eff": 703,
+     "filles": 364,
+     "places": 636,
+     "ens": 19
+    },
+    "col_pub": {
+     "eff": 1125,
+     "filles": 529,
+     "ens": 53,
+     "places": 776
+    },
+    "col_priv": {
+     "eff": 353,
+     "filles": 195,
+     "places": 290
+    },
+    "lyc_pub": {
+     "ens": 20
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "FENOARIVOBE": {
+   "nom": "FENOARIVOBE",
+   "dren_pdf": "BONGOLAVA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2209,
+     "filles": 1103,
+     "salles": 80,
+     "ens": 87,
+     "etab": 74,
+     "places": 1092
+    },
+    "pre_priv": {
+     "eff": 907,
+     "filles": 459,
+     "salles": 29,
+     "ens": 27,
+     "etab": 18,
+     "places": 835
+    },
+    "pri_pub": {
+     "eff": 34115,
+     "filles": 16934,
+     "places": 18528,
+     "ens": 1017
+    },
+    "pri_priv": {
+     "eff": 7695,
+     "filles": 3801,
+     "places": 6388,
+     "ens": 221
+    },
+    "col_pub": {
+     "eff": 5653,
+     "filles": 2949,
+     "ens": 238,
+     "places": 4322
+    },
+    "col_priv": {
+     "eff": 1350,
+     "filles": 715,
+     "places": 1283
+    },
+    "lyc_pub": {
+     "ens": 65
+    },
+    "lyc_priv": {
+     "ens": 39
+    }
+   }
+  },
+  "TSIROANOMANDIDY": {
+   "nom": "TSIROANOMANDIDY",
+   "dren_pdf": "BONGOLAVA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3806,
+     "filles": 1875,
+     "salles": 124,
+     "ens": 133,
+     "etab": 108,
+     "places": 1946
+    },
+    "pre_priv": {
+     "eff": 5838,
+     "filles": 2917,
+     "salles": 185,
+     "ens": 199,
+     "etab": 102,
+     "places": 5681
+    },
+    "pri_pub": {
+     "eff": 59287,
+     "filles": 29750,
+     "places": 36935,
+     "ens": 1472
+    },
+    "pri_priv": {
+     "eff": 35096,
+     "filles": 17461,
+     "places": 34933,
+     "ens": 1025
+    },
+    "col_pub": {
+     "eff": 15344,
+     "filles": 8077,
+     "ens": 558,
+     "places": 12188
+    },
+    "col_priv": {
+     "eff": 11698,
+     "filles": 6154,
+     "places": 12541
+    },
+    "lyc_pub": {
+     "ens": 226
+    },
+    "lyc_priv": {
+     "ens": 286
+    }
+   }
+  },
+  "AMBANJA": {
+   "nom": "AMBANJA",
+   "dren_pdf": "DIANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6191,
+     "filles": 3251,
+     "salles": 184,
+     "ens": 258,
+     "etab": 168,
+     "places": 2370
+    },
+    "pre_priv": {
+     "eff": 4426,
+     "filles": 2311,
+     "salles": 163,
+     "ens": 177,
+     "etab": 83,
+     "places": 4046
+    },
+    "pri_pub": {
+     "eff": 41112,
+     "filles": 21220,
+     "places": 32840,
+     "ens": 817
+    },
+    "pri_priv": {
+     "eff": 14988,
+     "filles": 7639,
+     "places": 15981,
+     "ens": 391
+    },
+    "col_pub": {
+     "eff": 8849,
+     "filles": 4865,
+     "ens": 298,
+     "places": 7048
+    },
+    "col_priv": {
+     "eff": 6536,
+     "filles": 3628,
+     "places": 8276
+    },
+    "lyc_pub": {
+     "ens": 101
+    },
+    "lyc_priv": {
+     "ens": 97
+    }
+   }
+  },
+  "AMBILOBE": {
+   "nom": "AMBILOBE",
+   "dren_pdf": "DIANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6113,
+     "filles": 3247,
+     "salles": 127,
+     "ens": 176,
+     "etab": 141,
+     "places": 1587
+    },
+    "pre_priv": {
+     "eff": 4402,
+     "filles": 2336,
+     "salles": 128,
+     "ens": 152,
+     "etab": 78,
+     "places": 3428
+    },
+    "pri_pub": {
+     "eff": 48900,
+     "filles": 24934,
+     "places": 25765,
+     "ens": 989
+    },
+    "pri_priv": {
+     "eff": 14246,
+     "filles": 7289,
+     "places": 13553,
+     "ens": 400
+    },
+    "col_pub": {
+     "eff": 10984,
+     "filles": 5991,
+     "ens": 354,
+     "places": 8124
+    },
+    "col_priv": {
+     "eff": 5735,
+     "filles": 3126,
+     "places": 6652
+    },
+    "lyc_pub": {
+     "ens": 135
+    },
+    "lyc_priv": {
+     "ens": 125
+    }
+   }
+  },
+  "ANTSIRANANAI": {
+   "nom": "ANTSIRANANA I",
+   "dren_pdf": "DIANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1025,
+     "filles": 531,
+     "salles": 25,
+     "ens": 36,
+     "etab": 17,
+     "places": 834
+    },
+    "pre_priv": {
+     "eff": 7505,
+     "filles": 3825,
+     "salles": 233,
+     "ens": 288,
+     "etab": 88,
+     "places": 7705
+    },
+    "pri_pub": {
+     "eff": 5484,
+     "filles": 2873,
+     "places": 4665,
+     "ens": 113
+    },
+    "pri_priv": {
+     "eff": 14829,
+     "filles": 7516,
+     "places": 17224,
+     "ens": 468
+    },
+    "col_pub": {
+     "eff": 2735,
+     "filles": 1582,
+     "ens": 141,
+     "places": 3183
+    },
+    "col_priv": {
+     "eff": 8634,
+     "filles": 4750,
+     "places": 10186
+    },
+    "lyc_pub": {
+     "ens": 156
+    },
+    "lyc_priv": {
+     "ens": 151
+    }
+   }
+  },
+  "ANTSIRANANAII": {
+   "nom": "ANTSIRANANA II",
+   "dren_pdf": "DIANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2591,
+     "filles": 1401,
+     "salles": 90,
+     "ens": 131,
+     "etab": 106,
+     "places": 1408
+    },
+    "pre_priv": {
+     "eff": 1520,
+     "filles": 743,
+     "salles": 51,
+     "ens": 58,
+     "etab": 28,
+     "places": 1256
+    },
+    "pri_pub": {
+     "eff": 26407,
+     "filles": 13436,
+     "places": 19168,
+     "ens": 758
+    },
+    "pri_priv": {
+     "eff": 5023,
+     "filles": 2557,
+     "places": 5313,
+     "ens": 163
+    },
+    "col_pub": {
+     "eff": 4992,
+     "filles": 2726,
+     "ens": 254,
+     "places": 4607
+    },
+    "col_priv": {
+     "eff": 1206,
+     "filles": 683,
+     "places": 1367
+    },
+    "lyc_pub": {
+     "ens": 84
+    },
+    "lyc_priv": {
+     "ens": 6
+    }
+   }
+  },
+  "NOSYBE": {
+   "nom": "NOSY-BE",
+   "dren_pdf": "DIANA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3004,
+     "filles": 1522,
+     "salles": 83,
+     "ens": 100,
+     "etab": 50,
+     "places": 1811
+    },
+    "pre_priv": {
+     "eff": 5340,
+     "filles": 2717,
+     "salles": 155,
+     "ens": 170,
+     "etab": 57,
+     "places": 5406
+    },
+    "pri_pub": {
+     "eff": 13012,
+     "filles": 6580,
+     "places": 9557,
+     "ens": 255
+    },
+    "pri_priv": {
+     "eff": 11192,
+     "filles": 5738,
+     "places": 11432,
+     "ens": 309
+    },
+    "col_pub": {
+     "eff": 4311,
+     "filles": 2449,
+     "ens": 120,
+     "places": 2881
+    },
+    "col_priv": {
+     "eff": 6666,
+     "filles": 3596,
+     "places": 7677
+    },
+    "lyc_pub": {
+     "ens": 70
+    },
+    "lyc_priv": {
+     "ens": 111
+    }
+   }
+  },
+  "IKONGO": {
+   "nom": "IKONGO",
+   "dren_pdf": "FITOVINANY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 9810,
+     "filles": 5098,
+     "salles": 245,
+     "ens": 503,
+     "etab": 221,
+     "places": 2094
+    },
+    "pre_priv": {
+     "eff": 643,
+     "filles": 306,
+     "salles": 24,
+     "ens": 25,
+     "etab": 15,
+     "places": 594
+    },
+    "pri_pub": {
+     "eff": 59113,
+     "filles": 29865,
+     "places": 26987,
+     "ens": 1637
+    },
+    "pri_priv": {
+     "eff": 3339,
+     "filles": 1676,
+     "places": 2591,
+     "ens": 81
+    },
+    "col_pub": {
+     "eff": 6292,
+     "filles": 3226,
+     "ens": 381,
+     "places": 4795
+    },
+    "col_priv": {
+     "eff": 915,
+     "filles": 454,
+     "places": 1353
+    },
+    "lyc_pub": {
+     "ens": 95
+    },
+    "lyc_priv": {
+     "ens": 19
+    }
+   }
+  },
+  "MANAKARA": {
+   "nom": "MANAKARA",
+   "dren_pdf": "FITOVINANY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 20731,
+     "filles": 10974,
+     "salles": 524,
+     "ens": 917,
+     "etab": 450,
+     "places": 4384
+    },
+    "pre_priv": {
+     "eff": 5172,
+     "filles": 2585,
+     "salles": 145,
+     "ens": 172,
+     "etab": 66,
+     "places": 4576
+    },
+    "pri_pub": {
+     "eff": 101600,
+     "filles": 52976,
+     "places": 45359,
+     "ens": 2640
+    },
+    "pri_priv": {
+     "eff": 10754,
+     "filles": 5374,
+     "places": 10505,
+     "ens": 334
+    },
+    "col_pub": {
+     "eff": 13009,
+     "filles": 6818,
+     "ens": 641,
+     "places": 8176
+    },
+    "col_priv": {
+     "eff": 4777,
+     "filles": 2412,
+     "places": 5974
+    },
+    "lyc_pub": {
+     "ens": 193
+    },
+    "lyc_priv": {
+     "ens": 148
+    }
+   }
+  },
+  "VOHIPENO": {
+   "nom": "VOHIPENO",
+   "dren_pdf": "FITOVINANY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 8631,
+     "filles": 4545,
+     "salles": 190,
+     "ens": 415,
+     "etab": 183,
+     "places": 3360
+    },
+    "pre_priv": {
+     "eff": 1547,
+     "filles": 789,
+     "salles": 40,
+     "ens": 45,
+     "etab": 26,
+     "places": 1576
+    },
+    "pri_pub": {
+     "eff": 42094,
+     "filles": 21506,
+     "places": 20464,
+     "ens": 928
+    },
+    "pri_priv": {
+     "eff": 5728,
+     "filles": 2751,
+     "places": 5795,
+     "ens": 167
+    },
+    "col_pub": {
+     "eff": 8496,
+     "filles": 4261,
+     "ens": 422,
+     "places": 5144
+    },
+    "col_priv": {
+     "eff": 1791,
+     "filles": 817,
+     "places": 1858
+    },
+    "lyc_pub": {
+     "ens": 128
+    },
+    "lyc_priv": {
+     "ens": 12
+    }
+   }
+  },
+  "AMBALAVAO": {
+   "nom": "AMBALAVAO",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4591,
+     "filles": 2330,
+     "salles": 165,
+     "ens": 187,
+     "etab": 160,
+     "places": 2030
+    },
+    "pre_priv": {
+     "eff": 2334,
+     "filles": 1153,
+     "salles": 67,
+     "ens": 72,
+     "etab": 36,
+     "places": 1835
+    },
+    "pri_pub": {
+     "eff": 44110,
+     "filles": 22045,
+     "places": 31920,
+     "ens": 1468
+    },
+    "pri_priv": {
+     "eff": 13029,
+     "filles": 6598,
+     "places": 12926,
+     "ens": 367
+    },
+    "col_pub": {
+     "eff": 13360,
+     "filles": 7447,
+     "ens": 688,
+     "places": 8929
+    },
+    "col_priv": {
+     "eff": 4696,
+     "filles": 2486,
+     "places": 6518
+    },
+    "lyc_pub": {
+     "ens": 214
+    },
+    "lyc_priv": {
+     "ens": 106
+    }
+   }
+  },
+  "AMBOHIMAHASOA": {
+   "nom": "AMBOHIMAHASOA",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4652,
+     "filles": 2425,
+     "salles": 160,
+     "ens": 184,
+     "etab": 148,
+     "places": 2468
+    },
+    "pre_priv": {
+     "eff": 1043,
+     "filles": 515,
+     "salles": 34,
+     "ens": 38,
+     "etab": 19,
+     "places": 1027
+    },
+    "pri_pub": {
+     "eff": 36010,
+     "filles": 17985,
+     "places": 26569,
+     "ens": 906
+    },
+    "pri_priv": {
+     "eff": 13771,
+     "filles": 6882,
+     "places": 13336,
+     "ens": 340
+    },
+    "col_pub": {
+     "eff": 8819,
+     "filles": 4917,
+     "ens": 408,
+     "places": 7374
+    },
+    "col_priv": {
+     "eff": 3134,
+     "filles": 1619,
+     "places": 3499
+    },
+    "lyc_pub": {
+     "ens": 149
+    },
+    "lyc_priv": {
+     "ens": 34
+    }
+   }
+  },
+  "FIANARANTSOAI": {
+   "nom": "FIANARANTSOA I",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2870,
+     "filles": 1422,
+     "salles": 53,
+     "ens": 107,
+     "etab": 34,
+     "places": 1899
+    },
+    "pre_priv": {
+     "eff": 6979,
+     "filles": 3548,
+     "salles": 248,
+     "ens": 296,
+     "etab": 87,
+     "places": 13031
+    },
+    "pri_pub": {
+     "eff": 15642,
+     "filles": 7574,
+     "places": 10906,
+     "ens": 332
+    },
+    "pri_priv": {
+     "eff": 13931,
+     "filles": 6860,
+     "places": 16402,
+     "ens": 504
+    },
+    "col_pub": {
+     "eff": 6655,
+     "filles": 3665,
+     "ens": 242,
+     "places": 5157
+    },
+    "col_priv": {
+     "eff": 9627,
+     "filles": 4899,
+     "places": 14465
+    },
+    "lyc_pub": {
+     "ens": 181
+    },
+    "lyc_priv": {
+     "ens": 378
+    }
+   }
+  },
+  "IKALAMAVONY": {
+   "nom": "IKALAMAVONY",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3150,
+     "filles": 1673,
+     "salles": 52,
+     "ens": 123,
+     "etab": 99,
+     "places": 369
+    },
+    "pre_priv": {
+     "eff": 876,
+     "filles": 451,
+     "salles": 24,
+     "ens": 24,
+     "etab": 17,
+     "places": 180
+    },
+    "pri_pub": {
+     "eff": 23383,
+     "filles": 12041,
+     "places": 10148,
+     "ens": 575
+    },
+    "pri_priv": {
+     "eff": 2189,
+     "filles": 1105,
+     "places": 1269,
+     "ens": 64
+    },
+    "col_pub": {
+     "eff": 3136,
+     "filles": 1712,
+     "ens": 107,
+     "places": 1519
+    },
+    "col_priv": {
+     "eff": 510,
+     "filles": 247,
+     "places": 367
+    },
+    "lyc_pub": {
+     "ens": 41
+    },
+    "lyc_priv": {
+     "ens": 25
+    }
+   }
+  },
+  "ISANDRA": {
+   "nom": "ISANDRA",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4051,
+     "filles": 2114,
+     "salles": 118,
+     "ens": 175,
+     "etab": 112,
+     "places": 1710
+    },
+    "pre_priv": {
+     "eff": 653,
+     "filles": 330,
+     "salles": 28,
+     "ens": 22,
+     "etab": 11,
+     "places": 756
+    },
+    "pri_pub": {
+     "eff": 24737,
+     "filles": 12637,
+     "places": 17227,
+     "ens": 587
+    },
+    "pri_priv": {
+     "eff": 6806,
+     "filles": 3409,
+     "places": 6912,
+     "ens": 159
+    },
+    "col_pub": {
+     "eff": 7093,
+     "filles": 3880,
+     "ens": 222,
+     "places": 4810
+    },
+    "col_priv": {
+     "eff": 2004,
+     "filles": 1067,
+     "places": 2150
+    },
+    "lyc_pub": {
+     "ens": 95
+    },
+    "lyc_priv": {
+     "ens": 30
+    }
+   }
+  },
+  "LALANGINA": {
+   "nom": "LALANGINA",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4077,
+     "filles": 2139,
+     "salles": 118,
+     "ens": 171,
+     "etab": 114,
+     "places": 2130
+    },
+    "pre_priv": {
+     "eff": 1088,
+     "filles": 542,
+     "salles": 32,
+     "ens": 40,
+     "etab": 22,
+     "places": 833
+    },
+    "pri_pub": {
+     "eff": 25829,
+     "filles": 12752,
+     "places": 20390,
+     "ens": 607
+    },
+    "pri_priv": {
+     "eff": 12577,
+     "filles": 6265,
+     "places": 12276,
+     "ens": 342
+    },
+    "col_pub": {
+     "eff": 8504,
+     "filles": 4712,
+     "ens": 304,
+     "places": 6501
+    },
+    "col_priv": {
+     "eff": 2982,
+     "filles": 1607,
+     "places": 3384
+    },
+    "lyc_pub": {
+     "ens": 197
+    },
+    "lyc_priv": {
+     "ens": 73
+    }
+   }
+  },
+  "VOHIBATO": {
+   "nom": "VOHIBATO",
+   "dren_pdf": "HAUTE MATSIATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 5583,
+     "filles": 2802,
+     "salles": 154,
+     "ens": 220,
+     "etab": 186,
+     "places": 2089
+    },
+    "pre_priv": {
+     "eff": 1545,
+     "filles": 776,
+     "salles": 35,
+     "ens": 40,
+     "etab": 25,
+     "places": 1264
+    },
+    "pri_pub": {
+     "eff": 31600,
+     "filles": 15487,
+     "places": 24516,
+     "ens": 839
+    },
+    "pri_priv": {
+     "eff": 13041,
+     "filles": 6583,
+     "places": 12385,
+     "ens": 299
+    },
+    "col_pub": {
+     "eff": 10573,
+     "filles": 6156,
+     "ens": 431,
+     "places": 8461
+    },
+    "col_priv": {
+     "eff": 2106,
+     "filles": 1120,
+     "places": 2305
+    },
+    "lyc_pub": {
+     "ens": 224
+    },
+    "lyc_priv": {
+     "ens": 83
+    }
+   }
+  },
+  "IAKORA": {
+   "nom": "IAKORA",
+   "dren_pdf": "IHOROMBE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4154,
+     "filles": 2138,
+     "salles": 67,
+     "ens": 159,
+     "etab": 94,
+     "places": 264
+    },
+    "pre_priv": {
+     "eff": 571,
+     "filles": 288,
+     "salles": 11,
+     "ens": 12,
+     "etab": 5,
+     "places": 272
+    },
+    "pri_pub": {
+     "eff": 10893,
+     "filles": 5122,
+     "places": 5868,
+     "ens": 202
+    },
+    "pri_priv": {
+     "eff": 1064,
+     "filles": 524,
+     "places": 945,
+     "ens": 27
+    },
+    "col_pub": {
+     "eff": 1018,
+     "filles": 443,
+     "ens": 46,
+     "places": 871
+    },
+    "col_priv": {
+     "eff": 238,
+     "filles": 133,
+     "places": 320
+    },
+    "lyc_pub": {
+     "ens": 31
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "IHOSY": {
+   "nom": "IHOSY",
+   "dren_pdf": "IHOROMBE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6782,
+     "filles": 3466,
+     "salles": 195,
+     "ens": 278,
+     "etab": 180,
+     "places": 1022
+    },
+    "pre_priv": {
+     "eff": 5252,
+     "filles": 2595,
+     "salles": 134,
+     "ens": 149,
+     "etab": 55,
+     "places": 4153
+    },
+    "pri_pub": {
+     "eff": 53464,
+     "filles": 27257,
+     "places": 19583,
+     "ens": 1055
+    },
+    "pri_priv": {
+     "eff": 12264,
+     "filles": 6207,
+     "places": 12304,
+     "ens": 315
+    },
+    "col_pub": {
+     "eff": 6166,
+     "filles": 3384,
+     "ens": 232,
+     "places": 3909
+    },
+    "col_priv": {
+     "eff": 5710,
+     "filles": 2929,
+     "places": 5965
+    },
+    "lyc_pub": {
+     "ens": 105
+    },
+    "lyc_priv": {
+     "ens": 160
+    }
+   }
+  },
+  "IVOHIBE": {
+   "nom": "IVOHIBE",
+   "dren_pdf": "IHOROMBE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2642,
+     "filles": 1357,
+     "salles": 30,
+     "ens": 121,
+     "etab": 98,
+     "places": 329
+    },
+    "pre_priv": {
+     "eff": 248,
+     "filles": 135,
+     "salles": 6,
+     "ens": 7,
+     "etab": 3,
+     "places": 230
+    },
+    "pri_pub": {
+     "eff": 15671,
+     "filles": 7699,
+     "places": 6754,
+     "ens": 493
+    },
+    "pri_priv": {
+     "eff": 447,
+     "filles": 219,
+     "places": 748,
+     "ens": 14
+    },
+    "col_pub": {
+     "eff": 1546,
+     "filles": 650,
+     "ens": 80,
+     "places": 1090
+    },
+    "col_priv": {
+     "eff": 269,
+     "filles": 133,
+     "places": 444
+    },
+    "lyc_pub": {
+     "ens": 21
+    },
+    "lyc_priv": {
+     "ens": 9
+    }
+   }
+  },
+  "ARIVONIMAMO": {
+   "nom": "ARIVONIMAMO",
+   "dren_pdf": "ITASY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3767,
+     "filles": 1881,
+     "salles": 138,
+     "ens": 184,
+     "etab": 128,
+     "places": 2941
+    },
+    "pre_priv": {
+     "eff": 4809,
+     "filles": 2426,
+     "salles": 152,
+     "ens": 157,
+     "etab": 79,
+     "places": 5249
+    },
+    "pri_pub": {
+     "eff": 40070,
+     "filles": 19307,
+     "places": 31129,
+     "ens": 1294
+    },
+    "pri_priv": {
+     "eff": 25351,
+     "filles": 12385,
+     "places": 27137,
+     "ens": 746
+    },
+    "col_pub": {
+     "eff": 11693,
+     "filles": 6332,
+     "ens": 635,
+     "places": 10228
+    },
+    "col_priv": {
+     "eff": 6831,
+     "filles": 3490,
+     "places": 7773
+    },
+    "lyc_pub": {
+     "ens": 271
+    },
+    "lyc_priv": {
+     "ens": 152
+    }
+   }
+  },
+  "MIARINARIVO": {
+   "nom": "MIARINARIVO",
+   "dren_pdf": "ITASY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3908,
+     "filles": 1959,
+     "salles": 141,
+     "ens": 151,
+     "etab": 124,
+     "places": 2838
+    },
+    "pre_priv": {
+     "eff": 2475,
+     "filles": 1234,
+     "salles": 80,
+     "ens": 82,
+     "etab": 45,
+     "places": 2688
+    },
+    "pri_pub": {
+     "eff": 33566,
+     "filles": 16334,
+     "places": 25807,
+     "ens": 962
+    },
+    "pri_priv": {
+     "eff": 23743,
+     "filles": 11722,
+     "places": 24224,
+     "ens": 665
+    },
+    "col_pub": {
+     "eff": 7975,
+     "filles": 4250,
+     "ens": 325,
+     "places": 6869
+    },
+    "col_priv": {
+     "eff": 6314,
+     "filles": 3354,
+     "places": 7575
+    },
+    "lyc_pub": {
+     "ens": 143
+    },
+    "lyc_priv": {
+     "ens": 136
+    }
+   }
+  },
+  "SOAVINANDRIANA": {
+   "nom": "SOAVINANDRIANA",
+   "dren_pdf": "ITASY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2623,
+     "filles": 1293,
+     "salles": 91,
+     "ens": 120,
+     "etab": 86,
+     "places": 1681
+    },
+    "pre_priv": {
+     "eff": 1330,
+     "filles": 639,
+     "salles": 36,
+     "ens": 41,
+     "etab": 19,
+     "places": 1645
+    },
+    "pri_pub": {
+     "eff": 34003,
+     "filles": 16720,
+     "places": 21673,
+     "ens": 948
+    },
+    "pri_priv": {
+     "eff": 17548,
+     "filles": 8594,
+     "places": 15614,
+     "ens": 476
+    },
+    "col_pub": {
+     "eff": 8907,
+     "filles": 4776,
+     "ens": 377,
+     "places": 6928
+    },
+    "col_priv": {
+     "eff": 4048,
+     "filles": 2075,
+     "places": 4150
+    },
+    "lyc_pub": {
+     "ens": 89
+    },
+    "lyc_priv": {
+     "ens": 111
+    }
+   }
+  },
+  "AMBATOMAINTY": {
+   "nom": "AMBATOMAINTY",
+   "dren_pdf": "MELAKY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 847,
+     "filles": 447,
+     "salles": 22,
+     "ens": 31,
+     "etab": 26,
+     "places": 271
+    },
+    "pre_priv": {
+     "eff": 187,
+     "filles": 90,
+     "salles": 5,
+     "ens": 6,
+     "etab": 2,
+     "places": 170
+    },
+    "pri_pub": {
+     "eff": 7852,
+     "filles": 3945,
+     "places": 2823,
+     "ens": 169
+    },
+    "pri_priv": {
+     "eff": 611,
+     "filles": 289,
+     "places": 340,
+     "ens": 18
+    },
+    "col_pub": {
+     "eff": 1036,
+     "filles": 480,
+     "ens": 43,
+     "places": 869
+    },
+    "col_priv": {
+     "eff": 174,
+     "filles": 89,
+     "places": 255
+    },
+    "lyc_pub": {
+     "ens": 20
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "ANTSALOVA": {
+   "nom": "ANTSALOVA",
+   "dren_pdf": "MELAKY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 408,
+     "filles": 221,
+     "salles": 6,
+     "ens": 14,
+     "etab": 8,
+     "places": 134
+    },
+    "pre_priv": {
+     "eff": 252,
+     "filles": 149,
+     "salles": 8,
+     "ens": 9,
+     "etab": 4,
+     "places": 241
+    },
+    "pri_pub": {
+     "eff": 16372,
+     "filles": 8206,
+     "places": 5394,
+     "ens": 286
+    },
+    "pri_priv": {
+     "eff": 514,
+     "filles": 260,
+     "places": 471,
+     "ens": 20
+    },
+    "col_pub": {
+     "eff": 1886,
+     "filles": 890,
+     "ens": 51,
+     "places": 883
+    },
+    "col_priv": {
+     "eff": 127,
+     "filles": 70,
+     "places": 220
+    },
+    "lyc_pub": {
+     "ens": 17
+    },
+    "lyc_priv": {
+     "ens": 0
+    }
+   }
+  },
+  "BESALAMPY": {
+   "nom": "BESALAMPY",
+   "dren_pdf": "MELAKY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1311,
+     "filles": 673,
+     "salles": 26,
+     "ens": 46,
+     "etab": 33,
+     "places": 33
+    },
+    "pre_priv": {
+     "eff": 244,
+     "filles": 129,
+     "salles": 8,
+     "ens": 10,
+     "etab": 6,
+     "places": 296
+    },
+    "pri_pub": {
+     "eff": 14239,
+     "filles": 7222,
+     "places": 3438,
+     "ens": 227
+    },
+    "pri_priv": {
+     "eff": 1012,
+     "filles": 503,
+     "places": 944,
+     "ens": 30
+    },
+    "col_pub": {
+     "eff": 947,
+     "filles": 452,
+     "ens": 49,
+     "places": 594
+    },
+    "col_priv": {
+     "eff": 372,
+     "filles": 200,
+     "places": 458
+    },
+    "lyc_pub": {
+     "ens": 17
+    },
+    "lyc_priv": {
+     "ens": 8
+    }
+   }
+  },
+  "MAINTIRANO": {
+   "nom": "MAINTIRANO",
+   "dren_pdf": "MELAKY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1601,
+     "filles": 849,
+     "salles": 24,
+     "ens": 56,
+     "etab": 36,
+     "places": 356
+    },
+    "pre_priv": {
+     "eff": 1440,
+     "filles": 724,
+     "salles": 38,
+     "ens": 50,
+     "etab": 14,
+     "places": 1122
+    },
+    "pri_pub": {
+     "eff": 17436,
+     "filles": 9001,
+     "places": 6938,
+     "ens": 298
+    },
+    "pri_priv": {
+     "eff": 2702,
+     "filles": 1376,
+     "places": 3056,
+     "ens": 82
+    },
+    "col_pub": {
+     "eff": 3099,
+     "filles": 1632,
+     "ens": 77,
+     "places": 1621
+    },
+    "col_priv": {
+     "eff": 956,
+     "filles": 498,
+     "places": 889
+    },
+    "lyc_pub": {
+     "ens": 22
+    },
+    "lyc_priv": {
+     "ens": 61
+    }
+   }
+  },
+  "MORAFENOBE": {
+   "nom": "MORAFENOBE",
+   "dren_pdf": "MELAKY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 747,
+     "filles": 388,
+     "salles": 9,
+     "ens": 32,
+     "etab": 20,
+     "places": 148
+    },
+    "pre_priv": {
+     "eff": 128,
+     "filles": 68,
+     "salles": 2,
+     "ens": 4,
+     "etab": 1,
+     "places": 83
+    },
+    "pri_pub": {
+     "eff": 6898,
+     "filles": 3530,
+     "places": 1978,
+     "ens": 172
+    },
+    "pri_priv": {
+     "eff": 476,
+     "filles": 226,
+     "places": 506,
+     "ens": 11
+    },
+    "col_pub": {
+     "eff": 662,
+     "filles": 307,
+     "ens": 34,
+     "places": 364
+    },
+    "col_priv": {
+     "eff": 167,
+     "filles": 72,
+     "places": 124
+    },
+    "lyc_pub": {
+     "ens": 11
+    },
+    "lyc_priv": {
+     "ens": 6
+    }
+   }
+  },
+  "BELOSURTSIRIBIHINA": {
+   "nom": "BELO SUR TSIRIBIHINA",
+   "dren_pdf": "MENABE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2680,
+     "filles": 1418,
+     "salles": 54,
+     "ens": 104,
+     "etab": 49,
+     "places": 1869
+    },
+    "pre_priv": {
+     "eff": 1369,
+     "filles": 666,
+     "salles": 28,
+     "ens": 27,
+     "etab": 14,
+     "places": 1796
+    },
+    "pri_pub": {
+     "eff": 26957,
+     "filles": 13720,
+     "places": 9212,
+     "ens": 495
+    },
+    "pri_priv": {
+     "eff": 4818,
+     "filles": 2495,
+     "places": 5547,
+     "ens": 101
+    },
+    "col_pub": {
+     "eff": 3705,
+     "filles": 1814,
+     "ens": 143,
+     "places": 1600
+    },
+    "col_priv": {
+     "eff": 1595,
+     "filles": 828,
+     "places": 2503
+    },
+    "lyc_pub": {
+     "ens": 35
+    },
+    "lyc_priv": {
+     "ens": 35
+    }
+   }
+  },
+  "MAHABO": {
+   "nom": "MAHABO",
+   "dren_pdf": "MENABE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1996,
+     "filles": 1063,
+     "salles": 27,
+     "ens": 75,
+     "etab": 43,
+     "places": 256
+    },
+    "pre_priv": {
+     "eff": 1766,
+     "filles": 896,
+     "salles": 46,
+     "ens": 49,
+     "etab": 27,
+     "places": 1456
+    },
+    "pri_pub": {
+     "eff": 25609,
+     "filles": 13076,
+     "places": 7835,
+     "ens": 567
+    },
+    "pri_priv": {
+     "eff": 4612,
+     "filles": 2336,
+     "places": 4734,
+     "ens": 137
+    },
+    "col_pub": {
+     "eff": 3066,
+     "filles": 1567,
+     "ens": 134,
+     "places": 1788
+    },
+    "col_priv": {
+     "eff": 2256,
+     "filles": 1179,
+     "places": 2242
+    },
+    "lyc_pub": {
+     "ens": 74
+    },
+    "lyc_priv": {
+     "ens": 35
+    }
+   }
+  },
+  "MANJA": {
+   "nom": "MANJA",
+   "dren_pdf": "MENABE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7650,
+     "filles": 4095,
+     "salles": 39,
+     "ens": 342,
+     "etab": 99,
+     "places": 130
+    },
+    "pre_priv": {
+     "eff": 474,
+     "filles": 251,
+     "salles": 10,
+     "ens": 11,
+     "etab": 4,
+     "places": 437
+    },
+    "pri_pub": {
+     "eff": 17904,
+     "filles": 9774,
+     "places": 4813,
+     "ens": 236
+    },
+    "pri_priv": {
+     "eff": 1494,
+     "filles": 770,
+     "places": 1354,
+     "ens": 30
+    },
+    "col_pub": {
+     "eff": 1090,
+     "filles": 617,
+     "ens": 91,
+     "places": 873
+    },
+    "col_priv": {
+     "eff": 502,
+     "filles": 276,
+     "places": 513
+    },
+    "lyc_pub": {
+     "ens": 61
+    },
+    "lyc_priv": {
+     "ens": 10
+    }
+   }
+  },
+  "MIANDRIVAZO": {
+   "nom": "MIANDRIVAZO",
+   "dren_pdf": "MENABE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2832,
+     "filles": 1522,
+     "salles": 61,
+     "ens": 114,
+     "etab": 64,
+     "places": 381
+    },
+    "pre_priv": {
+     "eff": 2081,
+     "filles": 1084,
+     "salles": 49,
+     "ens": 54,
+     "etab": 30,
+     "places": 1468
+    },
+    "pri_pub": {
+     "eff": 24108,
+     "filles": 12530,
+     "places": 7933,
+     "ens": 506
+    },
+    "pri_priv": {
+     "eff": 5969,
+     "filles": 2988,
+     "places": 5835,
+     "ens": 145
+    },
+    "col_pub": {
+     "eff": 3812,
+     "filles": 1834,
+     "ens": 157,
+     "places": 1698
+    },
+    "col_priv": {
+     "eff": 1785,
+     "filles": 926,
+     "places": 1822
+    },
+    "lyc_pub": {
+     "ens": 42
+    },
+    "lyc_priv": {
+     "ens": 35
+    }
+   }
+  },
+  "MORONDAVA": {
+   "nom": "MORONDAVA",
+   "dren_pdf": "MENABE",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3418,
+     "filles": 1833,
+     "salles": 79,
+     "ens": 194,
+     "etab": 68,
+     "places": 1372
+    },
+    "pre_priv": {
+     "eff": 3450,
+     "filles": 1769,
+     "salles": 112,
+     "ens": 124,
+     "etab": 53,
+     "places": 3102
+    },
+    "pri_pub": {
+     "eff": 20161,
+     "filles": 11033,
+     "places": 11331,
+     "ens": 509
+    },
+    "pri_priv": {
+     "eff": 8911,
+     "filles": 4601,
+     "places": 9886,
+     "ens": 258
+    },
+    "col_pub": {
+     "eff": 4050,
+     "filles": 2214,
+     "ens": 196,
+     "places": 2881
+    },
+    "col_priv": {
+     "eff": 4567,
+     "filles": 2456,
+     "places": 5133
+    },
+    "lyc_pub": {
+     "ens": 90
+    },
+    "lyc_priv": {
+     "ens": 88
+    }
+   }
+  },
+  "ANDAPA": {
+   "nom": "ANDAPA",
+   "dren_pdf": "SAVA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4705,
+     "filles": 2466,
+     "salles": 133,
+     "ens": 152,
+     "etab": 113,
+     "places": 3077
+    },
+    "pre_priv": {
+     "eff": 4328,
+     "filles": 2200,
+     "salles": 136,
+     "ens": 144,
+     "etab": 84,
+     "places": 3679
+    },
+    "pri_pub": {
+     "eff": 32353,
+     "filles": 15845,
+     "places": 25117,
+     "ens": 994
+    },
+    "pri_priv": {
+     "eff": 10131,
+     "filles": 5063,
+     "places": 10275,
+     "ens": 357
+    },
+    "col_pub": {
+     "eff": 12683,
+     "filles": 6303,
+     "ens": 550,
+     "places": 9727
+    },
+    "col_priv": {
+     "eff": 5169,
+     "filles": 2667,
+     "places": 5337
+    },
+    "lyc_pub": {
+     "ens": 221
+    },
+    "lyc_priv": {
+     "ens": 135
+    }
+   }
+  },
+  "ANTALAHA": {
+   "nom": "ANTALAHA",
+   "dren_pdf": "SAVA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3061,
+     "filles": 1601,
+     "salles": 97,
+     "ens": 92,
+     "etab": 67,
+     "places": 2255
+    },
+    "pre_priv": {
+     "eff": 4308,
+     "filles": 2178,
+     "salles": 173,
+     "ens": 174,
+     "etab": 92,
+     "places": 4128
+    },
+    "pri_pub": {
+     "eff": 54781,
+     "filles": 27102,
+     "places": 37507,
+     "ens": 1139
+    },
+    "pri_priv": {
+     "eff": 10359,
+     "filles": 5268,
+     "places": 11609,
+     "ens": 366
+    },
+    "col_pub": {
+     "eff": 15255,
+     "filles": 7539,
+     "ens": 451,
+     "places": 11392
+    },
+    "col_priv": {
+     "eff": 3901,
+     "filles": 2089,
+     "places": 4794
+    },
+    "lyc_pub": {
+     "ens": 158
+    },
+    "lyc_priv": {
+     "ens": 94
+    }
+   }
+  },
+  "SAMBAVA": {
+   "nom": "SAMBAVA",
+   "dren_pdf": "SAVA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 9098,
+     "filles": 4705,
+     "salles": 251,
+     "ens": 240,
+     "etab": 179,
+     "places": 5016
+    },
+    "pre_priv": {
+     "eff": 8507,
+     "filles": 4291,
+     "salles": 296,
+     "ens": 234,
+     "etab": 138,
+     "places": 9192
+    },
+    "pri_pub": {
+     "eff": 79024,
+     "filles": 39532,
+     "places": 58524,
+     "ens": 1608
+    },
+    "pri_priv": {
+     "eff": 19908,
+     "filles": 10155,
+     "places": 22656,
+     "ens": 581
+    },
+    "col_pub": {
+     "eff": 22054,
+     "filles": 10661,
+     "ens": 725,
+     "places": 17428
+    },
+    "col_priv": {
+     "eff": 9265,
+     "filles": 4930,
+     "places": 11638
+    },
+    "lyc_pub": {
+     "ens": 197
+    },
+    "lyc_priv": {
+     "ens": 142
+    }
+   }
+  },
+  "VOHEMAR": {
+   "nom": "VOHEMAR",
+   "dren_pdf": "SAVA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4411,
+     "filles": 2302,
+     "salles": 100,
+     "ens": 126,
+     "etab": 92,
+     "places": 3306
+    },
+    "pre_priv": {
+     "eff": 5578,
+     "filles": 2909,
+     "salles": 174,
+     "ens": 177,
+     "etab": 107,
+     "places": 5005
+    },
+    "pri_pub": {
+     "eff": 63328,
+     "filles": 31176,
+     "places": 54218,
+     "ens": 1409
+    },
+    "pri_priv": {
+     "eff": 14381,
+     "filles": 7332,
+     "places": 16803,
+     "ens": 453
+    },
+    "col_pub": {
+     "eff": 13471,
+     "filles": 6483,
+     "ens": 493,
+     "places": 12288
+    },
+    "col_priv": {
+     "eff": 5378,
+     "filles": 2829,
+     "places": 6698
+    },
+    "lyc_pub": {
+     "ens": 147
+    },
+    "lyc_priv": {
+     "ens": 89
+    }
+   }
+  },
+  "ANALALAVA": {
+   "nom": "ANALALAVA",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7805,
+     "filles": 4082,
+     "salles": 231,
+     "ens": 402,
+     "etab": 258,
+     "places": 2571
+    },
+    "pre_priv": {
+     "eff": 1563,
+     "filles": 810,
+     "salles": 38,
+     "ens": 43,
+     "etab": 34,
+     "places": 1510
+    },
+    "pri_pub": {
+     "eff": 45185,
+     "filles": 23216,
+     "places": 29455,
+     "ens": 1366
+    },
+    "pri_priv": {
+     "eff": 6780,
+     "filles": 3453,
+     "places": 5581,
+     "ens": 144
+    },
+    "col_pub": {
+     "eff": 8082,
+     "filles": 4354,
+     "ens": 385,
+     "places": 5935
+    },
+    "col_priv": {
+     "eff": 2717,
+     "filles": 1382,
+     "places": 2397
+    },
+    "lyc_pub": {
+     "ens": 134
+    },
+    "lyc_priv": {
+     "ens": 38
+    }
+   }
+  },
+  "ANTSOHIHY": {
+   "nom": "ANTSOHIHY",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7281,
+     "filles": 3778,
+     "salles": 234,
+     "ens": 412,
+     "etab": 199,
+     "places": 2906
+    },
+    "pre_priv": {
+     "eff": 2512,
+     "filles": 1246,
+     "salles": 67,
+     "ens": 82,
+     "etab": 36,
+     "places": 2379
+    },
+    "pri_pub": {
+     "eff": 32755,
+     "filles": 16904,
+     "places": 20409,
+     "ens": 1217
+    },
+    "pri_priv": {
+     "eff": 7080,
+     "filles": 3542,
+     "places": 7156,
+     "ens": 189
+    },
+    "col_pub": {
+     "eff": 8962,
+     "filles": 5168,
+     "ens": 583,
+     "places": 6920
+    },
+    "col_priv": {
+     "eff": 3193,
+     "filles": 1674,
+     "places": 3506
+    },
+    "lyc_pub": {
+     "ens": 213
+    },
+    "lyc_priv": {
+     "ens": 60
+    }
+   }
+  },
+  "BEALANANA": {
+   "nom": "BEALANANA",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6753,
+     "filles": 3500,
+     "salles": 189,
+     "ens": 303,
+     "etab": 232,
+     "places": 2193
+    },
+    "pre_priv": {
+     "eff": 2670,
+     "filles": 1374,
+     "salles": 74,
+     "ens": 80,
+     "etab": 65,
+     "places": 2105
+    },
+    "pri_pub": {
+     "eff": 35203,
+     "filles": 17411,
+     "places": 33017,
+     "ens": 1475
+    },
+    "pri_priv": {
+     "eff": 10589,
+     "filles": 5213,
+     "places": 11663,
+     "ens": 295
+    },
+    "col_pub": {
+     "eff": 12431,
+     "filles": 6606,
+     "ens": 584,
+     "places": 8731
+    },
+    "col_priv": {
+     "eff": 5065,
+     "filles": 2551,
+     "places": 5966
+    },
+    "lyc_pub": {
+     "ens": 193
+    },
+    "lyc_priv": {
+     "ens": 77
+    }
+   }
+  },
+  "BEFANDRIANANORD": {
+   "nom": "BEFANDRIANA NORD",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 13803,
+     "filles": 7091,
+     "salles": 406,
+     "ens": 660,
+     "etab": 404,
+     "places": 5901
+    },
+    "pre_priv": {
+     "eff": 1497,
+     "filles": 760,
+     "salles": 55,
+     "ens": 48,
+     "etab": 32,
+     "places": 1379
+    },
+    "pri_pub": {
+     "eff": 54244,
+     "filles": 27008,
+     "places": 47285,
+     "ens": 1868
+    },
+    "pri_priv": {
+     "eff": 6522,
+     "filles": 3219,
+     "places": 7086,
+     "ens": 165
+    },
+    "col_pub": {
+     "eff": 18053,
+     "filles": 9409,
+     "ens": 1122,
+     "places": 15689
+    },
+    "col_priv": {
+     "eff": 4285,
+     "filles": 2137,
+     "places": 5959
+    },
+    "lyc_pub": {
+     "ens": 282
+    },
+    "lyc_priv": {
+     "ens": 73
+    }
+   }
+  },
+  "MAMPIKONY": {
+   "nom": "MAMPIKONY",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3243,
+     "filles": 1662,
+     "salles": 52,
+     "ens": 194,
+     "etab": 127,
+     "places": 762
+    },
+    "pre_priv": {
+     "eff": 2084,
+     "filles": 1080,
+     "salles": 64,
+     "ens": 72,
+     "etab": 41,
+     "places": 2276
+    },
+    "pri_pub": {
+     "eff": 31377,
+     "filles": 15985,
+     "places": 13232,
+     "ens": 792
+    },
+    "pri_priv": {
+     "eff": 7943,
+     "filles": 3945,
+     "places": 7551,
+     "ens": 212
+    },
+    "col_pub": {
+     "eff": 7601,
+     "filles": 3528,
+     "ens": 342,
+     "places": 4040
+    },
+    "col_priv": {
+     "eff": 3420,
+     "filles": 1784,
+     "places": 3786
+    },
+    "lyc_pub": {
+     "ens": 153
+    },
+    "lyc_priv": {
+     "ens": 79
+    }
+   }
+  },
+  "MANDRITSARA": {
+   "nom": "MANDRITSARA",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 12856,
+     "filles": 6631,
+     "salles": 436,
+     "ens": 597,
+     "etab": 399,
+     "places": 1950
+    },
+    "pre_priv": {
+     "eff": 2860,
+     "filles": 1478,
+     "salles": 88,
+     "ens": 96,
+     "etab": 42,
+     "places": 2509
+    },
+    "pri_pub": {
+     "eff": 64704,
+     "filles": 32506,
+     "places": 51680,
+     "ens": 2202
+    },
+    "pri_priv": {
+     "eff": 8305,
+     "filles": 4234,
+     "places": 8709,
+     "ens": 265
+    },
+    "col_pub": {
+     "eff": 17352,
+     "filles": 8956,
+     "ens": 815,
+     "places": 14299
+    },
+    "col_priv": {
+     "eff": 6073,
+     "filles": 2937,
+     "places": 6427
+    },
+    "lyc_pub": {
+     "ens": 201
+    },
+    "lyc_priv": {
+     "ens": 119
+    }
+   }
+  },
+  "PORTBERGE": {
+   "nom": "PORT BERGE",
+   "dren_pdf": "SOFIA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 7141,
+     "filles": 3793,
+     "salles": 136,
+     "ens": 373,
+     "etab": 256,
+     "places": 1720
+    },
+    "pre_priv": {
+     "eff": 1897,
+     "filles": 997,
+     "salles": 66,
+     "ens": 74,
+     "etab": 34,
+     "places": 1660
+    },
+    "pri_pub": {
+     "eff": 57132,
+     "filles": 29866,
+     "places": 25919,
+     "ens": 1800
+    },
+    "pri_priv": {
+     "eff": 6637,
+     "filles": 3285,
+     "places": 6462,
+     "ens": 224
+    },
+    "col_pub": {
+     "eff": 10386,
+     "filles": 5476,
+     "ens": 753,
+     "places": 6881
+    },
+    "col_priv": {
+     "eff": 5146,
+     "filles": 2643,
+     "places": 4608
+    },
+    "lyc_pub": {
+     "ens": 141
+    },
+    "lyc_priv": {
+     "ens": 118
+    }
+   }
+  },
+  "AMBATOLAMPY": {
+   "nom": "AMBATOLAMPY",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2455,
+     "filles": 1271,
+     "salles": 100,
+     "ens": 100,
+     "etab": 75,
+     "places": 1761
+    },
+    "pre_priv": {
+     "eff": 2675,
+     "filles": 1328,
+     "salles": 100,
+     "ens": 108,
+     "etab": 57,
+     "places": 3006
+    },
+    "pri_pub": {
+     "eff": 37355,
+     "filles": 18372,
+     "places": 27445,
+     "ens": 885
+    },
+    "pri_priv": {
+     "eff": 19666,
+     "filles": 9551,
+     "places": 20038,
+     "ens": 540
+    },
+    "col_pub": {
+     "eff": 11806,
+     "filles": 6775,
+     "ens": 437,
+     "places": 9967
+    },
+    "col_priv": {
+     "eff": 3871,
+     "filles": 1974,
+     "places": 4789
+    },
+    "lyc_pub": {
+     "ens": 166
+    },
+    "lyc_priv": {
+     "ens": 106
+    }
+   }
+  },
+  "ANTANIFOTSY": {
+   "nom": "ANTANIFOTSY",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1538,
+     "filles": 765,
+     "salles": 50,
+     "ens": 54,
+     "etab": 47,
+     "places": 1155
+    },
+    "pre_priv": {
+     "eff": 1736,
+     "filles": 848,
+     "salles": 66,
+     "ens": 54,
+     "etab": 29,
+     "places": 1699
+    },
+    "pri_pub": {
+     "eff": 54535,
+     "filles": 26421,
+     "places": 41316,
+     "ens": 1267
+    },
+    "pri_priv": {
+     "eff": 24918,
+     "filles": 12048,
+     "places": 25173,
+     "ens": 612
+    },
+    "col_pub": {
+     "eff": 13069,
+     "filles": 7200,
+     "ens": 553,
+     "places": 10468
+    },
+    "col_priv": {
+     "eff": 5500,
+     "filles": 2775,
+     "places": 5598
+    },
+    "lyc_pub": {
+     "ens": 137
+    },
+    "lyc_priv": {
+     "ens": 181
+    }
+   }
+  },
+  "ANTSIRABEI": {
+   "nom": "ANTSIRABE I",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2453,
+     "filles": 1266,
+     "salles": 72,
+     "ens": 93,
+     "etab": 53,
+     "places": 2058
+    },
+    "pre_priv": {
+     "eff": 11315,
+     "filles": 5622,
+     "salles": 447,
+     "ens": 489,
+     "etab": 163,
+     "places": 13213
+    },
+    "pri_pub": {
+     "eff": 14724,
+     "filles": 7106,
+     "places": 11022,
+     "ens": 338
+    },
+    "pri_priv": {
+     "eff": 26146,
+     "filles": 12762,
+     "places": 28127,
+     "ens": 950
+    },
+    "col_pub": {
+     "eff": 6761,
+     "filles": 3647,
+     "ens": 274,
+     "places": 6257
+    },
+    "col_priv": {
+     "eff": 14803,
+     "filles": 7541,
+     "places": 16972
+    },
+    "lyc_pub": {
+     "ens": 173
+    },
+    "lyc_priv": {
+     "ens": 717
+    }
+   }
+  },
+  "ANTSIRABEII": {
+   "nom": "ANTSIRABE II",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 3210,
+     "filles": 1608,
+     "salles": 128,
+     "ens": 131,
+     "etab": 121,
+     "places": 2647
+    },
+    "pre_priv": {
+     "eff": 3097,
+     "filles": 1562,
+     "salles": 103,
+     "ens": 96,
+     "etab": 61,
+     "places": 2967
+    },
+    "pri_pub": {
+     "eff": 52840,
+     "filles": 25848,
+     "places": 41055,
+     "ens": 1224
+    },
+    "pri_priv": {
+     "eff": 33253,
+     "filles": 16235,
+     "places": 34493,
+     "ens": 760
+    },
+    "col_pub": {
+     "eff": 13568,
+     "filles": 7444,
+     "ens": 574,
+     "places": 10833
+    },
+    "col_priv": {
+     "eff": 8467,
+     "filles": 4347,
+     "places": 10251
+    },
+    "lyc_pub": {
+     "ens": 278
+    },
+    "lyc_priv": {
+     "ens": 219
+    }
+   }
+  },
+  "BETAFO": {
+   "nom": "BETAFO",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 2480,
+     "filles": 1263,
+     "salles": 91,
+     "ens": 101,
+     "etab": 80,
+     "places": 1757
+    },
+    "pre_priv": {
+     "eff": 1063,
+     "filles": 551,
+     "salles": 31,
+     "ens": 41,
+     "etab": 15,
+     "places": 1218
+    },
+    "pri_pub": {
+     "eff": 44594,
+     "filles": 21788,
+     "places": 30822,
+     "ens": 1239
+    },
+    "pri_priv": {
+     "eff": 22816,
+     "filles": 11122,
+     "places": 22172,
+     "ens": 572
+    },
+    "col_pub": {
+     "eff": 12218,
+     "filles": 6467,
+     "ens": 566,
+     "places": 8031
+    },
+    "col_priv": {
+     "eff": 4647,
+     "filles": 2202,
+     "places": 5127
+    },
+    "lyc_pub": {
+     "ens": 154
+    },
+    "lyc_priv": {
+     "ens": 154
+    }
+   }
+  },
+  "FARATSIHO": {
+   "nom": "FARATSIHO",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1686,
+     "filles": 837,
+     "salles": 78,
+     "ens": 78,
+     "etab": 75,
+     "places": 1610
+    },
+    "pre_priv": {
+     "eff": 475,
+     "filles": 234,
+     "salles": 20,
+     "ens": 19,
+     "etab": 11,
+     "places": 441
+    },
+    "pri_pub": {
+     "eff": 25172,
+     "filles": 12347,
+     "places": 22479,
+     "ens": 714
+    },
+    "pri_priv": {
+     "eff": 19756,
+     "filles": 9533,
+     "places": 21208,
+     "ens": 558
+    },
+    "col_pub": {
+     "eff": 7078,
+     "filles": 4072,
+     "ens": 303,
+     "places": 5347
+    },
+    "col_priv": {
+     "eff": 5511,
+     "filles": 2815,
+     "places": 5884
+    },
+    "lyc_pub": {
+     "ens": 141
+    },
+    "lyc_priv": {
+     "ens": 86
+    }
+   }
+  },
+  "MANDOTO": {
+   "nom": "MANDOTO",
+   "dren_pdf": "VAKINANKARATRA",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 1093,
+     "filles": 549,
+     "salles": 51,
+     "ens": 47,
+     "etab": 43,
+     "places": 824
+    },
+    "pre_priv": {
+     "eff": 691,
+     "filles": 342,
+     "salles": 21,
+     "ens": 21,
+     "etab": 10,
+     "places": 978
+    },
+    "pri_pub": {
+     "eff": 29054,
+     "filles": 14358,
+     "places": 19462,
+     "ens": 720
+    },
+    "pri_priv": {
+     "eff": 12881,
+     "filles": 6255,
+     "places": 11830,
+     "ens": 303
+    },
+    "col_pub": {
+     "eff": 5460,
+     "filles": 3054,
+     "ens": 177,
+     "places": 4111
+    },
+    "col_priv": {
+     "eff": 3916,
+     "filles": 1937,
+     "places": 4826
+    },
+    "lyc_pub": {
+     "ens": 58
+    },
+    "lyc_priv": {
+     "ens": 69
+    }
+   }
+  },
+  "IFANADIANA": {
+   "nom": "IFANADIANA",
+   "dren_pdf": "VATOVAVY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 4888,
+     "filles": 2389,
+     "salles": 226,
+     "ens": 237,
+     "etab": 130,
+     "places": 3663
+    },
+    "pre_priv": {
+     "eff": 808,
+     "filles": 395,
+     "salles": 22,
+     "ens": 29,
+     "etab": 10,
+     "places": 893
+    },
+    "pri_pub": {
+     "eff": 58366,
+     "filles": 28692,
+     "places": 35924,
+     "ens": 1265
+    },
+    "pri_priv": {
+     "eff": 1997,
+     "filles": 984,
+     "places": 2211,
+     "ens": 56
+    },
+    "col_pub": {
+     "eff": 5522,
+     "filles": 2675,
+     "ens": 237,
+     "places": 4022
+    },
+    "col_priv": {
+     "eff": 813,
+     "filles": 404,
+     "places": 1025
+    },
+    "lyc_pub": {
+     "ens": 70
+    },
+    "lyc_priv": {
+     "ens": 32
+    }
+   }
+  },
+  "MANANJARY": {
+   "nom": "MANANJARY",
+   "dren_pdf": "VATOVAVY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 8562,
+     "filles": 4394,
+     "salles": 237,
+     "ens": 290,
+     "etab": 225,
+     "places": 1667
+    },
+    "pre_priv": {
+     "eff": 3027,
+     "filles": 1527,
+     "salles": 61,
+     "ens": 87,
+     "etab": 26,
+     "places": 3031
+    },
+    "pri_pub": {
+     "eff": 83771,
+     "filles": 41703,
+     "places": 33915,
+     "ens": 1760
+    },
+    "pri_priv": {
+     "eff": 5573,
+     "filles": 2845,
+     "places": 5307,
+     "ens": 160
+    },
+    "col_pub": {
+     "eff": 9628,
+     "filles": 4758,
+     "ens": 419,
+     "places": 6389
+    },
+    "col_priv": {
+     "eff": 2893,
+     "filles": 1485,
+     "places": 2765
+    },
+    "lyc_pub": {
+     "ens": 138
+    },
+    "lyc_priv": {
+     "ens": 82
+    }
+   }
+  },
+  "NOSYVARIKA": {
+   "nom": "NOSY VARIKA",
+   "dren_pdf": "VATOVAVY",
+   "indicateurs": {
+    "pre_pub": {
+     "eff": 6883,
+     "filles": 3486,
+     "salles": 173,
+     "ens": 260,
+     "etab": 166,
+     "places": 1960
+    },
+    "pre_priv": {
+     "eff": 1354,
+     "filles": 672,
+     "salles": 42,
+     "ens": 38,
+     "etab": 23,
+     "places": 1061
+    },
+    "pri_pub": {
+     "eff": 103072,
+     "filles": 51345,
+     "places": 52648,
+     "ens": 2089
+    },
+    "pri_priv": {
+     "eff": 4468,
+     "filles": 2237,
+     "places": 3536,
+     "ens": 112
+    },
+    "col_pub": {
+     "eff": 11226,
+     "filles": 5293,
+     "ens": 478,
+     "places": 8076
+    },
+    "col_priv": {
+     "eff": 1783,
+     "filles": 894,
+     "places": 1535
+    },
+    "lyc_pub": {
+     "ens": 108
+    },
+    "lyc_priv": {
+     "ens": 56
+    }
+   }
+  }
+ }
+}
