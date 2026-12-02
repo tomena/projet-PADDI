@@ -1,0 +1,316 @@
+/**
+ * EducationIndicateurs.tsx — indicateurs d'éducation de l'Annuaire statistique MEN 2025-2026.
+ *
+ * Lecture : pour chaque indicateur, la valeur de la zone (point), la moyenne nationale (trait),
+ * l'étendue observée entre DREN (barre grise) et le rang de la DREN (1 = situation la plus favorable).
+ * Aucune norme n'est supposée, sauf la convention UNESCO de parité (0,97 à 1,03).
+ *
+ * Données : DREN uniquement. Pour un district ou une commune, ce sont les valeurs de la DREN parente.
+ */
+import { useMemo, useState } from "react";
+import {
+  INDICATEURS, ANNUAIRE_META, NATIONAL, trouverDren, lireIndicateur, chiffresCles, partPrive, partFilles,
+  lectureParite, effectifFaible,
+  type Niv, type Secteur, type Milieu, type Position, type Indicateur, type LectureParite,
+} from "./educationAnnuaire";
+
+const FR = {
+  titre: "Éducation : indicateurs de l'annuaire scolaire",
+  sousTitre: "Année scolaire 2025-2026 · Source : Ministère de l'Éducation nationale",
+  niveauDonnee: "Niveau des données : DREN {dren} (région scolaire).",
+  niveauDonneeAmont: "L'annuaire ne publie pas ces indicateurs à l'échelle du district ou de la commune : les valeurs sont celles de la DREN {dren}, qui contient la zone choisie.",
+  nonDispo: "L'annuaire ne contient pas de données pour la région « {region} ». Vérifiez que son nom correspond à une DREN (23 DREN publiées).",
+  choisir: "Sélectionnez une région pour afficher les indicateurs d'éducation.",
+  niveaux: { pre: "Préscolaire", pri: "Primaire", col: "Collège", lyc: "Lycée" },
+  secteurs: { public_prive: "Public + privé", public: "Public", prive: "Privé" },
+  milieux: { total: "Ensemble", rural: "Rural", urbain: "Urbain" },
+  kpi: { eff: "Élèves", ens: "Enseignants", etab: "Établissements", salles: "Salles de classe" },
+  partPrive: "Part du privé dans les effectifs : {p} %",
+  partFilles: "Filles : {p} % des élèves",
+  handicapN: "{n} élèves en situation de handicap déclarés",
+  faible: "Effectif faible : à interpréter avec prudence.",
+  aucune: "Aucune donnée pour cette combinaison.",
+  vide: "Pas de valeur",
+  totalSeulement: "Publié seulement pour « Ensemble » (rural + urbain).",
+  national: "National",
+  rang: "Rang {r} sur {n}",
+  position: { favorable: "Plus favorable", intermediaire: "Intermédiaire", defavorable: "Moins favorable", neutre: "Contexte" },
+  parite: { parite: "Parité", filles: "Disparité au détriment des filles", garcons: "Disparité au détriment des garçons" },
+  vsNat: { plus: "{p} % au-dessus du national", moins: "{p} % en dessous du national", egal: "Proche du national" },
+  etendue: "Étendue entre DREN : {a} – {b}",
+  exporter: "Exporter (CSV)",
+  ind: {
+    ptr: { nom: "Élèves par enseignant", unite: "élèves / enseignant", def: "Nombre moyen d'élèves pour un enseignant. Plus il est bas, plus l'encadrement est favorable.", f: "Effectifs ÷ personnel enseignant" },
+    classe: { nom: "Élèves par salle de classe", unite: "élèves / salle", def: "Nombre moyen d'élèves pour une salle de classe. Plus il est bas, moins les classes sont chargées.", f: "Effectifs ÷ salles de classe" },
+    places: { nom: "Places assises pour 100 élèves", unite: "places / 100 élèves", def: "Au-dessous de 100, des élèves n'ont pas de place assise. Plus c'est haut, mieux c'est.", f: "Places assises ÷ effectifs × 100" },
+    redoublement: { nom: "Part de redoublants", unite: "% des élèves", def: "Part des élèves qui redoublent leur classe. Plus elle est basse, mieux c'est.", f: "Redoublants ÷ effectifs × 100" },
+    bac: { nom: "Réussite au baccalauréat 2025", unite: "% des inscrits", def: "Part des candidats inscrits au BACC (session 2025) qui ont été admis.", f: "Admis ÷ inscrits au BACC × 100" },
+    parite: { nom: "Parité filles / garçons", unite: "filles pour 1 garçon", def: "Nombre de filles pour un garçon dans les effectifs. Entre 0,97 et 1,03, on parle de parité (convention UNESCO).", f: "Filles ÷ garçons" },
+    handicap: { nom: "Élèves en situation de handicap", unite: "% des élèves", def: "Part des élèves identifiés comme étant en situation de handicap. Une valeur basse peut refléter un repérage insuffisant plutôt qu'une absence de besoins : elle n'est pas classée.", f: "Élèves en situation de handicap ÷ effectifs × 100" },
+    taille: { nom: "Élèves par établissement", unite: "élèves / établissement", def: "Taille moyenne d'un établissement. Information de contexte, sans jugement.", f: "Effectifs ÷ établissements fonctionnels" },
+  },
+  methode: "Méthode, définitions et limites",
+  limites: [
+    "Données administratives déclarées par les établissements, agrégées par DREN. Une moyenne régionale peut cacher de grands écarts entre communes.",
+    "Il s'agit de ratios de moyens (encadrement, locaux, mobilier), de résultats et de parité, pas de taux de scolarisation : l'annuaire ne donne pas la population en âge scolaire.",
+    "Le rang compare les DREN entre elles pour le même secteur et le même milieu. Le premier tiers est dit « plus favorable », le dernier « moins favorable ». Aucun seuil officiel n'est utilisé. Les indicateurs de contexte (taille, handicap) ne sont pas classés.",
+    "La parité suit la convention UNESCO : un indice filles ÷ garçons entre 0,97 et 1,03 est considéré comme la parité.",
+    "Une place assise n'est pas une capacité d'accueil mesurée : elle compte le mobilier déclaré, pas la taille des salles.",
+    "« Ensemble » additionne rural et urbain. Pour un secteur ou un milieu peu présent, les petits effectifs rendent les ratios instables.",
+  ],
+  source: "Source : {s}. Tableaux par DREN : statistiques globales, effectifs par genre, élèves en situation de handicap.",
+};
+type Txt = typeof FR;
+
+const EN: Txt = {
+  titre: "Education: school yearbook indicators",
+  sousTitre: "School year 2025-2026 · Source: Ministry of National Education",
+  niveauDonnee: "Data level: DREN {dren} (school region).",
+  niveauDonneeAmont: "The yearbook does not publish these indicators at district or commune level: values are those of DREN {dren}, which contains the selected area.",
+  nonDispo: "The yearbook has no data for the region “{region}”. Check that its name matches one of the 23 published DRENs.",
+  choisir: "Select a region to display education indicators.",
+  niveaux: { pre: "Pre-primary", pri: "Primary", col: "Lower secondary", lyc: "Upper secondary" },
+  secteurs: { public_prive: "Public + private", public: "Public", prive: "Private" },
+  milieux: { total: "All", rural: "Rural", urbain: "Urban" },
+  kpi: { eff: "Pupils", ens: "Teachers", etab: "Schools", salles: "Classrooms" },
+  partPrive: "Private share of enrolment: {p} %",
+  partFilles: "Girls: {p} % of pupils",
+  handicapN: "{n} pupils with a disability reported",
+  faible: "Small numbers: interpret with caution.",
+  aucune: "No data for this combination.",
+  vide: "No value",
+  totalSeulement: "Published for “All” only (rural + urban).",
+  national: "National",
+  rang: "Rank {r} of {n}",
+  position: { favorable: "More favourable", intermediaire: "Intermediate", defavorable: "Less favourable", neutre: "Context" },
+  parite: { parite: "Parity", filles: "Disparity against girls", garcons: "Disparity against boys" },
+  vsNat: { plus: "{p} % above national", moins: "{p} % below national", egal: "Close to national" },
+  etendue: "Range across DRENs: {a} – {b}",
+  exporter: "Export (CSV)",
+  ind: {
+    ptr: { nom: "Pupils per teacher", unite: "pupils / teacher", def: "Average number of pupils for one teacher. Lower means more favourable staffing.", f: "Enrolment ÷ teaching staff" },
+    classe: { nom: "Pupils per classroom", unite: "pupils / room", def: "Average number of pupils per classroom. Lower means less crowded classes.", f: "Enrolment ÷ classrooms" },
+    places: { nom: "Seats per 100 pupils", unite: "seats / 100 pupils", def: "Below 100, some pupils have no seat. Higher is better.", f: "Seats ÷ enrolment × 100" },
+    redoublement: { nom: "Repeater share", unite: "% of pupils", def: "Share of pupils repeating their grade. Lower is better.", f: "Repeaters ÷ enrolment × 100" },
+    bac: { nom: "Baccalaureate pass rate 2025", unite: "% of candidates", def: "Share of registered BACC candidates (2025 session) who passed.", f: "Passed ÷ registered × 100" },
+    parite: { nom: "Girls / boys parity", unite: "girls per 1 boy", def: "Number of girls for one boy in enrolment. Between 0.97 and 1.03 is parity (UNESCO convention).", f: "Girls ÷ boys" },
+    handicap: { nom: "Pupils with a disability", unite: "% of pupils", def: "Share of pupils identified as having a disability. A low value may reflect under-identification rather than low needs: it is not ranked.", f: "Pupils with a disability ÷ enrolment × 100" },
+    taille: { nom: "Pupils per school", unite: "pupils / school", def: "Average school size. Context only, no judgement.", f: "Enrolment ÷ functioning schools" },
+  },
+  methode: "Method, definitions and limits",
+  limites: [
+    "Administrative data reported by schools, aggregated by DREN. A regional average can hide large gaps between communes.",
+    "These are ratios of resources (staffing, rooms, furniture), results and parity, not enrolment rates: the yearbook gives no school-age population.",
+    "The rank compares DRENs with each other for the same sector and area. The top third is “more favourable”, the bottom third “less favourable”. No official threshold is used. Context indicators (size, disability) are not ranked.",
+    "Parity follows the UNESCO convention: a girls ÷ boys index between 0.97 and 1.03 is considered parity.",
+    "A seat is not a measured capacity: it counts declared furniture, not room size.",
+    "“All” adds rural and urban. For a sector or area with few pupils, small numbers make ratios unstable.",
+  ],
+  source: "Source: {s}. Tables by DREN: global statistics, enrolment by gender, pupils with a disability.",
+};
+
+const TEXTES: Record<string, Txt> = { fr: FR, en: EN };
+// Malgache : ajoutez ici TEXTES.mg = { ... } sur le modèle de FR. En attendant, le français s'affiche.
+const LOCALES: Record<string, string> = { fr: "fr-FR", en: "en-GB", mg: "fr-FR" };
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+
+const COUL: Record<Position, string> = { favorable: "#2f7d4f", intermediaire: "#c58a1b", defavorable: "#b23a2e", neutre: "#5b6770" };
+const COUL_PARITE: Record<LectureParite, string> = { parite: "#2f7d4f", filles: "#b23a2e", garcons: "#c58a1b" };
+
+export default function EducationIndicateurs({
+  region, niveauZone, lang,
+}: {
+  region: string | null;
+  niveauZone: "ADM1" | "ADM2" | "ADM3" | "parcelle" | null;
+  lang: string;
+}) {
+  const t = TEXTES[lang] ?? FR;
+  const loc = LOCALES[lang] ?? "fr-FR";
+  const N = (n: number, d = 0) => n.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  const [niv, setNiv] = useState<Niv>("pri");
+  const [sec, setSec] = useState<Secteur>("public_prive");
+  const [mil, setMil] = useState<Milieu>("total");
+
+  const dren = useMemo(() => trouverDren(region), [region]);
+  const inds = useMemo(() => INDICATEURS.filter((i) => i.niveaux.includes(niv)), [niv]);
+
+  if (!region) return <p className="at-note">{t.choisir}</p>;
+  if (!dren) return <p className="at-alert" role="alert">{fill(t.nonDispo, { region })}</p>;
+
+  const cles = chiffresCles(sec, dren, mil, niv);
+  const pp = sec === "public_prive" ? partPrive(dren, mil, niv) : null;
+  const pf = cles ? partFilles(cles.eff, cles.filles) : null;
+  const faible = effectifFaible(sec, dren, mil, niv);
+
+  const exporter = () => {
+    const q = (v: string | number | null) => (v == null ? "" : `"${String(v).replace(/"/g, '""')}"`);
+    const lignes: (string | number | null)[][] = [[
+      "dren", "secteur", "milieu", "niveau", "indicateur", "valeur", "unite", "national", "rang", "sur", "position", "annee", "source",
+    ]];
+    (Object.keys(t.niveaux) as Niv[]).forEach((n) => {
+      INDICATEURS.filter((i) => i.niveaux.includes(n)).forEach((i) => {
+        const r = lireIndicateur(i, sec, dren, mil, n);
+        lignes.push([dren, t.secteurs[sec], t.milieux[mil], t.niveaux[n], t.ind[i.id].nom,
+          r.valeur == null ? null : +r.valeur.toFixed(4), t.ind[i.id].unite, r.national == null ? null : +r.national.toFixed(4),
+          r.rang, r.rang == null ? null : r.sur, i.special === "parite" && r.valeur != null ? t.parite[lectureParite(r.valeur)] : t.position[r.position],
+          ANNUAIRE_META.annee, ANNUAIRE_META.source]);
+      });
+    });
+    const csv = "\uFEFF" + lignes.map((l) => l.map(q).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `education-${dren.replace(/[^A-Za-z0-9]+/g, "_")}-${sec}-${mil}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const segment = <T extends string>(valeur: T, set: (v: T) => void, options: Record<T, string>, aria: string) => (
+    <div className="ed-seg" role="group" aria-label={aria}>
+      {(Object.keys(options) as T[]).map((k) => (
+        <button key={k} type="button" aria-pressed={valeur === k} onClick={() => set(k)}>{options[k]}</button>
+      ))}
+    </div>
+  );
+
+  return (
+    <section className="at-card ed" aria-label={t.titre}>
+      <style>{CSS}</style>
+      <h3 className="ed-h">{t.titre}</h3>
+      <p className="at-sub">{t.sousTitre}</p>
+      <p className="at-note ed-lvl">
+        {niveauZone === "ADM1" ? fill(t.niveauDonnee, { dren }) : fill(t.niveauDonneeAmont, { dren })}
+      </p>
+
+      <div className="ed-ctl">
+        {segment(niv, setNiv, t.niveaux, "Niveau")}
+        {segment(sec, setSec, t.secteurs, "Secteur")}
+        {segment(mil, setMil, t.milieux, "Milieu")}
+      </div>
+
+      {!cles || cles.eff === 0 ? (
+        <p className="at-note">{t.aucune}</p>
+      ) : (
+        <>
+          <dl className="ed-kpis">
+            {(["eff", "ens", "etab", "salles"] as const).map((k) => (
+              <div key={k}><dd>{N(cles[k])}</dd><dt>{t.kpi[k]}</dt></div>
+            ))}
+          </dl>
+          <p className="at-note ed-pp">
+            {pf != null && fill(t.partFilles, { p: N(pf, 1) })}
+            {pp != null && <>{pf != null ? " · " : ""}{fill(t.partPrive, { p: N(pp, 1) })}</>}
+            {cles.hand != null && <>{" · "}{fill(t.handicapN, { n: N(cles.hand) })}</>}
+          </p>
+          {faible && <p className="at-alert" role="note">{t.faible}</p>}
+
+          <ul className="ed-list">
+            {inds.map((ind) => <Ligne key={ind.id} ind={ind} dren={dren} sec={sec} mil={mil} niv={niv} t={t} N={N} />)}
+          </ul>
+        </>
+      )}
+
+      <div className="ed-actions">
+        <button type="button" className="at-tool" onClick={exporter}>{t.exporter}</button>
+      </div>
+
+      <details className="at-meth">
+        <summary>{t.methode}</summary>
+        <ul className="ed-def">
+          {INDICATEURS.map((i) => (
+            <li key={i.id}><b>{t.ind[i.id].nom}</b> : {t.ind[i.id].def} <i>({t.ind[i.id].f})</i></li>
+          ))}
+        </ul>
+        <ul className="ed-def">{t.limites.map((l) => <li key={l}>{l}</li>)}</ul>
+        <p className="at-note">{fill(t.source, { s: ANNUAIRE_META.source })}</p>
+      </details>
+    </section>
+  );
+}
+
+function Ligne({ ind, dren, sec, mil, niv, t, N }: {
+  ind: Indicateur; dren: string; sec: Secteur; mil: Milieu; niv: Niv; t: Txt; N: (n: number, d?: number) => string;
+}) {
+  const r = lireIndicateur(ind, sec, dren, mil, niv);
+  const txt = t.ind[ind.id];
+  const fmt = (v: number | null) => (v == null ? "—" : N(v, ind.decimales) + (ind.pourcent ? " %" : ""));
+  const pos = (v: number | null) =>
+    v == null || r.min == null || r.max == null || r.max === r.min ? 50 : Math.max(0, Math.min(100, ((v - r.min) / (r.max - r.min)) * 100));
+  const ecart = r.ecartPct == null ? null
+    : Math.abs(r.ecartPct) < 2 ? t.vsNat.egal
+    : fill(r.ecartPct > 0 ? t.vsNat.plus : t.vsNat.moins, { p: N(Math.abs(r.ecartPct), 0) });
+
+  const lp = ind.special === "parite" && r.valeur != null ? lectureParite(r.valeur) : null;
+  const couleur = lp ? COUL_PARITE[lp] : COUL[r.position];
+  const manqueMilieu = ind.totalSeulement && mil !== "total";
+
+  return (
+    <li className="ed-row">
+      <div className="ed-top">
+        <div>
+          <div className="ed-nom">{txt.nom}</div>
+          <div className="ed-unite">{txt.unite}</div>
+        </div>
+        <div className="ed-val" style={{ color: r.valeur == null ? undefined : couleur }}>{fmt(r.valeur)}</div>
+      </div>
+
+      {r.valeur == null ? (
+        <p className="at-note">{manqueMilieu ? t.totalSeulement : t.vide}</p>
+      ) : (
+        <>
+          <div className="ed-bar" role="img"
+            aria-label={`${txt.nom} : ${fmt(r.valeur)} ; ${t.national} : ${fmt(r.national)} ; ${fill(t.etendue, { a: fmt(r.min), b: fmt(r.max) })}`}>
+            <span className="ed-track" />
+            {lp != null && <span className="ed-band" style={{ left: `${pos(0.97)}%`, width: `${Math.max(0, pos(1.03) - pos(0.97))}%` }} />}
+            {r.national != null && <i className="ed-nat" style={{ left: `${pos(r.national)}%` }} title={`${t.national} : ${fmt(r.national)}`} />}
+            <b className="ed-dot" style={{ left: `${pos(r.valeur)}%`, background: couleur }} />
+          </div>
+          <div className="ed-scale"><span>{fmt(r.min)}</span><span>{t.national} {fmt(r.national)}</span><span>{fmt(r.max)}</span></div>
+          <div className="ed-meta">
+            {lp != null && <span className="ed-tag" style={{ borderColor: couleur, color: couleur }}>{t.parite[lp]}</span>}
+            {r.rang != null && (
+              <span className="ed-tag" style={{ borderColor: couleur, color: couleur }}>
+                {t.position[r.position]} · {fill(t.rang, { r: r.rang, n: r.sur })}
+              </span>
+            )}
+            {ecart && <span>{ecart}</span>}
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
+const CSS = `
+.ed-h{font-size:18px;margin:0 0 2px}
+.ed-lvl{margin:0 0 10px}
+.ed-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ed-seg{display:flex;gap:2px;border:1px solid var(--c-line,#d8d4c8);border-radius:9px;padding:2px;flex-wrap:wrap}
+.ed-seg button{padding:4px 9px;border:0;border-radius:7px;background:transparent;color:var(--c-ink2,#4a5850);font:inherit;font-size:12.5px;cursor:pointer}
+.ed-seg button[aria-pressed=true]{background:var(--c-acc,#1f6f50);color:#fff}
+.ed-seg button:focus-visible{outline:2px solid var(--c-acc,#1f6f50);outline-offset:2px}
+.ed-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.ed-kpis div{display:flex;flex-direction:column-reverse;background:var(--c-bg,#f1efe8);border-radius:10px;padding:8px 10px}
+.ed-kpis dd{margin:0;font-family:'Newsreader',Georgia,serif;font-size:21px;line-height:1.1}
+.ed-kpis dt{font-size:11.5px;color:var(--c-ink3,#7a867f)}
+.ed-pp{margin:4px 0 8px}
+.ed-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
+.ed-row{padding:12px 0;border-top:1px solid var(--c-line,#d8d4c8)}
+.ed-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ed-nom{font-weight:600;font-size:14px}
+.ed-unite{font-size:11.5px;color:var(--c-ink3,#7a867f)}
+.ed-val{font-family:'Newsreader',Georgia,serif;font-size:26px;line-height:1;white-space:nowrap}
+.ed-bar{position:relative;height:18px;margin:10px 6px 0}
+.ed-track{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--c-line,#d8d4c8)}
+.ed-band{position:absolute;top:4px;height:10px;border-radius:3px;background:rgba(47,125,79,.28)}
+.ed-nat{position:absolute;top:1px;width:2px;height:16px;margin-left:-1px;background:var(--c-ink,#1c2822)}
+.ed-dot{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.ed-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--c-ink3,#7a867f);margin-top:4px}
+.ed-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--c-ink2,#4a5850);margin-top:6px}
+.ed-tag{border:1px solid;border-radius:999px;padding:1px 9px;font-weight:600;font-size:11.5px}
+.ed-actions{display:flex;justify-content:flex-end;margin-top:10px}
+.ed-def{margin:10px 0 0;padding-left:18px;font-size:12.5px;line-height:1.5;color:var(--c-ink2,#4a5850)}
+.ed-def li{margin:4px 0}
+@media (max-width:640px){.ed-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`;
