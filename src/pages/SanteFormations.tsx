@@ -1,9 +1,10 @@
-// src/pages/SanteFormations.tsx — version 13
+// src/pages/SanteFormations.tsx — version 14
 // Onglet Social.
 // Bandeau : population RGPH3 2018, total santé, total éducation.
 // Santé : hôpitaux, CSB1 et CSB2 comptés dans formations-sante.json ; pharmacies dans la base de localisation.
 // Éducation : universités, lycées, collèges et écoles primaires comptés dans la base éducation.
-import { useEffect, useMemo, useState } from "react";
+// Nouveauté v14 : prop educationAction, affichée juste sous le titre « Éducation ».
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Stethoscope, MapPin, GraduationCap, School } from "lucide-react";
 import { chargerLocalisation, pointsDansZone, correspond, type Point } from "../lib/localisation";
 import { chargerEducation, ecolesDansZone, type Ecole } from "../lib/education";
@@ -18,6 +19,8 @@ type Props = {
   region?: string | null;
   district?: string | null;
   commune?: string | null;
+  /** Élément affiché sous le titre « Éducation » (ex. bouton vers les indicateurs de l'annuaire). */
+  educationAction?: ReactNode;
 };
 
 // Compare sans casse, sans accents, sans ponctuation, et avec les alias (Tôlanaro = Taolagnaro).
@@ -83,6 +86,7 @@ const STYLE = `
 .sf-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .sf-block{border:1px solid var(--border,#d8d4c8);border-radius:14px;padding:12px;background:var(--surface,#fff);min-width:0}
 .sf-block-titre{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:14px;font-weight:700}
+.sf-block-action{margin:-2px 0 10px}
 .sf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sf-kpi{background:var(--surface-2,#f7f6f2);border:1px solid var(--border,#d8d4c8);border-left:4px solid var(--c,#0ea5e9);border-radius:10px;padding:9px 10px;min-width:0}
 .sf-kpi b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -165,7 +169,7 @@ function Cartes({ items }: { items: Carte[] }) {
   );
 }
 
-export default function SanteFormations({ region, district, commune }: Props) {
+export default function SanteFormations({ region, district, commune, educationAction }: Props) {
   const [data, setData] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState(false);
   const [loc, setLoc] = useState<Point[] | null>(null);
@@ -351,6 +355,7 @@ export default function SanteFormations({ region, district, commune }: Props) {
         </div>
         <div className="sf-block">
           <h4 className="sf-block-titre"><GraduationCap size={16} aria-hidden /> Éducation</h4>
+          {educationAction && <div className="sf-block-action">{educationAction}</div>}
           <Cartes items={cartesEducation} />
         </div>
       </div>
@@ -490,7 +495,7 @@ export default function SanteFormations({ region, district, commune }: Props) {
         <strong>Méthode.</strong> Population : recensement RGPH3 2018. Santé : hôpitaux, CSB1 et CSB2 comptés dans la
         page communautaire OpenStreetMap « Formations Sanitaires / Suivi ». Les hôpitaux sont comptés au niveau du
         district, car la liste ne donne pas leur commune. Pharmacies et établissements scolaires : comptés dans les
-        bases de localisation.        Sources : OpenStreetMap Wiki (CC BY-SA), données OSM (ODbL).
+        bases de localisation. Sources : OpenStreetMap Wiki (CC BY-SA), données OSM (ODbL).
         {data?.genere_le && ` Extraction santé du ${data.genere_le}.`}
       </p>
     </section>
