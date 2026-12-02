@@ -1,16 +1,19 @@
 /**
  * EducationPopup.tsx — ouvre EducationIndicateurs dans une fenêtre (même style que la fenêtre des orientations).
  * Échap, clic sur le fond ou bouton ✕ pour fermer. Le défilement de la page est bloqué pendant l'ouverture.
+ * v2 : transmet aussi le district (CISCO) et la commune, pour que la fenêtre descende jusqu'au niveau choisi.
  */
 import { useEffect, useRef } from "react";
 import EducationIndicateurs from "./EducationIndicateurs";
 
 export default function EducationPopup({
-  ouvert, onFermer, region, niveauZone, lang,
+  ouvert, onFermer, region, district, commune, niveauZone, lang,
 }: {
   ouvert: boolean;
   onFermer: () => void;
   region: string | null;
+  district?: string | null;
+  commune?: string | null;
   niveauZone: "ADM1" | "ADM2" | "ADM3" | "parcelle" | null;
   lang: string;
 }) {
@@ -41,7 +44,13 @@ export default function EducationPopup({
           <button type="button" className="at-x" ref={fermerRef} onClick={onFermer} aria-label={en ? "Close" : "Fermer"}>✕</button>
         </header>
         <div className="at-mb">
-          <EducationIndicateurs region={region} niveauZone={niveauZone} lang={lang} />
+          <EducationIndicateurs
+            region={region}
+            district={district ?? null}
+            commune={commune ?? null}
+            niveauZone={niveauZone}
+            lang={lang}
+          />
         </div>
       </div>
     </div>
