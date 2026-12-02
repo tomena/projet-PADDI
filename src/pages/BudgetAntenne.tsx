@@ -44,7 +44,6 @@ const fr = {
   total: "Total",
   overBudget: "Dépassement du budget",
   synthTitle: "Synthèse",
-  spendShare: "Répartition des dépenses par instrument",
   c1: "Gestion des services écosystémiques",
   c2: "Gouvernance environnementale décentralisée",
   c3: "Développement des paysages productifs",
@@ -60,6 +59,8 @@ const fr = {
   months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} est l’instrument qui a le plus dépensé : ${montant}, soit ${pct} de l’ensemble des décaissements.`,
+  sRepart: (liste: string) =>
+    `La répartition des dépenses entre instruments est la suivante : ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `La composante « ${nom} » est la plus avancée : ${pct} de son budget planifié a déjà été décaissé.`,
   sLag: (nom: string, pct: string) =>
@@ -95,7 +96,6 @@ const en: Txt = {
   total: "Total",
   overBudget: "Budget exceeded",
   synthTitle: "Summary",
-  spendShare: "Spending breakdown by instrument",
   c1: "Ecosystem services management",
   c2: "Decentralized environmental governance",
   c3: "Development of productive landscapes",
@@ -111,6 +111,8 @@ const en: Txt = {
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} is the instrument that spent the most: ${montant}, or ${pct} of all disbursements.`,
+  sRepart: (liste: string) =>
+    `Spending is distributed across instruments as follows: ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `The “${nom}” component is the most advanced: ${pct} of its planned budget has already been disbursed.`,
   sLag: (nom: string, pct: string) =>
@@ -144,7 +146,6 @@ const de: Txt = {
   total: "Gesamt",
   overBudget: "Budget überschritten",
   synthTitle: "Zusammenfassung",
-  spendShare: "Ausgabenverteilung nach Instrument",
   c1: "Management von Ökosystemdienstleistungen",
   c2: "Dezentralisierte Umweltgovernance",
   c3: "Entwicklung produktiver Landschaften",
@@ -160,6 +161,8 @@ const de: Txt = {
   months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} ist das Instrument mit den höchsten Ausgaben: ${montant}, also ${pct} aller Auszahlungen.`,
+  sRepart: (liste: string) =>
+    `Die Ausgaben verteilen sich wie folgt auf die Instrumente: ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `Die Komponente „${nom}“ ist am weitesten fortgeschritten: ${pct} ihres geplanten Budgets wurden bereits ausgezahlt.`,
   sLag: (nom: string, pct: string) =>
@@ -193,7 +196,6 @@ const mg: Txt = {
   total: "Fitambarany",
   overBudget: "Tafahoatra ny tetibola",
   synthTitle: "Famintinana",
-  spendShare: "Fizarana ny fandaniana isaky ny fitaovana",
   c1: "Fitantanana ny serivisy ara-tontolo iainana",
   c2: "Fitantanana ny tontolo iainana ifotony",
   c3: "Fampandrosoana ny tontolo-tany mpamokatra",
@@ -209,6 +211,8 @@ const mg: Txt = {
   months: ["Janoary", "Febroary", "Martsa", "Aprily", "Mey", "Jona", "Jolay", "Aogositra", "Septambra", "Oktobra", "Novambra", "Desambra"],
   sTop: (nom: string, montant: string, pct: string) =>
     `${nom} no fitaovana mandany vola indrindra: ${montant}, izany hoe ${pct} amin’ny famoahana vola rehetra.`,
+  sRepart: (liste: string) =>
+    `Ny fizarana ny fandaniana eo amin’ny fitaovana dia toy izao: ${liste}.`,
   sAdv: (nom: string, pct: string) =>
     `Ny singa « ${nom} » no mandroso indrindra: ${pct} amin’ny tetibola voalamina no efa voavoaka.`,
   sLag: (nom: string, pct: string) =>
@@ -242,7 +246,7 @@ const getProgressColor = (percent: number) =>
 // Au-delà de 100 % du planifié : rouge foncé (dépassement)
 const couleurAvancement = (percent: number) => (percent > 100 ? "#dc2626" : getProgressColor(percent));
 
-// Axe Y du graphe mensuel : 0, 800k, 1.2M…
+// Axe Y du graphe mensuel : 0, 800k, 1,2M…
 const compactNum = (v: number) =>
   Math.abs(v) >= 1_000_000
     ? `${(v / 1_000_000).toFixed(1).replace(".", ",")}M`
@@ -351,23 +355,15 @@ const CSS = `
 .ba-total-lbl{font-size:11px;font-weight:900;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
 .ba-total-val{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 
-/* synthèse : phrases */
+/* synthèse : paragraphe */
 .ba-synth{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.ba-sentences{display:flex;flex-direction:column;gap:10px}
-.ba-sentence{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;color:var(--text-2)}
-.ba-sentence-dot{width:7px;height:7px;border-radius:999px;background:var(--accent);margin-top:8px;flex-shrink:0}
-.ba-spend{display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:12px;border-top:1px solid var(--border-soft)}
-.ba-spend-title{font-size:10px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em}
-.ba-stack{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--track)}
-.ba-stack>div{height:100%}
-.ba-stack-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;font-weight:700;color:var(--text-2)}
-.ba-stack-legend>span{display:flex;align-items:center;gap:6px}
-.ba-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
+.ba-para{margin:0;font-size:14px;line-height:1.75;color:var(--text-2);text-align:justify;hyphens:auto}
 
 /* légende */
 .ba-legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
 .ba-legend-title{font-size:11px;font-weight:900;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
 .ba-legend-item{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-2)}
+.ba-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
 
 /* adaptation */
 @media (max-width:1180px){
@@ -390,6 +386,7 @@ const CSS = `
   .ba-filter-row{grid-template-columns:minmax(0,1fr)}
   .ba-tiles{grid-template-columns:minmax(0,1fr)}
   .ba-select{font-size:16px}
+  .ba-para{text-align:left}
 }
 `;
 
@@ -490,7 +487,7 @@ export default function BudgetAntenne() {
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const eur = (v: number) => `${nf.format(Math.round(v))} €`;
 
-  // Valeurs compactes (k€ / M€) pour les cartes et les phrases ; montant complet en infobulle
+  // Valeurs compactes (k€ / M€) pour les cartes et la synthèse ; montant complet en infobulle
   const compact = (v: number) => {
     if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 2 })} M€`;
     if (Math.abs(v) >= 1_000) return `${(v / 1_000).toLocaleString(locale, { maximumFractionDigits: 0 })} k€`;
@@ -619,7 +616,7 @@ export default function BudgetAntenne() {
   const totalInstrPl = instruments.reduce((s, i) => s + i.pl, 0);
   const totalInstrTaux = totalInstrPl > 0 ? (totalInstrDec / totalInstrPl) * 100 : 0;
 
-  /* Synthèse en phrases */
+  /* Synthèse en paragraphe */
   const topInstr = totalInstrDec > 0 ? instruments.reduce((b, i) => (i.dec > b.dec ? i : b)) : null;
   const repartition = instruments.filter((i) => i.dec > 0);
   const depassements = instruments.filter((i) => i.taux > 100);
@@ -627,6 +624,12 @@ export default function BudgetAntenne() {
   const phrases: string[] = [];
   if (topInstr) {
     phrases.push(t.sTop(topInstr.label, compact(topInstr.dec), pctTxt((topInstr.dec / totalInstrDec) * 100)));
+  }
+  if (repartition.length > 0) {
+    const liste = repartition
+      .map((i) => `${i.label} ${pctTxt((i.dec / totalInstrDec) * 100)}`)
+      .join(", ");
+    phrases.push(t.sRepart(liste));
   }
   if (plusAvancee) {
     phrases.push(t.sAdv(plusAvancee.label, pctTxt(plusAvancee.percent)));
@@ -641,6 +644,7 @@ export default function BudgetAntenne() {
   if (planification > 0) {
     phrases.push(t.sGlobal(pctTxt((decaisse / planification) * 100), compact(restant)));
   }
+  const paragraphe = phrases.join(" ");
 
   const legend: [string, string][] = [
     ["#ef4444", "0 – 25%"],
@@ -724,7 +728,7 @@ export default function BudgetAntenne() {
         {/* ============ TROIS CARTES PRINCIPALES ============ */}
         <section className="ba-main">
 
-          {/* Carte 1 : taux global (donut) + courbe mensuelle */}
+          {/* Carte 1 : taux global (donut) + courbe mensuelle lissée */}
           <div className="ba-card">
             <CardHead icon={Gauge} title={t.globalRate} />
             <div className="ba-gauge">
@@ -764,7 +768,7 @@ export default function BudgetAntenne() {
                         formatter={(v: any) => [eur(Number(v)), t.disbursed]}
                       />
                       <Area
-                        type="monotone"
+                        type="natural"
                         dataKey="v"
                         stroke="#2563eb"
                         strokeWidth={2}
@@ -847,41 +851,10 @@ export default function BudgetAntenne() {
           </div>
         </section>
 
-        {/* ============ SYNTHÈSE EN PHRASES ============ */}
+        {/* ============ SYNTHÈSE EN PARAGRAPHE ============ */}
         <section className="ba-synth">
           <CardHead icon={Sparkles} title={t.synthTitle} />
-
-          <div className="ba-sentences">
-            {phrases.map((p, i) => (
-              <p key={i} className="ba-sentence">
-                <span className="ba-sentence-dot" />
-                <span>{p}</span>
-              </p>
-            ))}
-          </div>
-
-          {repartition.length > 0 && (
-            <div className="ba-spend">
-              <div className="ba-spend-title">{t.spendShare}</div>
-              <div className="ba-stack">
-                {repartition.map((i) => (
-                  <div
-                    key={i.label}
-                    title={`${i.label} : ${pctTxt((i.dec / totalInstrDec) * 100)}`}
-                    style={{ width: `${(i.dec / totalInstrDec) * 100}%`, background: i.color }}
-                  />
-                ))}
-              </div>
-              <div className="ba-stack-legend">
-                {repartition.map((i) => (
-                  <span key={i.label}>
-                    <span className="ba-dot" style={{ background: i.color }} />
-                    {i.label} · {pctTxt((i.dec / totalInstrDec) * 100)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+          <p className="ba-para">{paragraphe}</p>
         </section>
 
         {/* ============ LÉGENDE ============ */}
