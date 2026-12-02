@@ -1,6 +1,7 @@
+import { useCallback, useState } from "react";
 import OsmIndicateurs from "./OsmIndicateurs";
 import SanteFormations from "./SanteFormations";
-import EducationIndicateurs from "./EducationIndicateurs";
+import EducationPopup from "./EducationPopup";
 import { usePopulation, PopulationBandeau } from "./Population";
 import { TERR_TEXTS, type Lang } from "./territoireTexts";
 
@@ -24,11 +25,14 @@ export default function PanneauIndicateurs({
 }) {
   const tx = TERR_TEXTS[lang];
 
+  // Hooks appelés avant tout return conditionnel (règle des hooks).
   const pop = usePopulation({
     region: zone.region,
     district: zone.district,
     commune: zone.commune,
   });
+  const [eduOuvert, setEduOuvert] = useState(false);
+  const fermerEdu = useCallback(() => setEduOuvert(false), []);
 
   if (!zone.niveau) return <p className="at-note">{tx.choisir}</p>;
   if (zone.niveau === "parcelle") {
@@ -44,7 +48,16 @@ export default function PanneauIndicateurs({
           commune={zone.commune}
           population={<PopulationBandeau pop={pop} />}
         />
-        <EducationIndicateurs region={zone.region} niveauZone={zone.niveau} lang={lang} />
+        <button type="button" className="at-tool" onClick={() => setEduOuvert(true)}>
+          {lang === "en" ? "Education: view yearbook indicators" : "Éducation : voir les indicateurs de l'annuaire"}
+        </button>
+        <EducationPopup
+          ouvert={eduOuvert}
+          onFermer={fermerEdu}
+          region={zone.region}
+          niveauZone={zone.niveau}
+          lang={lang}
+        />
       </>
     );
   }
