@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, Tooltip,
+  PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
 } from "recharts";
 import { useLanguage } from "../context/LanguageContext";
 import LoginModal from "../components/LoginModal";
@@ -42,13 +42,9 @@ const fr = {
   progressInstrument: "Taux d’avancement par instrument",
   legend: "Légende",
   total: "Total",
+  overBudget: "Dépassement du budget",
   synthTitle: "Synthèse",
-  topInstr: "Instrument le plus dépensé",
-  advanced: "Composante la plus avancée",
-  lagging: "Composante la moins avancée",
-  peak: "Mois de pic",
   spendShare: "Répartition des dépenses par instrument",
-  ofTotal: "du décaissé",
   c1: "Gestion des services écosystémiques",
   c2: "Gouvernance environnementale décentralisée",
   c3: "Développement des paysages productifs",
@@ -62,6 +58,18 @@ const fr = {
   financements: "Financements",
   frais: "Frais généraux + TVA GER",
   months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
+  sTop: (nom: string, montant: string, pct: string) =>
+    `${nom} est l’instrument qui a le plus dépensé : ${montant}, soit ${pct} de l’ensemble des décaissements.`,
+  sAdv: (nom: string, pct: string) =>
+    `La composante « ${nom} » est la plus avancée : ${pct} de son budget planifié a déjà été décaissé.`,
+  sLag: (nom: string, pct: string) =>
+    `La composante « ${nom} » est la moins avancée, avec ${pct} de son planifié réalisé : elle demande une attention particulière.`,
+  sPeak: (mois: string, montant: string) =>
+    `Les dépenses atteignent leur maximum en ${mois}, avec ${montant} décaissés pendant ce mois.`,
+  sOver: (nom: string, pct: string) =>
+    `${nom} dépasse son planifié annuel (${pct}) : ce dépassement doit être vérifié.`,
+  sGlobal: (pct: string, reste: string) =>
+    `Au global, l’antenne a décaissé ${pct} de son planifié annuel ; il reste ${reste} à décaisser.`,
 };
 
 type Txt = typeof fr;
@@ -85,13 +93,9 @@ const en: Txt = {
   progressInstrument: "Progress rate by instrument",
   legend: "Legend",
   total: "Total",
+  overBudget: "Budget exceeded",
   synthTitle: "Summary",
-  topInstr: "Top-spending instrument",
-  advanced: "Most advanced component",
-  lagging: "Least advanced component",
-  peak: "Peak month",
   spendShare: "Spending breakdown by instrument",
-  ofTotal: "of disbursed",
   c1: "Ecosystem services management",
   c2: "Decentralized environmental governance",
   c3: "Development of productive landscapes",
@@ -105,6 +109,18 @@ const en: Txt = {
   financements: "Funding",
   frais: "Overheads + VAT GER",
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  sTop: (nom: string, montant: string, pct: string) =>
+    `${nom} is the instrument that spent the most: ${montant}, or ${pct} of all disbursements.`,
+  sAdv: (nom: string, pct: string) =>
+    `The “${nom}” component is the most advanced: ${pct} of its planned budget has already been disbursed.`,
+  sLag: (nom: string, pct: string) =>
+    `The “${nom}” component is the least advanced, at ${pct} of its plan: it needs closer attention.`,
+  sPeak: (mois: string, montant: string) =>
+    `Spending peaks in ${mois}, with ${montant} disbursed during that month.`,
+  sOver: (nom: string, pct: string) =>
+    `${nom} exceeds its annual plan (${pct}): this overrun should be checked.`,
+  sGlobal: (pct: string, reste: string) =>
+    `Overall, the office has disbursed ${pct} of its annual plan; ${reste} remains to be disbursed.`,
 };
 
 const de: Txt = {
@@ -126,13 +142,9 @@ const de: Txt = {
   progressInstrument: "Auszahlungsrate nach Instrument",
   legend: "Legende",
   total: "Gesamt",
+  overBudget: "Budget überschritten",
   synthTitle: "Zusammenfassung",
-  topInstr: "Instrument mit höchsten Ausgaben",
-  advanced: "Fortgeschrittenste Komponente",
-  lagging: "Am wenigsten fortgeschritten",
-  peak: "Spitzenmonat",
   spendShare: "Ausgabenverteilung nach Instrument",
-  ofTotal: "der Auszahlung",
   c1: "Management von Ökosystemdienstleistungen",
   c2: "Dezentralisierte Umweltgovernance",
   c3: "Entwicklung produktiver Landschaften",
@@ -146,6 +158,18 @@ const de: Txt = {
   financements: "Finanzierungen",
   frais: "Gemeinkosten + MWST GER",
   months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+  sTop: (nom: string, montant: string, pct: string) =>
+    `${nom} ist das Instrument mit den höchsten Ausgaben: ${montant}, also ${pct} aller Auszahlungen.`,
+  sAdv: (nom: string, pct: string) =>
+    `Die Komponente „${nom}“ ist am weitesten fortgeschritten: ${pct} ihres geplanten Budgets wurden bereits ausgezahlt.`,
+  sLag: (nom: string, pct: string) =>
+    `Die Komponente „${nom}“ ist am wenigsten fortgeschritten, mit ${pct} der Planung: Sie braucht besondere Aufmerksamkeit.`,
+  sPeak: (mois: string, montant: string) =>
+    `Die Ausgaben erreichen ihren Höchststand im Monat ${mois}, mit ${montant} Auszahlungen in diesem Monat.`,
+  sOver: (nom: string, pct: string) =>
+    `${nom} überschreitet die Jahresplanung (${pct}): Diese Überschreitung sollte geprüft werden.`,
+  sGlobal: (pct: string, reste: string) =>
+    `Insgesamt wurden ${pct} der Jahresplanung ausgezahlt; ${reste} sind noch auszuzahlen.`,
 };
 
 const mg: Txt = {
@@ -167,13 +191,9 @@ const mg: Txt = {
   progressInstrument: "Tahan’ny fivoarana isaky ny fitaovana",
   legend: "Fanazavana",
   total: "Fitambarany",
+  overBudget: "Tafahoatra ny tetibola",
   synthTitle: "Famintinana",
-  topInstr: "Fitaovana mandany vola indrindra",
-  advanced: "Singa mandroso indrindra",
-  lagging: "Singa miadana indrindra",
-  peak: "Volana avo indrindra",
   spendShare: "Fizarana ny fandaniana isaky ny fitaovana",
-  ofTotal: "amin’ny voavoaka",
   c1: "Fitantanana ny serivisy ara-tontolo iainana",
   c2: "Fitantanana ny tontolo iainana ifotony",
   c3: "Fampandrosoana ny tontolo-tany mpamokatra",
@@ -187,6 +207,18 @@ const mg: Txt = {
   financements: "Famatsiam-bola",
   frais: "Saran’ny ankapobeny + TVA GER",
   months: ["Janoary", "Febroary", "Martsa", "Aprily", "Mey", "Jona", "Jolay", "Aogositra", "Septambra", "Oktobra", "Novambra", "Desambra"],
+  sTop: (nom: string, montant: string, pct: string) =>
+    `${nom} no fitaovana mandany vola indrindra: ${montant}, izany hoe ${pct} amin’ny famoahana vola rehetra.`,
+  sAdv: (nom: string, pct: string) =>
+    `Ny singa « ${nom} » no mandroso indrindra: ${pct} amin’ny tetibola voalamina no efa voavoaka.`,
+  sLag: (nom: string, pct: string) =>
+    `Ny singa « ${nom} » no miadana indrindra, ${pct} amin’ny drafitra ihany: mila fitandremana manokana.`,
+  sPeak: (mois: string, montant: string) =>
+    `Ny fandaniana no avo indrindra amin’ny volana ${mois}, miaraka amin’ny ${montant} voavoaka tamin’io volana io.`,
+  sOver: (nom: string, pct: string) =>
+    `${nom} mihoatra ny drafitra isan-taony (${pct}): tokony hojerena izany.`,
+  sGlobal: (pct: string, reste: string) =>
+    `Amin’ny ankapobeny, ${pct} amin’ny drafitra isan-taona no voavoaka; ${reste} no mbola tsy voavoaka.`,
 };
 
 const TEXT: Record<string, Txt> = { fr, en, de, mg };
@@ -206,6 +238,17 @@ const parMois = (a: any, b: any) => ordreMois.indexOf(a.Mois) - ordreMois.indexO
 // Rouge < 25 · Orange < 50 · Vert < 75 · Bleu ≥ 75
 const getProgressColor = (percent: number) =>
   percent < 25 ? "#ef4444" : percent < 50 ? "#f59e0b" : percent < 75 ? "#22c55e" : "#2563eb";
+
+// Au-delà de 100 % du planifié : rouge foncé (dépassement)
+const couleurAvancement = (percent: number) => (percent > 100 ? "#dc2626" : getProgressColor(percent));
+
+// Axe Y du graphe mensuel : 0, 800k, 1.2M…
+const compactNum = (v: number) =>
+  Math.abs(v) >= 1_000_000
+    ? `${(v / 1_000_000).toFixed(1).replace(".", ",")}M`
+    : Math.abs(v) >= 1_000
+      ? `${Math.round(v / 1_000)}k`
+      : `${Math.round(v)}`;
 
 function useGeoJSON(url: string) {
   const [data, setData] = useState<any>(null);
@@ -237,21 +280,20 @@ const CSS = `
 .ba-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px;padding:4px 2px 12px;border-bottom:1px solid var(--border)}
 .ba-brand{display:flex;align-items:center;gap:14px;min-width:0}
 .ba-logo{width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.ba-h1{margin:0;display:flex;align-items:center;gap:10px;font-size:clamp(17px,1.2vw + 10px,24px);font-weight:900;letter-spacing:-.3px;line-height:1.15;color:var(--text)}
-.ba-h1-ico{width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ba-h1{margin:0;font-size:clamp(17px,1.2vw + 10px,24px);font-weight:900;letter-spacing:-.3px;line-height:1.15;color:var(--text)}
 .ba-sub{font-size:13px;color:var(--text-2);margin-top:4px}
-.ba-hero-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
-.ba-hero-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.ba-hero-date{font-size:11px;font-weight:600;color:var(--text-3);text-align:right}
+.ba-hero-right{min-width:0}
+.ba-hero-row{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;justify-content:flex-end}
 
-/* champs de filtre */
+/* champs (libellés alignés sur une même ligne de base) */
 .ba-field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.ba-field label{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase}
+.ba-field label,.ba-upd-lbl{display:flex;align-items:center;gap:6px;height:14px;line-height:14px;font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .ba-field-uc{min-width:250px}
+.ba-field-upd{flex-shrink:0}
 .ba-select{height:40px;width:100%;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
   padding:0 10px;font-size:13px;font-weight:700;font-family:inherit;box-sizing:border-box;min-width:0;cursor:pointer}
 .ba-select:focus-visible,.ba-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ba-btn{height:40px;padding:0 16px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;
+.ba-btn{height:40px;padding:0 16px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;
   cursor:pointer;white-space:nowrap;font-family:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff}
 .ba-btn:hover{filter:brightness(1.08)}
 
@@ -260,7 +302,7 @@ const CSS = `
 .ba-kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:14px;min-width:0}
 .ba-kpi-ico{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ba-kpi-lbl{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
-.ba-kpi-val{font-size:clamp(16px,.9vw + 10px,22px);font-weight:900;color:var(--text);margin-top:4px;white-space:nowrap;line-height:1.1}
+.ba-kpi-val{font-size:clamp(16px,.9vw + 10px,22px);font-weight:900;color:var(--text);margin-top:4px;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
 .ba-kpi-sub{font-size:11px;color:var(--text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ba-filter{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .ba-filter-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0}
@@ -272,12 +314,13 @@ const CSS = `
 .ba-card-ico{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--accent-soft);color:var(--accent)}
 .ba-card-title{font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--text);line-height:1.25}
 
-/* carte 1 : donut + mini courbe */
+/* carte 1 : donut + courbe mensuelle pleine hauteur */
 .ba-gauge{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ba-ring-wrap{display:flex;justify-content:center}
 .ba-gauge-cap{font-size:12px;font-weight:700;color:var(--text-3);text-align:center}
-.ba-mini{border-top:1px solid var(--border-soft);padding-top:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ba-mini{flex:1;display:flex;flex-direction:column;gap:4px;min-height:200px;border-top:1px solid var(--border-soft);padding-top:8px;min-width:0}
 .ba-mini-title{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.05em;text-transform:uppercase}
+.ba-mini-chart{flex:1;min-height:170px;position:relative;width:100%}
 
 /* carte 2 : tuiles composantes */
 .ba-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
@@ -289,7 +332,7 @@ const CSS = `
 .ba-tile-sep{background:var(--border)}
 .ba-tile-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
 .ba-tile-cell-lbl{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)}
-.ba-tile-cell-val{font-size:10px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ba-tile-cell-val{font-size:12px;font-weight:900;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* carte 3 : instruments */
 .ba-list{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -302,25 +345,22 @@ const CSS = `
 .ba-pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .ba-bar{height:6px;background:var(--track);border-radius:999px;overflow:hidden}
 .ba-bar-fill{height:100%;border-radius:999px;transition:width .8s ease}
-.ba-amts{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--text-3);flex-wrap:wrap}
+.ba-amts{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-3);flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .ba-amts strong{color:var(--text-2);font-weight:800}
 .ba-total{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)}
 .ba-total-lbl{font-size:11px;font-weight:900;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
-.ba-total-val{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap}
+.ba-total-val{font-size:13px;font-weight:900;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 
-/* synthèse */
-.ba-synth{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
-.ba-synth-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.ba-hl{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;min-width:0}
-.ba-hl-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.ba-hl-lbl{font-size:10px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
-.ba-hl-val{font-size:13px;font-weight:900;color:var(--text);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ba-hl-sub{font-size:11px;color:var(--text-2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ba-spend{display:flex;flex-direction:column;gap:8px;min-width:0}
-.ba-spend-title{font-size:11px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em}
-.ba-stack{display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--track)}
+/* synthèse : phrases */
+.ba-synth{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ba-sentences{display:flex;flex-direction:column;gap:10px}
+.ba-sentence{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;color:var(--text-2)}
+.ba-sentence-dot{width:7px;height:7px;border-radius:999px;background:var(--accent);margin-top:8px;flex-shrink:0}
+.ba-spend{display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:12px;border-top:1px solid var(--border-soft)}
+.ba-spend-title{font-size:10px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em}
+.ba-stack{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--track)}
 .ba-stack>div{height:100%}
-.ba-stack-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11px;font-weight:700;color:var(--text-2)}
+.ba-stack-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;font-weight:700;color:var(--text-2)}
 .ba-stack-legend>span{display:flex;align-items:center;gap:6px}
 .ba-dot{width:10px;height:10px;border-radius:999px;display:inline-block;flex-shrink:0}
 
@@ -333,7 +373,6 @@ const CSS = `
 @media (max-width:1180px){
   .ba-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ba-filter{grid-column:1/-1}
-  .ba-synth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:1100px){
   .ba-main{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -341,17 +380,14 @@ const CSS = `
 }
 @media (max-width:760px){
   .ba-hero{flex-direction:column;align-items:stretch}
-  .ba-hero-right{align-items:stretch}
   .ba-hero-row{justify-content:stretch}
   .ba-field-uc{min-width:0;flex:1}
-  .ba-hero-date{text-align:left}
   .ba-main{grid-template-columns:minmax(0,1fr)}
   .ba-main>:first-child{grid-column:auto}
 }
 @media (max-width:560px){
   .ba-kpis{grid-template-columns:minmax(0,1fr)}
   .ba-filter-row{grid-template-columns:minmax(0,1fr)}
-  .ba-synth-grid{grid-template-columns:minmax(0,1fr)}
   .ba-tiles{grid-template-columns:minmax(0,1fr)}
   .ba-select{font-size:16px}
 }
@@ -445,29 +481,6 @@ function CardHead({ icon: Icon, title }: CardHeadProps) {
   );
 }
 
-interface HlProps {
-  icon: LucideIcon;
-  color: string;
-  label: string;
-  value: string;
-  sub: string;
-}
-
-function Highlight({ icon: Icon, color, label, value, sub }: HlProps) {
-  return (
-    <div className="ba-hl">
-      <div className="ba-hl-ico" style={{ background: `${color}1f` }}>
-        <Icon size={18} color={color} />
-      </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div className="ba-hl-lbl">{label}</div>
-        <div className="ba-hl-val" title={value}>{value}</div>
-        <div className="ba-hl-sub" title={sub}>{sub}</div>
-      </div>
-    </div>
-  );
-}
-
 /* ================= PAGE ================= */
 
 export default function BudgetAntenne() {
@@ -476,6 +489,14 @@ export default function BudgetAntenne() {
   const locale = LOCALES[lang as string] ?? "fr-FR";
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const eur = (v: number) => `${nf.format(Math.round(v))} €`;
+
+  // Valeurs compactes (k€ / M€) pour les cartes et les phrases ; montant complet en infobulle
+  const compact = (v: number) => {
+    if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 2 })} M€`;
+    if (Math.abs(v) >= 1_000) return `${(v / 1_000).toLocaleString(locale, { maximumFractionDigits: 0 })} k€`;
+    return `${Math.round(v).toLocaleString(locale)} €`;
+  };
+  const pctTxt = (v: number) => `${v.toLocaleString(locale, { maximumFractionDigits: 1 })} %`;
 
   const [annee, setAnnee] = useState<number>(2026);
   const [mois, setMois] = useState<string>("Tous");
@@ -589,22 +610,44 @@ export default function BudgetAntenne() {
     .map((i) => {
       const dec = n(coutActuel[i.d]);
       const pl = plan(i.pa);
-      return { ...i, dec, pl, percent: pl > 0 ? clampPct((dec / pl) * 100) : 0 };
+      // Taux réel, non plafonné : peut dépasser 100 %
+      const taux = pl > 0 ? (dec / pl) * 100 : 0;
+      return { ...i, dec, pl, taux };
     });
 
   const totalInstrDec = instruments.reduce((s, i) => s + i.dec, 0);
   const totalInstrPl = instruments.reduce((s, i) => s + i.pl, 0);
-  const totalInstrPct = totalInstrPl > 0 ? clampPct((totalInstrDec / totalInstrPl) * 100) : 0;
+  const totalInstrTaux = totalInstrPl > 0 ? (totalInstrDec / totalInstrPl) * 100 : 0;
 
-  /* Synthèse : instrument qui dépense le plus, répartition des dépenses */
+  /* Synthèse en phrases */
   const topInstr = totalInstrDec > 0 ? instruments.reduce((b, i) => (i.dec > b.dec ? i : b)) : null;
   const repartition = instruments.filter((i) => i.dec > 0);
+  const depassements = instruments.filter((i) => i.taux > 100);
+
+  const phrases: string[] = [];
+  if (topInstr) {
+    phrases.push(t.sTop(topInstr.label, compact(topInstr.dec), pctTxt((topInstr.dec / totalInstrDec) * 100)));
+  }
+  if (plusAvancee) {
+    phrases.push(t.sAdv(plusAvancee.label, pctTxt(plusAvancee.percent)));
+  }
+  if (moinsAvancee && moinsAvancee !== plusAvancee) {
+    phrases.push(t.sLag(moinsAvancee.label, pctTxt(moinsAvancee.percent)));
+  }
+  if (pic.v > 0) {
+    phrases.push(t.sPeak(pic.full, compact(pic.v)));
+  }
+  depassements.forEach((i) => phrases.push(t.sOver(i.label, pctTxt(i.taux))));
+  if (planification > 0) {
+    phrases.push(t.sGlobal(pctTxt((decaisse / planification) * 100), compact(restant)));
+  }
 
   const legend: [string, string][] = [
     ["#ef4444", "0 – 25%"],
     ["#f59e0b", "25 – 50%"],
     ["#22c55e", "50 – 75%"],
     ["#2563eb", "75 – 100%"],
+    ["#dc2626", `> 100% · ${t.overBudget}`],
   ];
 
   return (
@@ -619,10 +662,7 @@ export default function BudgetAntenne() {
               <IconeSuiviCouts size={40} />
             </div>
             <div>
-              <h1 className="ba-h1">
-                <span className="ba-h1-ico"><Building2 size={18} /></span>
-                {t.title}
-              </h1>
+              <h1 className="ba-h1">{t.title}</h1>
               <div className="ba-sub">{t.subtitle}</div>
             </div>
           </div>
@@ -637,11 +677,13 @@ export default function BudgetAntenne() {
                   ))}
                 </select>
               </div>
-              <button type="button" className="ba-btn" onClick={() => setShowLogin(true)}>
-                <RefreshCw size={14} />{t.update}
-              </button>
+              <div className="ba-field ba-field-upd">
+                <div className="ba-upd-lbl">{t.updated} : {dateAffichee}</div>
+                <button type="button" className="ba-btn" onClick={() => setShowLogin(true)}>
+                  <RefreshCw size={14} />{t.update}
+                </button>
+              </div>
             </div>
-            <div className="ba-hero-date">{t.updated} : {dateAffichee}</div>
           </div>
         </header>
 
@@ -687,46 +729,56 @@ export default function BudgetAntenne() {
             <CardHead icon={Gauge} title={t.globalRate} />
             <div className="ba-gauge">
               <div className="ba-ring-wrap">
-                <Ring percent={tauxGlobal} color={couleurGlobal} size={150} inner={50} outer={70} font={21} />
+                <Ring percent={tauxGlobal} color={couleurGlobal} size={140} inner={46} outer={66} font={20} />
               </div>
               <div className="ba-gauge-cap">{t.globalSub}</div>
               <div className="ba-mini">
                 <div className="ba-mini-title">{t.monthlyTitle}</div>
-                <ResponsiveContainer width="100%" height={80}>
-                  <AreaChart data={mensuel} margin={{ top: 4, right: 2, left: 2, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="baMontagne" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2563eb" stopOpacity={0.55} />
-                        <stop offset="100%" stopColor="#2563eb" stopOpacity={0.05} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="mois"
-                      interval={0}
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fontSize: 9, fill: "var(--text-3)", fontWeight: 700 }}
-                    />
-                    <Tooltip
-                      contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
-                      labelFormatter={(_l: any, p: any) => p?.[0]?.payload?.full ?? ""}
-                      formatter={(v: any) => [eur(Number(v)), t.disbursed]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="v"
-                      stroke="#2563eb"
-                      strokeWidth={2}
-                      fill="url(#baMontagne)"
-                      isAnimationActive={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <div className="ba-mini-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={mensuel} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="baMontagne" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#2563eb" stopOpacity={0.55} />
+                          <stop offset="100%" stopColor="#2563eb" stopOpacity={0.05} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis
+                        dataKey="mois"
+                        interval={0}
+                        tickLine={false}
+                        axisLine={{ stroke: "var(--text-3)" }}
+                        tick={{ fontSize: 10, fill: "var(--text-2)", fontWeight: 700 }}
+                      />
+                      <YAxis
+                        width={42}
+                        domain={[0, "auto"]}
+                        tickFormatter={(v: any) => compactNum(Number(v))}
+                        tickLine={false}
+                        axisLine={{ stroke: "var(--text-3)" }}
+                        tick={{ fontSize: 10, fill: "var(--text-2)", fontWeight: 700 }}
+                      />
+                      <Tooltip
+                        contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 }}
+                        labelFormatter={(_l: any, p: any) => p?.[0]?.payload?.full ?? ""}
+                        formatter={(v: any) => [eur(Number(v)), t.disbursed]}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="v"
+                        stroke="#2563eb"
+                        strokeWidth={2}
+                        fill="url(#baMontagne)"
+                        isAnimationActive={false}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Carte 2 : taux d'avancement par composante (sans barre) */}
+          {/* Carte 2 : taux d'avancement par composante */}
           <div className="ba-card">
             <CardHead icon={Briefcase} title={t.progressComponent} />
             <div className="ba-tiles">
@@ -743,12 +795,12 @@ export default function BudgetAntenne() {
                     <div className="ba-tile-amt">
                       <div className="ba-tile-cell">
                         <span className="ba-tile-cell-lbl">{t.disbursed}</span>
-                        <span className="ba-tile-cell-val">{eur(c.dec)}</span>
+                        <span className="ba-tile-cell-val" title={eur(c.dec)}>{compact(c.dec)}</span>
                       </div>
                       <div className="ba-tile-sep" />
                       <div className="ba-tile-cell">
                         <span className="ba-tile-cell-lbl">{t.planned}</span>
-                        <span className="ba-tile-cell-val">{eur(c.pl)}</span>
+                        <span className="ba-tile-cell-val" title={eur(c.pl)}>{compact(c.pl)}</span>
                       </div>
                     </div>
                   </div>
@@ -763,7 +815,7 @@ export default function BudgetAntenne() {
             <div className="ba-list">
               {instruments.map((i) => {
                 const Icon = i.icon;
-                const c = getProgressColor(i.percent);
+                const c = couleurAvancement(i.taux);
                 return (
                   <div className="ba-irow" key={i.label}>
                     <span className="ba-ico" style={{ background: `${i.color}1f` }}>
@@ -772,14 +824,14 @@ export default function BudgetAntenne() {
                     <div className="ba-irow-main">
                       <div className="ba-irow-top">
                         <span className="ba-irow-label" title={i.label}>{i.label}</span>
-                        <span className="ba-pill" style={{ color: c, background: `${c}1f` }}>{i.percent.toFixed(1)}%</span>
+                        <span className="ba-pill" style={{ color: c, background: `${c}1f` }}>{i.taux.toFixed(1)}%</span>
                       </div>
                       <div className="ba-bar">
-                        <div className="ba-bar-fill" style={{ width: `${i.percent}%`, background: c }} />
+                        <div className="ba-bar-fill" style={{ width: `${clampPct(i.taux)}%`, background: c }} />
                       </div>
                       <div className="ba-amts">
-                        <span><strong>{eur(i.dec)}</strong></span>
-                        <span>/ {eur(i.pl)}</span>
+                        <span title={eur(i.dec)}><strong>{compact(i.dec)}</strong></span>
+                        <span title={eur(i.pl)}>/ {compact(i.pl)}</span>
                       </div>
                     </div>
                   </div>
@@ -788,52 +840,24 @@ export default function BudgetAntenne() {
             </div>
             <div className="ba-total">
               <span className="ba-total-lbl">{t.total}</span>
-              <span className="ba-total-val">
-                {eur(totalInstrDec)} <span style={{ color: getProgressColor(totalInstrPct) }}>· {totalInstrPct.toFixed(1)}%</span>
+              <span className="ba-total-val" title={eur(totalInstrDec)}>
+                {compact(totalInstrDec)} <span style={{ color: couleurAvancement(totalInstrTaux) }}>· {totalInstrTaux.toFixed(1)}%</span>
               </span>
             </div>
           </div>
         </section>
 
-        {/* ============ SYNTHÈSE ============ */}
+        {/* ============ SYNTHÈSE EN PHRASES ============ */}
         <section className="ba-synth">
           <CardHead icon={Sparkles} title={t.synthTitle} />
 
-          <div className="ba-synth-grid">
-            {topInstr && (
-              <Highlight
-                icon={Trophy}
-                color="#2563eb"
-                label={t.topInstr}
-                value={topInstr.label}
-                sub={`${eur(topInstr.dec)} · ${((topInstr.dec / totalInstrDec) * 100).toFixed(1)}% ${t.ofTotal}`}
-              />
-            )}
-            {plusAvancee && (
-              <Highlight
-                icon={TrendingUp}
-                color="#16a34a"
-                label={t.advanced}
-                value={`${plusAvancee.code} · ${plusAvancee.label}`}
-                sub={`${plusAvancee.percent.toFixed(1)}% · ${eur(plusAvancee.dec)}`}
-              />
-            )}
-            {moinsAvancee && (
-              <Highlight
-                icon={Clock}
-                color="#ef4444"
-                label={t.lagging}
-                value={`${moinsAvancee.code} · ${moinsAvancee.label}`}
-                sub={`${moinsAvancee.percent.toFixed(1)}% · ${eur(moinsAvancee.dec)}`}
-              />
-            )}
-            <Highlight
-              icon={CalendarDays}
-              color="#7c3aed"
-              label={t.peak}
-              value={pic.full}
-              sub={`${eur(pic.v)} ${t.disbursed.toLowerCase()}`}
-            />
+          <div className="ba-sentences">
+            {phrases.map((p, i) => (
+              <p key={i} className="ba-sentence">
+                <span className="ba-sentence-dot" />
+                <span>{p}</span>
+              </p>
+            ))}
           </div>
 
           {repartition.length > 0 && (
@@ -843,7 +867,7 @@ export default function BudgetAntenne() {
                 {repartition.map((i) => (
                   <div
                     key={i.label}
-                    title={`${i.label} : ${((i.dec / totalInstrDec) * 100).toFixed(1)}%`}
+                    title={`${i.label} : ${pctTxt((i.dec / totalInstrDec) * 100)}`}
                     style={{ width: `${(i.dec / totalInstrDec) * 100}%`, background: i.color }}
                   />
                 ))}
@@ -852,7 +876,7 @@ export default function BudgetAntenne() {
                 {repartition.map((i) => (
                   <span key={i.label}>
                     <span className="ba-dot" style={{ background: i.color }} />
-                    {i.label} · {((i.dec / totalInstrDec) * 100).toFixed(1)}%
+                    {i.label} · {pctTxt((i.dec / totalInstrDec) * 100)}
                   </span>
                 ))}
               </div>
