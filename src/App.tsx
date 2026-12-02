@@ -32,6 +32,7 @@ import EconomieSimulateur from "./pages/EconomieSimulateur";
 import SocialDiagnostic from "./pages/SocialDiagnostic";
 import SocialPriorites from "./pages/SocialPriorites";
 import BudgetProgramme from "./pages/BudgetProgramme";
+import BudgetAntenne from "./pages/BudgetAntenne";
 
 export default function App() {
   const data = {
@@ -55,15 +56,15 @@ export default function App() {
           </FireAlertProvider>
         }
       >
-      
+
         {/* Tableau de bord */}
         <Route index element={<Dashboard data={data} />} />
-      
+
         {/* Intervention de PADDI+ */}
         <Route path="zones-brulees" element={<ZonesIntervention />} />
         <Route path="analyse-feux" element={<AnalyseFeux />} />
         <Route path="deforestation" element={<Deforestation />} />
-      
+
         {/* Analyses */}
         <Route path="analyse" element={<Analyse />} />
         <Route
@@ -87,6 +88,10 @@ export default function App() {
         <Route
           path="budget-programme"
           element={<BudgetProgramme />}
+        />
+        <Route
+          path="budget-antenne"
+          element={<BudgetAntenne />}
         />
         <Route
           path="revenus-producteurs"
