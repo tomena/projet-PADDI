@@ -14,6 +14,11 @@
       "salt": "28b600650a161d76bef963f4e42c6f22",
       "hash": "7c1ed3fc5d090a6824e8365b8e60a12e8747fbdbe281e1ea9c0f5333762e4054dd0aa59022817e7363ef85672194c5f8357dce8785a39f0ff2d92962e26d8f4a",
       "maj": "2026-12-02T06:07:15.625Z"
+    },
+    "nomenjanahary.lovatiana@giz.de": {
+      "salt": "f51c0e43edce4b5911526a97512be055",
+      "hash": "a8cf63bfb7bb205e267e7c7c81d2181950aaaea3e1f011f32f4f06b4fa77e0f231bb6e56f05ebde88915d5b0adf4e557e5c01a9093ebac8de1ded3e21172c167",
+      "maj": "2026-12-03T12:47:29.430Z"
     }
   }
 }
