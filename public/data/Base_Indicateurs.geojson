@@ -94,6 +94,35 @@
         "Avancement global indicateurs (%)": 27
       },
       "geometry": null
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Année": 2026,
+        "Semestre": "S2",
+        "Antenne": "Toutes",
+        "R1.1": 0,
+        "R2.1": 16422,
+        "R2.2": 7280,
+        "R1.1.1": 1,
+        "R1.1.2": 15,
+        "R1.2.1": 0,
+        "R1.2.2": 1,
+        "R2.1.1": 5283,
+        "R2.1.2": 11139,
+        "R2.2.1": 2580,
+        "R2.2.2": 0,
+        "Hommes": 4853,
+        "Femmes": 2427,
+        "Age <18": 112,
+        "Age 18-35": 2062,
+        "Age 36-59": 3640,
+        "Age >60": 1466,
+        "R1.2": -22.5,
+        "Avancement global (%)": 19.3,
+        "Avancement global indicateurs (%)": 27
+      },
+      "geometry": null
     }
   ]
 }
