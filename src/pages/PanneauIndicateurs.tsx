@@ -45,6 +45,12 @@ export default function PanneauIndicateurs({
     return <p className="at-alert" role="alert">{tx.parcelleNonSupportee}</p>;
   }
 
+  // Économie : même zone que le reste de la page (région / district / commune),
+  // seul le panneau de gauche change ; la carte et la sélection restent en place.
+  if (theme === "economie") {
+    return <PanneauEconomie zone={zone} lang={lang} />;
+  }
+
   if (theme === "social") {
     const libelleEdu =
       lang === "en" ? "View yearbook indicators" : "Voir les indicateurs de l'annuaire";
