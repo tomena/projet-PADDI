@@ -28,8 +28,16 @@ const OUT = process.argv[2] ?? "./public/data";
 const LIMITES = process.argv[3] ?? "./public/data/24_Region_114_district_Mada.geojson";
 const CSV_PAM = process.argv[4] ?? null;
 
-const URL_COMMUNES =
-  "https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/MDG/ADM3/geoBoundaries-MDG-ADM3_simplified.geojson";
+// Même dépôt et même version que votre application. Le miroir media.githubusercontent.com
+// télécharge le vrai fichier (Git LFS) ; les autres miroirs servent de secours.
+const REV = "9469f09";
+const GH = "wmgeolab/geoBoundaries";
+const FICHIER_COMMUNES = "releaseData/gbOpen/MDG/ADM3/geoBoundaries-MDG-ADM3_simplified.geojson";
+const URLS_COMMUNES = [
+  `https://media.githubusercontent.com/media/${GH}/${REV}/${FICHIER_COMMUNES}`,
+  `https://cdn.jsdelivr.net/gh/${GH}@${REV}/${FICHIER_COMMUNES}`,
+  `https://raw.githubusercontent.com/${GH}/${REV}/${FICHIER_COMMUNES}`,
+];
 const OVERPASS = "https://overpass-api.de/api/interpreter";
 const AUJOURDHUI = new Date().toISOString().slice(0, 10);
 
@@ -67,6 +75,32 @@ function trouver(zones, lon, lat) {
   return null;
 }
 
+/* ===================== TÉLÉCHARGEMENT ===================== */
+
+/** Télécharge un GeoJSON et vérifie qu'il s'agit de JSON (pas d'un pointeur LFS ni d'une page HTML). */
+async function telechargerGeoJSON(url) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const texte = await resp.text();
+  if (!texte.trimStart().startsWith("{")) throw new Error("réponse qui n'est pas du JSON (fichier LFS ou page HTML)");
+  return JSON.parse(texte);
+}
+
+/** Essaie chaque miroir jusqu'à en trouver un qui fonctionne. */
+async function telechargerAvecSecours(urls, nom) {
+  const erreurs = [];
+  for (const url of urls) {
+    try {
+      const json = await telechargerGeoJSON(url);
+      console.info(`[${nom}] téléchargé depuis ${new URL(url).hostname}`);
+      return json;
+    } catch (e) {
+      erreurs.push(`${new URL(url).hostname} : ${e.message}`);
+    }
+  }
+  throw new Error(`${nom} introuvable. ${erreurs.join(" | ")}`);
+}
+
 /* ===================== LIMITES ===================== */
 
 const nomDe = (p = {}) => {
@@ -82,9 +116,7 @@ async function chargerLimites() {
   const districts = feats.filter((f) => String(f.properties?.admin_leve ?? "") === "6").map((f) => preparer(f, nomDe(f.properties)));
   console.info(`[limites] ${regions.length} régions, ${districts.length} districts`);
 
-  const resp = await fetch(URL_COMMUNES);
-  if (!resp.ok) throw new Error(`communes : HTTP ${resp.status}`);
-  const communesJson = await resp.json();
+  const communesJson = await telechargerAvecSecours(URLS_COMMUNES, "communes");
   const communes = communesJson.features
     .filter((f) => f.geometry && /Polygon/.test(f.geometry.type))
     .map((f) => preparer(f, nomDe(f.properties)));
