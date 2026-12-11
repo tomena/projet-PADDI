@@ -154,7 +154,14 @@ const FILTRES = [
   '["building"="warehouse"]',
   '["industrial"]',
 ];
-const requeteFiltre = (filtre) => `[out:json][timeout:180];(nwr${filtre}(${BBOX}););out center tags;`;
+// La zone est découpée en quatre morceaux : des requêtes plus petites passent mieux sur les serveurs publics.
+const TUILES = [
+  "-25.9,43.0,-18.85,47.0",
+  "-25.9,47.0,-18.85,50.7",
+  "-18.85,43.0,-11.8,47.0",
+  "-18.85,47.0,-11.8,50.7",
+];
+const requeteFiltre = (filtre, bbox) => `[out:json][timeout:180];(nwr${filtre}(${bbox}););out center tags;`;
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -197,12 +204,12 @@ function typeOSM(tags) {
 
 async function recupererOSM(L) {
   const brut = [];
-  for (const filtre of FILTRES) {
-    console.info(`[osm] requête ${filtre}…`);
+  for (const [filtre, bbox] of FILTRES.flatMap((f) => TUILES.map((t) => [f, t]))) {
+    console.info(`[osm] requête ${filtre} (zone ${bbox})…`);
     const MAX_ESSAIS = 8;
     for (let essai = 1; essai <= MAX_ESSAIS; essai++) {
       try {
-        brut.push(...(await requeteOverpass(requeteFiltre(filtre))));
+        brut.push(...(await requeteOverpass(requeteFiltre(filtre, bbox))));
         break;
       } catch (e) {
         if (essai === MAX_ESSAIS) {
@@ -213,6 +220,8 @@ async function recupererOSM(L) {
         await pause(120000);
       }
     }
+    await pause(15000); // pause entre deux requêtes pour ménager les serveurs
+  }
 
   // Un même objet peut appartenir à plusieurs filtres : on le garde une seule fois.
   const elements = [...new Map(brut.map((el) => [`${el.type}${el.id}`, el])).values()];
