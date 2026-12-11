@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+/**
+ * build-economie-data.mjs — construit les données de la page Économie.
+ *
+ * Produit :
+ *   - Base_Economie.geojson : points économiques (OpenStreetMap, via Overpass)
+ *   - Prix_Marches.json     : prix mensuels moyens par produit et par commune (CSV du PAM)
+ *
+ * Les points sont rattachés à région / district / commune par géolocalisation
+ * (même découpage que la carte), pour que filtres et carte restent cohérents.
+ *
+ * Usage (Node 18+, aucune dépendance) :
+ *   node build-economie-data.mjs [dossier_sortie] [limites_locales] [csv_pam]
+ *
+ *   dossier_sortie  : défaut ./public/data
+ *   limites_locales : défaut ./public/data/24_Region_114_district_Mada.geojson
+ *   csv_pam         : facultatif, CSV téléchargé depuis HDX (voir README ci-dessous)
+ *
+ * Le CSV PAM n'est pas téléchargé par le script : récupérez-le sur
+ *   https://data.humdata.org/dataset/wfp-food-prices-for-madagascar
+ * puis passez son chemin en troisième argument.
+ */
+
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+
+const OUT = process.argv[2] ?? "./public/data";
+const LIMITES = process.argv[3] ?? "./public/data/24_Region_114_district_Mada.geojson";
+const CSV_PAM = process.argv[4] ?? null;
+
+const URL_COMMUNES =
+  "https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/MDG/ADM3/geoBoundaries-MDG-ADM3_simplified.geojson";
+const OVERPASS = "https://overpass-api.de/api/interpreter";
+const AUJOURDHUI = new Date().toISOString().slice(0, 10);
+
+/* ===================== GÉOMÉTRIE ===================== */
+
+const polygonesDe = (f) =>
+  f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [];
+
+function dansAnneau(x, y, anneau) {
+  let dedans = false;
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    const [xi, yi] = anneau[i], [xj, yj] = anneau[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+
+function preparer(f, nom) {
+  const bb = { minX: 180, minY: 90, maxX: -180, maxY: -90 };
+  for (const poly of polygonesDe(f))
+    for (const [x, y] of poly[0]) {
+      bb.minX = Math.min(bb.minX, x); bb.minY = Math.min(bb.minY, y);
+      bb.maxX = Math.max(bb.maxX, x); bb.maxY = Math.max(bb.maxY, y);
+    }
+  return { f, bb, nom };
+}
+
+function trouver(zones, lon, lat) {
+  for (const z of zones) {
+    const { bb } = z;
+    if (lon < bb.minX || lon > bb.maxX || lat < bb.minY || lat > bb.maxY) continue;
+    for (const poly of polygonesDe(z.f))
+      if (dansAnneau(lon, lat, poly[0])) return z.nom;
+  }
+  return null;
+}
+
+/* ===================== LIMITES ===================== */
+
+const nomDe = (p = {}) => {
+  const candidats = [p.name, p.shapeName, p.nom, p.adm3_fr, p.adm2_fr, p.adm1_fr];
+  const v = candidats.find((x) => typeof x === "string" && x.trim());
+  return v ? v.trim() : null;
+};
+
+async function chargerLimites() {
+  const json = JSON.parse(await readFile(LIMITES, "utf8"));
+  const feats = json.features.filter((f) => f.geometry && /Polygon/.test(f.geometry.type));
+  const regions = feats.filter((f) => String(f.properties?.admin_leve ?? "") === "4").map((f) => preparer(f, nomDe(f.properties)));
+  const districts = feats.filter((f) => String(f.properties?.admin_leve ?? "") === "6").map((f) => preparer(f, nomDe(f.properties)));
+  console.info(`[limites] ${regions.length} régions, ${districts.length} districts`);
+
+  const resp = await fetch(URL_COMMUNES);
+  if (!resp.ok) throw new Error(`communes : HTTP ${resp.status}`);
+  const communesJson = await resp.json();
+  const communes = communesJson.features
+    .filter((f) => f.geometry && /Polygon/.test(f.geometry.type))
+    .map((f) => preparer(f, nomDe(f.properties)));
+  console.info(`[limites] ${communes.length} communes`);
+
+  return { regions, districts, communes };
+}
+
+/** Rattache un point aux noms région / district / commune. */
+function rattacher(lon, lat, L) {
+  return {
+    region: trouver(L.regions, lon, lat),
+    district: trouver(L.districts, lon, lat),
+    commune: trouver(L.communes, lon, lat),
+  };
+}
+
+/* ===================== OPENSTREETMAP ===================== */
+
+// Types de points : chaque type correspond à une couche de la page Économie.
+const REQUETE = `
+[out:json][timeout:300];
+area["ISO3166-1"="MG"][admin_level=2]->.a;
+(
+  nwr(area.a)["shop"];
+  nwr(area.a)["craft"];
+  nwr(area.a)["amenity"~"^(bank|microfinance)$"];
+  nwr(area.a)["amenity"="marketplace"];
+  nwr(area.a)["office"="cooperative"];
+  nwr(area.a)["building"="warehouse"];
+  nwr(area.a)["industrial"];
+);
+out center tags;`;
+
+function typeOSM(tags) {
+  if (tags.amenity === "marketplace") return "marche_communal";
+  if (tags.amenity === "bank" || tags.amenity === "microfinance") return "finance";
+  if (tags.office === "cooperative") return "cooperative";
+  if (tags.craft) return "artisan";
+  if (tags.building === "warehouse") return "entrepot";
+  if (tags.industrial) return "transformation";
+  if (tags.shop) return "commerce";
+  return null;
+}
+
+async function recupererOSM(L) {
+  console.info("[osm] requête Overpass (peut prendre plusieurs minutes)…");
+  const resp = await fetch(OVERPASS, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "data=" + encodeURIComponent(REQUETE),
+  });
+  if (!resp.ok) throw new Error(`Overpass : HTTP ${resp.status}`);
+  const { elements } = await resp.json();
+
+  const features = [];
+  for (const el of elements) {
+    const tags = el.tags ?? {};
+    const type = typeOSM(tags);
+    const lon = el.lon ?? el.center?.lon;
+    const lat = el.lat ?? el.center?.lat;
+    if (!type || !Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    const geo = rattacher(lon, lat, L);
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [lon, lat] },
+      properties: {
+        id: `osm-${el.type}-${el.id}`,
+        type,
+        nom: tags["name:fr"] ?? tags.name ?? null,
+        activite: tags.shop ?? tags.craft ?? tags.amenity ?? tags.office ?? tags.building ?? tags.industrial ?? null,
+        region: geo.region,
+        district: geo.district,
+        commune: geo.commune,
+        source: "OpenStreetMap",
+        date: AUJOURDHUI,
+      },
+    });
+  }
+  console.info(`[osm] ${features.length} points retenus sur ${elements.length} éléments`);
+  return features;
+}
+
+/* ===================== CSV PAM ===================== */
+
+/** Lecteur CSV minimal (guillemets gérés). */
+function parserCSV(texte) {
+  const lignes = [];
+  let ligne = [], champ = "", guillemets = false;
+  for (let i = 0; i < texte.length; i++) {
+    const c = texte[i];
+    if (guillemets) {
+      if (c === '"' && texte[i + 1] === '"') { champ += '"'; i++; }
+      else if (c === '"') guillemets = false;
+      else champ += c;
+    } else if (c === '"') guillemets = true;
+    else if (c === ",") { ligne.push(champ); champ = ""; }
+    else if (c === "\n") { ligne.push(champ); lignes.push(ligne); ligne = []; champ = ""; }
+    else if (c !== "\r") champ += c;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes;
+}
+
+async function traiterPAM(chemin, L) {
+  const lignes = parserCSV(await readFile(chemin, "utf8"));
+  const entetes = lignes[0].map((h) => h.trim().toLowerCase());
+  const col = (...noms) => noms.map((n) => entetes.indexOf(n)).find((i) => i >= 0) ?? -1;
+
+  const iDate = col("date"), iProd = col("commodity"), iUnit = col("unit"), iPrix = col("price"),
+    iLat = col("latitude"), iLon = col("longitude"), iR = col("admin1"), iD = col("admin2"), iType = col("pricetype");
+  if ([iDate, iProd, iPrix].includes(-1)) throw new Error("CSV PAM : colonnes date, commodity ou price introuvables");
+
+  // Une ligne HXL (commençant par #) peut suivre les en-têtes : on l'ignore.
+  const donnees = lignes.slice(1).filter((l) => l.length > 1 && !String(l[0]).startsWith("#"));
+
+  // Moyenne mensuelle par produit et par commune (ou district / région à défaut).
+  const groupes = new Map();
+  let sansLieu = 0;
+  for (const l of donnees) {
+    if (iType >= 0 && l[iType] && !/retail|producer/i.test(l[iType])) continue;
+    const prix = Number(l[iPrix]);
+    if (!Number.isFinite(prix)) continue;
+    const mois = String(l[iDate]).slice(0, 7);
+    const lat = Number(l[iLat]), lon = Number(l[iLon]);
+    let geo = Number.isFinite(lat) && Number.isFinite(lon) ? rattacher(lon, lat, L) : {};
+    if (!geo.region && iR >= 0) geo.region = l[iR] || null;
+    if (!geo.district && iD >= 0) geo.district = l[iD] || null;
+    if (!geo.region) { sansLieu++; continue; }
+
+    const produit = l[iProd];
+    const unite = iUnit >= 0 ? l[iUnit] : null;
+    const cle = [produit, unite, mois, geo.region, geo.district, geo.commune].join("|");
+    if (!groupes.has(cle)) groupes.set(cle, { produit, unite, mois, region: geo.region, district: geo.district, commune: geo.commune ?? null, somme: 0, n: 0 });
+    const g = groupes.get(cle);
+    g.somme += prix; g.n++;
+  }
+
+  const lignesPrix = [...groupes.values()].map((g) => ({
+    produit: g.produit,
+    unite: g.unite,
+    date: g.mois,
+    prix: Math.round((g.somme / g.n) * 100) / 100,
+    region: g.region,
+    district: g.district,
+    commune: g.commune,
+    source: "PAM (WFP) – HDX",
+  }));
+  console.info(`[pam] ${lignesPrix.length} lignes mensuelles agrégées (${sansLieu} lignes sans lieu ignorées)`);
+  return lignesPrix;
+}
+
+/* ===================== PROGRAMME ===================== */
+
+async function main() {
+  await mkdir(OUT, { recursive: true });
+  const L = await chargerLimites();
+
+  const features = await recupererOSM(L);
+  const geojson = { type: "FeatureCollection", features };
+  await writeFile(join(OUT, "Base_Economie.geojson"), JSON.stringify(geojson));
+  console.info(`[écrit] ${join(OUT, "Base_Economie.geojson")}`);
+
+  if (CSV_PAM) {
+    const prix = await traiterPAM(CSV_PAM, L);
+    await writeFile(join(OUT, "Prix_Marches.json"), JSON.stringify(prix));
+    console.info(`[écrit] ${join(OUT, "Prix_Marches.json")}`);
+  } else {
+    console.info("[pam] aucun CSV fourni : Prix_Marches.json non généré");
+  }
+
+  const sansRegion = features.filter((f) => !f.properties.region).length;
+  console.info(`[contrôle] points hors région connue : ${sansRegion} / ${features.length}`);
+}
+
+main().catch((e) => {
+  console.error("Échec :", e.message);
+  process.exit(1);
+});
