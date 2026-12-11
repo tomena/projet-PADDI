@@ -38,7 +38,11 @@ const URLS_COMMUNES = [
   `https://cdn.jsdelivr.net/gh/${GH}@${REV}/${FICHIER_COMMUNES}`,
   `https://raw.githubusercontent.com/${GH}/${REV}/${FICHIER_COMMUNES}`,
 ];
-const OVERPASS = "https://overpass-api.de/api/interpreter";
+const SERVEURS_OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
 const AUJOURDHUI = new Date().toISOString().slice(0, 10);
 
 /* ===================== GÉOMÉTRIE ===================== */
@@ -151,6 +155,32 @@ area["ISO3166-1"="MG"][admin_level=2]->.a;
 );
 out center tags;`;
 
+/** Essaie plusieurs serveurs Overpass. Chaque réponse doit contenir une liste `elements`. */
+async function requeteOverpass() {
+  const erreurs = [];
+  for (const url of SERVEURS_OVERPASS) {
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(REQUETE),
+      });
+      const texte = await resp.text();
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = JSON.parse(texte);
+      if (!Array.isArray(json.elements)) {
+        throw new Error(json.remark ? `message du serveur : ${json.remark}` : "réponse sans liste d'éléments");
+      }
+      console.info(`[osm] réponse de ${new URL(url).hostname} : ${json.elements.length} éléments`);
+      return json.elements;
+    } catch (e) {
+      erreurs.push(`${new URL(url).hostname} : ${e.message}`);
+      console.warn(`[osm] échec ${new URL(url).hostname} : ${e.message}`);
+    }
+  }
+  throw new Error(`Overpass indisponible. ${erreurs.join(" | ")}`);
+}
+
 function typeOSM(tags) {
   if (tags.amenity === "marketplace") return "marche_communal";
   if (tags.amenity === "bank" || tags.amenity === "microfinance") return "finance";
@@ -164,13 +194,7 @@ function typeOSM(tags) {
 
 async function recupererOSM(L) {
   console.info("[osm] requête Overpass (peut prendre plusieurs minutes)…");
-  const resp = await fetch(OVERPASS, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: "data=" + encodeURIComponent(REQUETE),
-  });
-  if (!resp.ok) throw new Error(`Overpass : HTTP ${resp.status}`);
-  const { elements } = await resp.json();
+  const elements = await requeteOverpass();
 
   const features = [];
   for (const el of elements) {
