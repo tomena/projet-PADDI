@@ -199,14 +199,18 @@ async function recupererOSM(L) {
   const brut = [];
   for (const filtre of FILTRES) {
     console.info(`[osm] requête ${filtre}…`);
-    for (let essai = 1; ; essai++) {
+    const MAX_ESSAIS = 8;
+    for (let essai = 1; essai <= MAX_ESSAIS; essai++) {
       try {
         brut.push(...(await requeteOverpass(requeteFiltre(filtre))));
         break;
       } catch (e) {
-        if (essai >= 3) throw e;
-        console.warn(`[osm] nouvel essai dans 60 s (essai ${essai + 1}/3)`);
-        await pause(60000);
+        if (essai === MAX_ESSAIS) {
+          console.warn(`[osm] ${filtre} abandonné après ${MAX_ESSAIS} essais : les autres catégories sont conservées`);
+          break;
+        }
+        console.warn(`[osm] nouvel essai dans 120 s (essai ${essai + 1}/${MAX_ESSAIS})`);
+        await pause(120000);
       }
     }
     await pause(15000); // pause entre deux requêtes pour ménager les serveurs
