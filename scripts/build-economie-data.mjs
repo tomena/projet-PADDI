@@ -213,8 +213,6 @@ async function recupererOSM(L) {
         await pause(120000);
       }
     }
-    await pause(15000); // pause entre deux requêtes pour ménager les serveurs
-  }
 
   // Un même objet peut appartenir à plusieurs filtres : on le garde une seule fois.
   const elements = [...new Map(brut.map((el) => [`${el.type}${el.id}`, el])).values()];
