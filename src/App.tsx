@@ -33,6 +33,7 @@ import SocialDiagnostic from "./pages/SocialDiagnostic";
 import SocialPriorites from "./pages/SocialPriorites";
 import BudgetProgramme from "./pages/BudgetProgramme";
 import BudgetAntenne from "./pages/BudgetAntenne";
+import EconomiePage from "./pages/EconomiePage";
 
 export default function App() {
   const data = {
@@ -71,6 +72,7 @@ export default function App() {
           path="analyse-environnement"
           element={<AnalyseEnvironnement />}
         />
+        <Route path="analyse-territoriale/economie" element={<EconomiePage />} />
         <Route path="analyse-territoriale/*" element={<AnalyseTerritoriale />} />
 
         {/* Données */}
