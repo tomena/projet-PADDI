@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import OsmIndicateurs from "./OsmIndicateurs";
 import SanteFormations from "./SanteFormations";
 import EducationPopup from "./EducationPopup";
+import PanneauEconomie from "./PanneauEconomie";
 import { TERR_TEXTS, type Lang } from "./territoireTexts";
 
 export type ZoneSel = {
