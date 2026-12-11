@@ -1,0 +1,47 @@
+# .github/workflows/build-economie.yml
+#
+# Lance manuellement (onglet Actions > Build données économiques > Run workflow)
+# le script scripts/build-economie-data.mjs sur les serveurs GitHub,
+# puis enregistre les fichiers générés dans le dépôt. Vercel redéploie ensuite.
+
+name: Build données économiques
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Générer Base_Economie.geojson (et Prix_Marches.json si le CSV existe)
+        run: |
+          if [ -f scripts/wfp_madagascar.csv ]; then
+            node scripts/build-economie-data.mjs ./public/data ./public/data/24_Region_114_district_Mada.geojson ./scripts/wfp_madagascar.csv
+          else
+            node scripts/build-economie-data.mjs ./public/data ./public/data/24_Region_114_district_Mada.geojson
+          fi
+
+      - name: Enregistrer les fichiers dans le dépôt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/Base_Economie.geojson public/data/Prix_Marches.json || true
+          if git diff --cached --quiet; then
+            echo "Aucun changement à enregistrer."
+          else
+            git commit -m "Mise à jour des données économiques"
+            git push
+          fi
