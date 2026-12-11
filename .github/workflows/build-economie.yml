@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Récupérer le dépôt
@@ -34,14 +34,30 @@ jobs:
             node scripts/build-economie-data.mjs ./public/data ./public/data/24_Region_114_district_Mada.geojson
           fi
 
+      - name: Conserver les fichiers générés (téléchargeables depuis la page de l'exécution)
+        uses: actions/upload-artifact@v4
+        with:
+          name: donnees-economie
+          path: |
+            public/data/Base_Economie.geojson
+            public/data/Prix_Marches.json
+          if-no-files-found: warn
+
       - name: Enregistrer les fichiers dans le dépôt
         run: |
+          echo "Fichiers générés :"
+          ls -lh public/data/
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/data/Base_Economie.geojson public/data/Prix_Marches.json || true
+          # -f : force l'ajout même si un .gitignore exclut ces fichiers
+          git add -f public/data/Base_Economie.geojson
+          [ -f public/data/Prix_Marches.json ] && git add -f public/data/Prix_Marches.json
+          echo "Fichiers préparés pour le commit :"
+          git diff --cached --name-only
           if git diff --cached --quiet; then
-            echo "Aucun changement à enregistrer."
+            echo "Aucun changement à enregistrer (fichier identique à la version du dépôt)."
           else
             git commit -m "Mise à jour des données économiques"
             git push
+            echo "Commit poussé."
           fi
