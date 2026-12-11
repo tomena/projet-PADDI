@@ -141,29 +141,32 @@ function rattacher(lon, lat, L) {
 /* ===================== OPENSTREETMAP ===================== */
 
 // Types de points : chaque type correspond à une couche de la page Économie.
-const REQUETE = `
-[out:json][timeout:300];
-area["ISO3166-1"="MG"][admin_level=2]->.a;
-(
-  nwr(area.a)["shop"];
-  nwr(area.a)["craft"];
-  nwr(area.a)["amenity"~"^(bank|microfinance)$"];
-  nwr(area.a)["amenity"="marketplace"];
-  nwr(area.a)["office"="cooperative"];
-  nwr(area.a)["building"="warehouse"];
-  nwr(area.a)["industrial"];
-);
-out center tags;`;
+// Boîte englobant Madagascar (plus léger que la recherche du pays).
+const BBOX = "-25.9,43.0,-11.8,50.7";
+
+// Une requête par type d'objet : les serveurs publics refusent les grosses requêtes.
+const FILTRES = [
+  '["shop"]',
+  '["craft"]',
+  '["amenity"~"^(bank|microfinance)$"]',
+  '["amenity"="marketplace"]',
+  '["office"="cooperative"]',
+  '["building"="warehouse"]',
+  '["industrial"]',
+];
+const requeteFiltre = (filtre) => `[out:json][timeout:180];(nwr${filtre}(${BBOX}););out center tags;`;
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Essaie plusieurs serveurs Overpass. Chaque réponse doit contenir une liste `elements`. */
-async function requeteOverpass() {
+async function requeteOverpass(requete) {
   const erreurs = [];
   for (const url of SERVEURS_OVERPASS) {
     try {
       const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "data=" + encodeURIComponent(REQUETE),
+        body: "data=" + encodeURIComponent(requete),
       });
       const texte = await resp.text();
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -193,8 +196,24 @@ function typeOSM(tags) {
 }
 
 async function recupererOSM(L) {
-  console.info("[osm] requête Overpass (peut prendre plusieurs minutes)…");
-  const elements = await requeteOverpass();
+  const brut = [];
+  for (const filtre of FILTRES) {
+    console.info(`[osm] requête ${filtre}…`);
+    for (let essai = 1; ; essai++) {
+      try {
+        brut.push(...(await requeteOverpass(requeteFiltre(filtre))));
+        break;
+      } catch (e) {
+        if (essai >= 3) throw e;
+        console.warn(`[osm] nouvel essai dans 60 s (essai ${essai + 1}/3)`);
+        await pause(60000);
+      }
+    }
+    await pause(15000); // pause entre deux requêtes pour ménager les serveurs
+  }
+
+  // Un même objet peut appartenir à plusieurs filtres : on le garde une seule fois.
+  const elements = [...new Map(brut.map((el) => [`${el.type}${el.id}`, el])).values()];
 
   const features = [];
   for (const el of elements) {
