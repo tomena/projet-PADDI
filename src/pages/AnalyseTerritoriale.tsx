@@ -1,5 +1,10 @@
 /**
- * AnalyseTerritoriale.tsx — version 2.8 (aide à la décision, multilingue, 3 onglets)
+ * AnalyseTerritoriale.tsx — version 2.9 (aide à la décision, multilingue, 3 onglets)
+ *
+ * Nouveauté 2.9 : l'onglet Économie affiche les points économiques (Base_Economie.geojson)
+ * sur la carte partagée, filtrés par la zone sélectionnée (région, district, commune).
+ * La sélection, la carte et le fond restent identiques d'un onglet à l'autre ; seul le
+ * panneau de gauche change.
  *
  * Nouveauté 2.8 : population RGPH3 (Population.tsx) affichée dans la barre de la carte,
  * juste avant le filtre Points, sur l'onglet Social. Le total et le TC (TCAM 2009–2018)
@@ -40,6 +45,7 @@ import { TEXTS, ORI, LANGS, LOCALE, fill, type Lang, type Dict, type Lvl, type T
 import PanneauIndicateurs from "./PanneauIndicateurs"; // adaptez le chemin si besoin
 import { useSanteMap } from "../lib/localisation";
 import { useEducationMap } from "../lib/education";
+import { useEconomieMap } from "./CoucheEconomie";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
 
@@ -49,7 +55,7 @@ type LevelKey = "ADM1" | "ADM2" | "ADM3";
 type Onglet = "environnement" | "economie" | "social";
 type Fond = "sat" | "topo" | "osm";
 
-const VERSION = "2.8";
+const VERSION = "2.9";
 const DELAI_MS = 20000;
 const DELAI_LIMITES_MS = 90000; // le fichier local des limites peut être lourd
 const DELAI_FEUX_MAJ_MS = 3 * 3600e3;
@@ -969,6 +975,17 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
       commune: cF ? nameOf(cF) : null,
     },
     onglet === "social" && (pointsAff === "tous" || pointsAff === "educ"),
+  );
+
+  /* points économiques : uniquement sur l'onglet Économie, dans la zone sélectionnée */
+  useEconomieMap(
+    map,
+    {
+      region: rF ? nameOf(rF) : null,
+      district: dF ? nameOf(dF) : null,
+      commune: cF ? nameOf(cF) : null,
+    },
+    onglet === "economie",
   );
 
   /* entités cliquables du niveau suivant */
