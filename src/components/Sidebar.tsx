@@ -628,7 +628,6 @@ export default function Sidebar() {
         >
           <Icone size={taille} />
           {!reduit && <span className="sb-label">{label}</span>}
-          {e.fictif && <span className="sb-fictif" aria-hidden="true" />}
         </button>
       );
     }
@@ -836,10 +835,6 @@ const CSS = `
 .sb-chevron{display:flex;opacity:.7;margin-left:auto}
 .sb.reduit .sb-item{justify-content:center;padding:9px 0}
 
-/* ---- Pastille « données fictives » ---- */
-.sb-fictif{flex:none;width:8px;height:8px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--surface,#fff);margin-left:auto}
-.sb.reduit .sb-fictif{position:absolute;top:6px;right:8px;margin:0}
-.sb-item.niveau1 .sb-fictif,.sb-item.niveau2 .sb-fictif{width:7px;height:7px}
 
 /* sous-menus */
 .sb-sous{margin:3px 0 6px 10px;padding-left:10px;border-left:1px solid var(--border);display:flex;
