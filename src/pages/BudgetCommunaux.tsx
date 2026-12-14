@@ -12,6 +12,7 @@ import {
   LabelList, Cell, ComposedChart, Line, ReferenceArea,
 } from 'recharts';
 import { useLanguage } from '../context/LanguageContext';
+import AvertissementDonneesFictives from '../components/AvertissementDonneesFictives';
 
 /* =====================================================================
    CONFIGURATION (à adapter)
@@ -930,7 +931,7 @@ function Resize() {
 type SortKey = 'commune' | 'district' | 'region' | 'ap' | 'total' | 'se' | 'pSe' | 'fj' | 'pFj';
 type DS = { rows: Row[]; geoms: Map<string, any>; mode: 'loading' | 'file' | 'demo' | 'import'; label: string; at: Date | null };
 
-export default function BudgetCommunaux() {
+export default function BudgetCommunaux({ donneesFictives = false }: { donneesFictives?: boolean }) {
   /* ---------- Langue (contexte de l'application) ---------- */
   const langCtx: any = useLanguage();
   const lang: string = langCtx?.lang ?? langCtx?.language ?? langCtx?.locale ?? 'fr';
@@ -985,6 +986,7 @@ export default function BudgetCommunaux() {
     });
   };
   const rows = ds.rows;
+  const fictives = donneesFictives || ds.mode === 'demo';
 
   /* ---------- Géographie (couches de référence) ---------- */
   const [regionsF] = useGeo(DATA.regions);
@@ -1527,9 +1529,10 @@ export default function BudgetCommunaux() {
       </section>
 
       <footer className="bc-foot">
-        <span style={{ fontWeight: 600 }}>{t.source(yr, ds.mode === 'demo')}</span>
+        <span style={{ fontWeight: 600 }}>{t.source(yr, fictives)}</span>
         <span>{t.objectives}</span>
       </footer>
+      {fictives && <AvertissementDonneesFictives />}
     </div>
   );
 }
