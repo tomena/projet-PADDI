@@ -371,7 +371,6 @@ function moduleDuChemin(pathname: string): string | null {
 }
 
 /* Chemins de toutes les pages marquées fictives (calculé une seule fois) */
-const CLE_FICTIF = "si-ddi-donnees-fictives-vu";
 
 function cheminsFictifs(liste: Entree[]): string[] {
   return liste.flatMap((e) =>
@@ -479,17 +478,11 @@ export default function Sidebar() {
       ? location.pathname === "/dashboard" || location.pathname === "/dashboard/"
       : location.pathname === `/dashboard/${chemin}`;
 
-  // Fenêtre « données fictives » : affichée à la première page fictive visitée dans la session
+    // Fenêtre « données fictives » : ouverte à chaque arrivée sur une page fictive
+  // (y compris quand on arrive par un autre lien que le menu)
   useEffect(() => {
     const chemin = location.pathname.replace(/^\/dashboard\/?/, "").replace(/\/$/, "");
-    if (!CHEMINS_FICTIFS.has(chemin)) return;
-    try {
-      if (sessionStorage.getItem(CLE_FICTIF)) return;
-      sessionStorage.setItem(CLE_FICTIF, "1");
-    } catch {
-      /* stockage indisponible : la fenêtre s'affiche à chaque page fictive */
-    }
-    setFictifOuvert(true);
+    if (CHEMINS_FICTIFS.has(chemin)) setFictifOuvert(true);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -628,7 +621,10 @@ export default function Sidebar() {
           aria-label={reduit || e.fictif ? titre : undefined}
           aria-current={actif ? "page" : undefined}
           className={`sb-item niveau${niveau} ${actif ? "actif" : ""}`}
-          onClick={() => aller(e.chemin)}
+          onClick={() => {
+            if (e.fictif) setFictifOuvert(true);
+            aller(e.chemin);
+          }}
         >
           <Icone size={taille} />
           {!reduit && <span className="sb-label">{label}</span>}
