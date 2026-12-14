@@ -7,6 +7,7 @@ import {
 import { Building2, Sprout, ShoppingBasket, Factory } from "lucide-react";
 import type { ZoneSel } from "./PanneauIndicateurs";
 import type { Lang } from "./territoireTexts";
+import { langue, LangueEco } from "./economieCommun";
 
 /* ================= TYPES ================= */
 
@@ -33,11 +34,11 @@ type Lieu = { region?: string | null; district?: string | null; commune?: string
 
 /* ================= TEXTES ================= */
 
-const T: Record<"fr" | "en", Txt> = {
+const T: Record<LangueEco, Txt> = {
   fr: {
     kpiEnt: "Entreprises & établissements", kpiMarch: "Marchés recensés",
     unavailable: "Données indisponibles", notFilled: "Non renseigné", choose: "Choisissez une région, un district ou une commune.",
-    b1: "Activités économiques", b2: "Agriculture et filières", b3: "Marchés et commercialisation", b4: "Infrastructures économiques",
+    b1: "Acteur économiques", b2: "Agriculture et filières", b3: "Marchés et commercialisation", b4: "Infrastructures économiques",
     entreprises: "Entreprises", commerces: "Commerces", artisans: "Artisans", coops: "Coopératives",
     surface: "Superficie (ha)", production: "Production (t)", pointsCollecte: "Points de collecte", produits: "Produits",
     kpiProd: "Producteurs agricoles", kpiFil: "Filières",
@@ -52,7 +53,7 @@ const T: Record<"fr" | "en", Txt> = {
   en: {
     kpiEnt: "Businesses & establishments", kpiMarch: "Markets recorded",
     unavailable: "Data unavailable", notFilled: "Not filled in", choose: "Choose a region, a district or a commune.",
-    b1: "Economic activities", b2: "Agriculture and value chains", b3: "Markets and trade", b4: "Economic infrastructure",
+    b1: "Economic Actors", b2: "Agriculture and value chains", b3: "Markets and trade", b4: "Economic infrastructure",
     entreprises: "Businesses", commerces: "Shops", artisans: "Craftspeople", coops: "Cooperatives",
     surface: "Area (ha)", production: "Production (t)", pointsCollecte: "Collection points", produits: "Products",
     kpiProd: "Agricultural producers", kpiFil: "Value chains",
@@ -63,6 +64,36 @@ const T: Record<"fr" | "en", Txt> = {
     c2: "Producers by value chain", c3: "Production by value chain",
     voirListe: "View list", fermer: "Close",
     listeTitre: "Recorded establishments", colNom: "Name", colActivite: "Activity", colCommune: "Commune", colDistrict: "District",
+  },
+  mg: {
+    kpiEnt: "Orinasa & fandaharana", kpiMarch: "Tsena voarakitra",
+    unavailable: "Tsy misy angona", notFilled: "Tsy voatanisa", choose: "Safidio faritra, distrika na kaominina.",
+    b1: "Asa ara-toekarena", b2: "Fambolena sy filaharana", b3: "Tsena sy varotra", b4: "Fotodrafitrasa ara-toekarena",
+    entreprises: "Orinasa", commerces: "Varotra", artisans: "Mpanao asa tanana", coops: "Koperativa",
+    surface: "Velaran-tany (ha)", production: "Famokarana (t)", pointsCollecte: "Toerana fangonana", produits: "Vokatra",
+    kpiProd: "Mpamboly", kpiFil: "Rojo",
+    transfo: "Fanodinana", entrepots: "Trano fitehirizana", finances: "Fandraharahana vola", logistique: "Fitaterana",
+    selectProduct: "Vokatra", total: "Totaly",
+    repDistrict: "Zarana araka ny distrika", repCommune: "Zarana araka ny kaominina",
+    autres: "Hafa ({n})",
+    c2: "Mpamboly araka ny rojo", c3: "Famokarana araka ny rojo",
+    voirListe: "Jereo ny lisitra", fermer: "Hidio",
+    listeTitre: "Orinasa voarakitra", colNom: "Anarana", colActivite: "Asa", colCommune: "Kaominina", colDistrict: "Distrika",
+  },
+  de: {
+    kpiEnt: "Unternehmen & Einrichtungen", kpiMarch: "Erfasste Märkte",
+    unavailable: "Daten nicht verfügbar", notFilled: "Nicht angegeben", choose: "Wählen Sie eine Region, einen Distrikt oder eine Gemeinde.",
+    b1: "Wirtschaftsakteure", b2: "Landwirtschaft und Wertschöpfungsketten", b3: "Märkte und Handel", b4: "Wirtschaftliche Infrastruktur",
+    entreprises: "Unternehmen", commerces: "Geschäfte", artisans: "Handwerker", coops: "Genossenschaften",
+    surface: "Fläche (ha)", production: "Produktion (t)", pointsCollecte: "Sammelstellen", produits: "Produkte",
+    kpiProd: "Landwirtschaftliche Erzeuger", kpiFil: "Wertschöpfungsketten",
+    transfo: "Verarbeitung", entrepots: "Lager", finances: "Finanzen", logistique: "Logistik",
+    selectProduct: "Produkt", total: "Gesamt",
+    repDistrict: "Verteilung nach Distrikt", repCommune: "Verteilung nach Gemeinde",
+    autres: "Sonstige ({n})",
+    c2: "Erzeuger nach Wertschöpfungskette", c3: "Produktion nach Wertschöpfungskette",
+    voirListe: "Liste anzeigen", fermer: "Schließen",
+    listeTitre: "Erfasste Einrichtungen", colNom: "Name", colActivite: "Tätigkeit", colCommune: "Gemeinde", colDistrict: "Distrikt",
   },
 };
 
@@ -312,7 +343,7 @@ function ListeEtablissements({
 /* ================= PANNEAU ================= */
 
 export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: Lang }) {
-  const t: Txt = T[lang === "en" ? "en" : "fr"];
+  const t: Txt = T[langue(lang)];
   // Tous les hooks sont appelés avant le retour conditionnel ci-dessous (règle des hooks).
   const [produitChoisi, setProduitChoisi] = useState("");
   const [listeOuverte, setListeOuverte] = useState(false);
