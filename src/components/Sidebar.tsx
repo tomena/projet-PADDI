@@ -13,6 +13,7 @@ import {
   Building2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import AvertissementDonneesFictives from "./AvertissementDonneesFictives";
 
 /* =====================================================================
    TEXTES
@@ -369,6 +370,15 @@ function moduleDuChemin(pathname: string): string | null {
   return null;
 }
 
+const CLE_FICTIF = "si-ddi-donnees-fictives-vu";
+
+function cheminsFictifs(liste: Entree[]): string[] {
+  return liste.flatMap((e) =>
+    e.type === "lien" ? (e.fictif ? [e.chemin] : []) : cheminsFictifs(e.enfants)
+  );
+}
+const CHEMINS_FICTIFS = new Set(Object.values(MENUS).flatMap(cheminsFictifs));
+
 /* =====================================================================
    OUTILS & PRÉFÉRENCES
    ===================================================================== */
@@ -456,6 +466,21 @@ export default function Sidebar() {
   const [glisse, setGlisse] = useState(false);
   const [tiroir, setTiroir] = useState(false);
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({ indicateurs: true });
+
+  const [fictifOuvert, setFictifOuvert] = useState(false);
+
+  // Affiche la fenêtre à la première page fictive visitée dans la session
+  useEffect(() => {
+    const chemin = location.pathname.replace(/^\/dashboard\/?/, "").replace(/\/$/, "");
+    if (!CHEMINS_FICTIFS.has(chemin)) return;
+    try {
+      if (sessionStorage.getItem(CLE_FICTIF)) return;
+      sessionStorage.setItem(CLE_FICTIF, "1");
+    } catch {
+      /* stockage indisponible : la fenêtre s'affiche à chaque page fictive */
+    }
+    setFictifOuvert(true);
+  }, [location.pathname]);
 
   const reduit = mobile ? false : tablette ? prefTablette : prefBureau;
   const largeur = reduit ? W_REDUIT : tablette ? largeurTablette : largeurBureau;
@@ -664,6 +689,10 @@ export default function Sidebar() {
   return (
     <>
       <style>{CSS}</style>
+      <AvertissementDonneesFictives
+        ouvert={fictifOuvert}
+        onFermer={() => setFictifOuvert(false)}
+      />
 
       {/* Téléphone : bouton ☰ (et cloche à côté, seulement s'il y a des alertes) */}
       {mobile && !tiroir && (
