@@ -97,7 +97,7 @@ export default function App() {
           path="revenus-producteurs"
           element={<RevenusProducteurs />}
         />
-        <Route path="suivi-couts" element={<SuiviCouts />} />
+        <Route path="suivi-couts" element={<ProtectionCouts><SuiviCouts /></ProtectionCouts>} />
         <Route
           path="suivi-activites-annuelles"
           element={<SuiviActivitesAnnuelles />}
