@@ -10,6 +10,7 @@ import type { FormEvent, ReactNode } from "react";
 */
 
 const DOMAINE = "@giz.de";
+const API = "/api/import?type=couts-acces";
 const MSG_ACCES_REFUSE = `Accès refusé : cette page est réservée au personnel disposant d'une adresse ${DOMAINE}.`;
 
 const emailAutorise = (v: string) => {
@@ -26,7 +27,7 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
   const [envoi, setEnvoi] = useState(false);
 
   useEffect(() => {
-    fetch("/api/couts-acces", { credentials: "same-origin" })
+    fetch(API, { credentials: "same-origin" })
       .then((r) => r.json())
       .then((j) => setEtat(j.ok ? "ok" : "bloque"))
       .catch(() => setEtat("bloque"));
@@ -49,7 +50,7 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
     setEnvoi(true);
     setErreur("");
     try {
-      const r = await fetch("/api/couts-acces", {
+      const r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), motDePasse: mdp }),
