@@ -9,7 +9,7 @@ import { createHmac, createHash, timingSafeEqual } from "crypto";
 */
 
 const COOKIE = "couts_acces";
-const DUREE_S = 8 * 60 * 60; // durée de la session : 8 heures
+const DUREE_S = 1 * 60 * 60; // durée de la session : 8 heures
 const DOMAINE = "@giz.de";
 
 const secret = () => process.env.COUTS_SECRET || "";
