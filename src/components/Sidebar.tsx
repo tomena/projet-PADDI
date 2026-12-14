@@ -865,4 +865,3 @@ const CSS = `
   .sb,.sb *,.sb-voile,.sb-cloche,.sb-cloche-mobile{transition:none !important;animation:none !important}
 }
 `;
-</document_content>
