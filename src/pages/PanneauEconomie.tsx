@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type React from "react";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
-import { Building2, Sprout, ShoppingBasket, Factory } from "lucide-react";
+import { PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { Building2, ShoppingBasket, Factory } from "lucide-react";
 import type { ZoneSel } from "./PanneauIndicateurs";
 import type { Lang } from "./territoireTexts";
 
@@ -26,30 +26,62 @@ interface PrixRow {
 
 type Txt = Record<string, string>;
 
+/* ================= COULEURS PARTAGÉES AVEC LA CARTE ================= */
+
+/**
+ * Couleurs des points économiques. La couche de carte (CoucheEconomie) et la légende
+ * doivent utiliser ces mêmes valeurs pour rester cohérentes.
+ */
+export const COULEURS_ECO = {
+  entreprise: "#2563eb",
+  commerce: "#16a34a",
+  artisan: "#f59e0b",
+  cooperative: "#7c3aed",
+  marche: "#db2777",
+  infrastructure: "#0891b2",
+} as const;
+
+/** Entrées de la légende de la carte, dans la langue demandée. */
+export function legendeEco(lang: string) {
+  const en = lang === "en";
+  return [
+    { cle: "entreprise", label: en ? "Businesses" : "Entreprises", couleur: COULEURS_ECO.entreprise },
+    { cle: "commerce", label: en ? "Shops" : "Commerces", couleur: COULEURS_ECO.commerce },
+    { cle: "artisan", label: en ? "Craftspeople" : "Artisans", couleur: COULEURS_ECO.artisan },
+    { cle: "cooperative", label: en ? "Cooperatives" : "Coopératives", couleur: COULEURS_ECO.cooperative },
+    { cle: "marche", label: en ? "Markets" : "Marchés", couleur: COULEURS_ECO.marche },
+    { cle: "infrastructure", label: en ? "Infrastructure" : "Infrastructures", couleur: COULEURS_ECO.infrastructure },
+  ];
+}
+
 /* ================= TEXTES ================= */
 
 const T: Record<"fr" | "en", Txt> = {
   fr: {
-    kpiEnt: "Entreprises & établissements", kpiProd: "Producteurs agricoles", kpiMarch: "Marchés recensés", kpiFil: "Filières",
+    kpiEnt: "Entreprises & établissements", kpiMarch: "Marchés recensés",
     unavailable: "Données indisponibles", notFilled: "Non renseigné", choose: "Choisissez une région, un district ou une commune.",
-    b1: "Activités économiques", b2: "Agriculture et filières", b3: "Marchés et commercialisation", b4: "Infrastructures économiques",
+    b1: "Activités économiques", b3: "Marchés et commercialisation", b4: "Infrastructures économiques",
     entreprises: "Entreprises", commerces: "Commerces", artisans: "Artisans", coops: "Coopératives",
-    surface: "Superficie (ha)", production: "Production (t)", pointsCollecte: "Points de collecte", produits: "Produits",
+    pointsCollecte: "Points de collecte", produits: "Produits",
     transfo: "Transformation", entrepots: "Entrepôts", finances: "Finance", logistique: "Logistique",
-    listEtab: "Établissements recensés", selectProduct: "Produit", source: "Source", date: "Date",
-    c1: "Activités par district", c2: "Producteurs par filière", c3: "Production par filière", c5: "Infrastructures par district",
+    selectProduct: "Produit", total: "Total",
+    c1: "Répartition par district", c5: "Répartition par district",
     priceTrend: "Évolution des prix",
+    voirListe: "Voir la liste", fermer: "Fermer",
+    listeTitre: "Établissements recensés", colNom: "Nom", colActivite: "Activité", colCommune: "Commune", colDistrict: "District",
   },
   en: {
-    kpiEnt: "Businesses & establishments", kpiProd: "Agricultural producers", kpiMarch: "Markets recorded", kpiFil: "Value chains",
+    kpiEnt: "Businesses & establishments", kpiMarch: "Markets recorded",
     unavailable: "Data unavailable", notFilled: "Not filled in", choose: "Choose a region, a district or a commune.",
-    b1: "Economic activities", b2: "Agriculture and value chains", b3: "Markets and trade", b4: "Economic infrastructure",
+    b1: "Economic activities", b3: "Markets and trade", b4: "Economic infrastructure",
     entreprises: "Businesses", commerces: "Shops", artisans: "Craftspeople", coops: "Cooperatives",
-    surface: "Area (ha)", production: "Production (t)", pointsCollecte: "Collection points", produits: "Products",
+    pointsCollecte: "Collection points", produits: "Products",
     transfo: "Processing", entrepots: "Warehouses", finances: "Finance", logistique: "Logistics",
-    listEtab: "Recorded establishments", selectProduct: "Product", source: "Source", date: "Date",
-    c1: "Activities by district", c2: "Producers by value chain", c3: "Production by value chain", c5: "Infrastructure by district",
+    selectProduct: "Product", total: "Total",
+    c1: "Breakdown by district", c5: "Breakdown by district",
     priceTrend: "Price trend",
+    voirListe: "View list", fermer: "Close",
+    listeTitre: "Recorded establishments", colNom: "Name", colActivite: "Activity", colCommune: "Commune", colDistrict: "District",
   },
 };
 
@@ -94,6 +126,8 @@ const dedupe = (features: Feat[]): Feat[] => {
 const fmt = (v: number | null | undefined, t: Txt): string =>
   v === null || v === undefined ? t.unavailable : Number(v).toLocaleString("fr-FR");
 
+const PALETTE = ["#16a34a", "#2563eb", "#f59e0b", "#db2777", "#7c3aed", "#0891b2", "#65a30d", "#ea580c"];
+
 /* ================= COMPOSANTS ================= */
 
 function Kpi({ label, value }: { label: string; value: string }) {
@@ -105,10 +139,13 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Card({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Card({ icon, title, action, children }: { icon: React.ReactNode; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div style={styles.card}>
-      <div style={styles.cardTitle}>{icon}<span>{title}</span></div>
+      <div style={styles.cardHead}>
+        <div style={styles.cardTitle}>{icon}<span>{title}</span></div>
+        {action}
+      </div>
       {children}
     </div>
   );
@@ -123,20 +160,102 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function MiniBar({ data, t, unit = "" }: { data: { name: string; value: number | null }[]; t: Txt; unit?: string }) {
-  const clean = data.filter((d): d is { name: string; value: number } => d.value !== null && Number.isFinite(d.value));
+/** Donut avec total au centre et liste de légende à droite. */
+function Donut({ data, t }: { data: { name: string; value: number | null }[]; t: Txt }) {
+  const clean = data.filter(
+    (d): d is { name: string; value: number } => d.value !== null && Number.isFinite(d.value) && d.value > 0 && d.name !== "—",
+  );
   if (!clean.length) return <div style={styles.noData}>{t.unavailable}</div>;
+  const total = clean.reduce((s, d) => s + d.value, 0);
   return (
-    <div style={{ width: "100%", height: 170 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={clean} margin={{ top: 4, right: 8, left: 0, bottom: 30 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-          <XAxis dataKey="name" tick={{ fontSize: 10, fill: "var(--text-2)" }} angle={-30} textAnchor="end" interval={0} />
-          <YAxis tick={{ fontSize: 10, fill: "var(--text-2)" }} />
-          <Tooltip formatter={(v) => `${Number(v).toLocaleString("fr-FR")} ${unit}`} />
-          <Bar dataKey="value" fill="#16a34a" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="ec-donut">
+      <div className="ec-donut-chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={clean}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="60%"
+              outerRadius="92%"
+              paddingAngle={2}
+              stroke="none"
+              isAnimationActive={false}
+            >
+              {clean.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
+            </Pie>
+            <Tooltip formatter={(v: any) => `${Number(v).toLocaleString("fr-FR")} (${Math.round((Number(v) / total) * 100)} %)`} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="ec-donut-center">
+          <b>{total.toLocaleString("fr-FR")}</b>
+          <span>{t.total}</span>
+        </div>
+      </div>
+      <ul className="ec-donut-leg">
+        {clean.map((d, i) => (
+          <li key={d.name}>
+            <i style={{ background: PALETTE[i % PALETTE.length] }} />
+            <span>{d.name}</span>
+            <b>{d.value.toLocaleString("fr-FR")}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Pop-up « feuille » : en-tête, tableau à lignes de séparation, pied de page. */
+function ListeEtablissements({
+  rows, titre, sous, t, onClose,
+}: { rows: Feat[]; titre: string; sous: string; t: Txt; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+
+  return (
+    <div className="ec-ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="ec-modal" role="dialog" aria-modal="true" aria-labelledby="ec-liste-titre">
+        <header className="ec-mh">
+          <div>
+            <h2 id="ec-liste-titre">{titre}</h2>
+            <p>{sous}</p>
+          </div>
+          <button type="button" className="ec-x" onClick={onClose} aria-label={t.fermer}>×</button>
+        </header>
+
+        <div className="ec-mb">
+          <table className="ec-table">
+            <thead>
+              <tr>
+                <th className="ec-num">#</th>
+                <th>{t.colNom}</th>
+                <th>{t.colActivite}</th>
+                <th>{t.colCommune}</th>
+                <th>{t.colDistrict}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((f, i) => (
+                <tr key={i}>
+                  <td className="ec-num">{i + 1}</td>
+                  <td className="ec-strong">{f.properties?.nom ?? t.notFilled}</td>
+                  <td>{f.properties?.activite ?? t.notFilled}</td>
+                  <td>{f.properties?.commune ?? t.notFilled}</td>
+                  <td>{f.properties?.district ?? t.notFilled}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <footer className="ec-mf">
+          <span>{t.total} : {rows.length}</span>
+          <button type="button" className="ec-btn" onClick={onClose}>{t.fermer}</button>
+        </footer>
+      </div>
     </div>
   );
 }
@@ -147,6 +266,7 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
   const t: Txt = T[lang === "en" ? "en" : "fr"];
   // Tous les hooks sont appelés avant le retour conditionnel ci-dessous (règle des hooks).
   const [produitChoisi, setProduitChoisi] = useState("");
+  const [listeOuverte, setListeOuverte] = useState(false);
 
   const { data: geo, error: geoError } = useJSON<{ features: Feat[] }>("/data/Base_Economie.geojson");
   const { data: prixData } = useJSON<PrixRow[]>("/data/Prix_Marches.json");
@@ -170,14 +290,9 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
 
   /* --- Bandeau --- */
   const etabs = byType("entreprise", "commerce", "artisan", "cooperative", "transformation", "finance", "logistique");
-  const producteurs = byType("producteur");
   const marches = byType("marche_communal", "marche_regional");
-  const filieres = [...new Set(filtered.map((f) => f.properties?.filiere).filter(Boolean))] as string[];
 
-  const nbProducteurs = producteurs.length ? (numOrNull(producteurs, "producteurs") ?? producteurs.length) : null;
-  const nbFilieres = filieres.length || null;
-
-  /* --- Bloc 1 --- */
+  /* --- Bloc Activités --- */
   const activitesParDistrict = (() => {
     const key = zone.district || zone.commune ? "commune" : "district";
     const counts: Record<string, number> = {};
@@ -188,15 +303,7 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   })();
 
-  /* --- Bloc 2 --- */
-  const surface = numOrNull(producteurs, "superficie_ha");
-  const production = numOrNull(filtered, "production_t");
-  const parFiliere = filieres.map((nom) => {
-    const pts = filtered.filter((f) => f.properties?.filiere === nom);
-    return { name: nom, producteurs: numOrNull(pts, "producteurs") ?? pts.length, production: numOrNull(pts, "production_t") };
-  });
-
-  /* --- Bloc 3 --- */
+  /* --- Bloc Marchés --- */
   const produits = [...new Set(prixZone.map((p) => p.produit))].sort();
   const produitActif = produitChoisi && produits.includes(produitChoisi) ? produitChoisi : produits[0] ?? "";
   const serie = prixZone
@@ -208,17 +315,20 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
     return { name: nom, value: s[0] ? Number(s[0].prix) : null, unite: s[0]?.unite, date: s[0]?.date, source: s[0]?.source };
   });
 
-  /* --- Bloc 4 --- */
+  /* --- Bloc Infrastructures --- */
   const infraParDistrict = (() => {
+    const key = zone.district || zone.commune ? "commune" : "district";
     const counts: Record<string, number> = {};
     byType("transformation", "entrepot", "finance", "logistique").forEach((f) => {
-      const k = f.properties?.district ?? "—";
+      const k = f.properties?.[key] ?? "—";
       counts[k] = (counts[k] || 0) + 1;
     });
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   })();
 
   const n = (type: string) => byType(type).length || null;
+
+  const zoneNom = zone.commune || zone.district || zone.region || "";
 
   return (
     <div className="ec-panel" style={styles.panel}>
@@ -228,12 +338,16 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
 
       <div className="ec-kpis">
         <Kpi label={t.kpiEnt} value={fmt(etabs.length || null, t)} />
-        <Kpi label={t.kpiProd} value={fmt(nbProducteurs, t)} />
         <Kpi label={t.kpiMarch} value={fmt(marches.length || null, t)} />
-        <Kpi label={t.kpiFil} value={fmt(nbFilieres, t)} />
       </div>
 
-      <Card icon={<Building2 size={18} />} title={t.b1}>
+      <Card
+        icon={<Building2 size={18} />}
+        title={t.b1}
+        action={etabs.length > 0 ? (
+          <button type="button" className="ec-link" onClick={() => setListeOuverte(true)}>{t.voirListe}</button>
+        ) : null}
+      >
         <div className="ec-grid">
           <Stat label={t.entreprises} value={fmt(n("entreprise"), t)} />
           <Stat label={t.commerces} value={fmt(n("commerce"), t)} />
@@ -241,31 +355,7 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
           <Stat label={t.coops} value={fmt(n("cooperative"), t)} />
         </div>
         <div style={styles.subTitle}>{t.c1}</div>
-        <MiniBar data={activitesParDistrict} t={t} />
-        {etabs.length > 0 && (
-          <div style={styles.list}>
-            <div style={styles.subTitle}>{t.listEtab} ({etabs.length})</div>
-            {etabs.slice(0, 40).map((f, i) => (
-              <div key={i} style={styles.listRow}>
-                <span style={{ fontWeight: 700 }}>{f.properties?.nom ?? t.notFilled}</span>
-                <span style={{ color: "var(--text-3)" }}>{f.properties?.activite ?? t.notFilled} · {f.properties?.commune ?? t.notFilled}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card icon={<Sprout size={18} />} title={t.b2}>
-        <div className="ec-grid">
-          <Stat label={t.kpiProd} value={fmt(nbProducteurs, t)} />
-          <Stat label={t.kpiFil} value={fmt(nbFilieres, t)} />
-          <Stat label={t.surface} value={fmt(surface, t)} />
-          <Stat label={t.production} value={fmt(production, t)} />
-        </div>
-        <div style={styles.subTitle}>{t.c2}</div>
-        <MiniBar data={parFiliere.map((x) => ({ name: x.name, value: x.producteurs }))} t={t} />
-        <div style={styles.subTitle}>{t.c3}</div>
-        <MiniBar data={parFiliere.map((x) => ({ name: x.name, value: x.production }))} t={t} unit="t" />
+        <Donut data={activitesParDistrict} t={t} />
       </Card>
 
       <Card icon={<ShoppingBasket size={18} />} title={t.b3}>
@@ -320,8 +410,18 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: L
           <Stat label={t.logistique} value={fmt(n("logistique"), t)} />
         </div>
         <div style={styles.subTitle}>{t.c5}</div>
-        <MiniBar data={infraParDistrict} t={t} />
+        <Donut data={infraParDistrict} t={t} />
       </Card>
+
+      {listeOuverte && (
+        <ListeEtablissements
+          rows={etabs}
+          titre={`${t.listeTitre} (${etabs.length})`}
+          sous={zoneNom}
+          t={t}
+          onClose={() => setListeOuverte(false)}
+        />
+      )}
     </div>
   );
 }
@@ -333,21 +433,59 @@ const CSS = `
 .ec-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
 @media (min-width:1100px){ .ec-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
+
+.ec-donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ec-donut-chart{position:relative;width:150px;height:150px;flex:none}
+.ec-donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.ec-donut-center b{font-size:18px;font-weight:800;color:var(--text)}
+.ec-donut-center span{font-size:10px;color:var(--text-3)}
+.ec-donut-leg{list-style:none;margin:0;padding:0;flex:1;min-width:160px;display:flex;flex-direction:column;gap:5px;font-size:12px}
+.ec-donut-leg li{display:flex;align-items:center;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--border-soft)}
+.ec-donut-leg i{width:10px;height:10px;border-radius:3px;flex:none}
+.ec-donut-leg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-donut-leg b{font-weight:700}
+
+.ec-link{border:0;background:none;padding:0;color:var(--title-green);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.ec-link:focus-visible,.ec-x:focus-visible,.ec-btn:focus-visible{outline:2px solid var(--title-green);outline-offset:2px}
+
+.ec-ov{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
+.ec-modal{width:min(860px,100%);max-height:85dvh;display:flex;flex-direction:column;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.ec-mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:2px solid var(--border)}
+.ec-mh h2{margin:0;font-size:18px;font-weight:800;color:var(--title-green)}
+.ec-mh p{margin:4px 0 0;font-size:12.5px;color:var(--text-3)}
+.ec-x{border:0;background:transparent;font-size:24px;line-height:1;color:var(--text-2);cursor:pointer;padding:0 4px}
+.ec-mb{overflow:auto;flex:1;min-height:0}
+.ec-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.ec-table thead th{position:sticky;top:0;z-index:1;background:var(--surface-3);text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2);padding:9px 12px;border-bottom:2px solid var(--border)}
+.ec-table td{padding:8px 12px;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+.ec-table tbody tr:nth-child(even) td{background:rgba(127,127,127,.06)}
+.ec-table tbody tr:hover td{background:rgba(127,127,127,.12)}
+.ec-table .ec-num{width:44px;text-align:right;color:var(--text-3);font-variant-numeric:tabular-nums}
+.ec-table .ec-strong{font-weight:700}
+.ec-mf{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3)}
+.ec-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+
+@media (max-width:640px){
+  .ec-ov{padding:0}
+  .ec-modal{width:100%;max-height:100dvh;height:100dvh;border-radius:0;border:0}
+  .ec-table th:nth-child(5),.ec-table td:nth-child(5){display:none}
+}
 @media (prefers-reduced-motion:reduce){ .ec-panel *{transition:none !important;animation:none !important} }
 `;
 
 const styles: Record<string, React.CSSProperties> = {
   panel: { color: "var(--text)", fontFamily: "Inter, system-ui, sans-serif" },
   error: { padding: 8, borderRadius: 8, background: "var(--surface-3)", color: "var(--text-2)", fontSize: 12 },
-  kpi: { background: "var(--surface-3)", borderRadius: 10, padding: 10, textAlign: "center", minWidth: 0 },
+  kpi: { background: "var(--surface)", border: "1px solid var(--border-soft)", borderRadius: 10, padding: 12, textAlign: "center", minWidth: 0 },
   kpiLabel: { fontSize: 11, fontWeight: 700, color: "var(--text-2)" },
-  kpiValue: { fontSize: 20, fontWeight: 800, color: "var(--title-green)", marginTop: 2 },
+  kpiValue: { fontSize: 22, fontWeight: 800, color: "var(--title-green)", marginTop: 2 },
   card: { background: "var(--surface)", borderRadius: 10, padding: 10, minWidth: 0, border: "1px solid var(--border-soft)" },
-  cardTitle: { display: "flex", alignItems: "center", gap: 8, fontWeight: 800, color: "var(--title-green)", marginBottom: 8 },
+  cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8, flexWrap: "wrap" },
+  cardTitle: { display: "flex", alignItems: "center", gap: 8, fontWeight: 800, color: "var(--title-green)" },
   stat: { background: "var(--surface-3)", borderRadius: 8, padding: "6px 8px", display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
   statLabel: { fontSize: 10, color: "var(--text-3)" },
   statValue: { fontSize: 15, fontWeight: 800 },
-  subTitle: { fontSize: 11, fontWeight: 700, margin: "8px 0 4px", color: "var(--text-2)" },
+  subTitle: { fontSize: 11, fontWeight: 700, margin: "8px 0 6px", color: "var(--text-2)" },
   noData: { fontSize: 12, color: "var(--text-3)", padding: "12px 0", textAlign: "center" },
   list: { display: "flex", flexDirection: "column", gap: 4, maxHeight: 200, overflowY: "auto", marginTop: 6 },
   listRow: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, padding: "4px 6px", borderBottom: "1px solid var(--border-soft)", flexWrap: "wrap" },
