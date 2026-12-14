@@ -1,26 +1,30 @@
 import { useEffect, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent, ReactNode, CSSProperties } from "react";
 
 /*
   Enveloppe les pages de suivi des coûts :
     <ProtectionCouts><SuiviCouts /></ProtectionCouts>
-  Étape 1 : adresse se terminant par @giz.de
-  Étape 2 : mot de passe partagé
-  Le contrôle réel est fait par la fonction serveur /api/couts-acces.
+  Une seule fenêtre : identifiant + mot de passe.
+  Le champ identifiant passe en bordure rouge si l'adresse ne se termine pas par @giz.de.
+  Le contrôle réel est fait par la fonction serveur (api/import?type=couts-acces).
 */
 
 const DOMAINE = "@giz.de";
 const API = "/api/import?type=couts-acces";
-const MSG_ACCES_REFUSE = `Accès refusé : cette page est réservée au personnel disposant d'une adresse ${DOMAINE}.`;
+const MSG_ECHEC = "Identifiant ou mot de passe incorrect.";
 
 const emailAutorise = (v: string) => {
   const x = v.trim().toLowerCase();
   return x.endsWith(DOMAINE) && x.length > DOMAINE.length;
 };
 
+const base: CSSProperties = {
+  height: 40, padding: "0 12px", borderRadius: 10, fontSize: 14,
+  background: "transparent", color: "inherit", outline: "none",
+};
+
 export default function ProtectionCouts({ children }: { children: ReactNode }) {
   const [etat, setEtat] = useState<"verif" | "ok" | "bloque">("verif");
-  const [etape, setEtape] = useState<"email" | "mdp">("email");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
   const [erreur, setErreur] = useState("");
@@ -33,20 +37,16 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
       .catch(() => setEtat("bloque"));
   }, []);
 
-  // Étape 1 : vérifier le domaine de l'adresse avant de demander le mot de passe
-  const continuer = (e: FormEvent) => {
-    e.preventDefault();
-    if (!emailAutorise(email)) {
-      setErreur(MSG_ACCES_REFUSE);
-      return;
-    }
-    setErreur("");
-    setEtape("mdp");
-  };
+  // Bordure rouge dès que l'identifiant saisi ne correspond pas au domaine
+  const emailInvalide = email.trim() !== "" && !emailAutorise(email);
 
-  // Étape 2 : envoi au serveur, qui revérifie l'adresse et le mot de passe
   const valider = async (e: FormEvent) => {
     e.preventDefault();
+    // Domaine invalide : on n'envoie rien, la bordure rouge suffit d'indication
+    if (!emailAutorise(email)) {
+      setErreur(MSG_ECHEC);
+      return;
+    }
     setEnvoi(true);
     setErreur("");
     try {
@@ -59,14 +59,9 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
       if (r.ok) {
         setEtat("ok");
         setMdp("");
-        return;
-      }
-      if (r.status === 403) {
-        setErreur(MSG_ACCES_REFUSE);
-        setEtape("email");
-        setMdp("");
       } else {
-        setErreur("Mot de passe incorrect.");
+        setErreur(MSG_ECHEC);
+        setMdp("");
       }
     } catch {
       setErreur("Erreur de connexion, réessayez.");
@@ -78,15 +73,11 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
   if (etat === "ok") return <>{children}</>;
   if (etat === "verif") return null;
 
-  const champ = {
-    height: 40, padding: "0 12px", borderRadius: 10, fontSize: 14,
-    border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit",
-  } as const;
-
-  const bouton = {
-    height: 40, borderRadius: 10, border: 0, cursor: envoi ? "wait" : "pointer",
-    background: "#15803d", color: "#fff", fontSize: 14, fontWeight: 700,
-  } as const;
+  const bordure = (invalide: boolean): CSSProperties => ({
+    ...base,
+    border: `1px solid ${invalide ? "#dc2626" : "rgba(127,127,127,.4)"}`,
+    boxShadow: invalide ? "0 0 0 1px #dc2626" : "none",
+  });
 
   return (
     <div
@@ -96,7 +87,8 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
       }}
     >
       <form
-        onSubmit={etape === "email" ? continuer : valider}
+        onSubmit={valider}
+        noValidate
         style={{
           width: "min(360px, 100%)", padding: "24px 22px", borderRadius: 16,
           background: "var(--surface, #fff)", color: "var(--text, #0f172a)",
@@ -104,54 +96,42 @@ export default function ProtectionCouts({ children }: { children: ReactNode }) {
           display: "flex", flexDirection: "column", gap: 12,
         }}
       >
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Accès restreint</h2>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Connexion</h2>
 
-        {etape === "email" ? (
-          <>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, opacity: 0.8 }}>
-              Saisissez votre adresse professionnelle ({DOMAINE}).
-            </p>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={`prenom.nom${DOMAINE}`}
-              autoFocus
-              autoComplete="username"
-              required
-              style={champ}
-            />
-            {erreur && <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "#dc2626" }}>{erreur}</p>}
-            <button type="submit" style={bouton}>Continuer</button>
-          </>
-        ) : (
-          <>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, opacity: 0.8 }}>
-              Connecté comme <strong>{email.trim()}</strong>.{" "}
-              <button
-                type="button"
-                onClick={() => { setEtape("email"); setMdp(""); setErreur(""); }}
-                style={{ background: "none", border: 0, padding: 0, color: "#15803d", cursor: "pointer", fontSize: 13, textDecoration: "underline" }}
-              >
-                Changer
-              </button>
-            </p>
-            <input
-              type="password"
-              value={mdp}
-              onChange={(e) => setMdp(e.target.value)}
-              placeholder="Mot de passe"
-              autoFocus
-              autoComplete="current-password"
-              required
-              style={champ}
-            />
-            {erreur && <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "#dc2626" }}>{erreur}</p>}
-            <button type="submit" disabled={envoi} style={bouton}>
-              {envoi ? "Vérification…" : "Accéder"}
-            </button>
-          </>
-        )}
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => { setEmail(e.target.value); setErreur(""); }}
+          placeholder="Identifiant"
+          aria-label="Identifiant"
+          aria-invalid={emailInvalide}
+          autoFocus
+          autoComplete="username"
+          style={bordure(emailInvalide)}
+        />
+
+        <input
+          type="password"
+          value={mdp}
+          onChange={(e) => { setMdp(e.target.value); setErreur(""); }}
+          placeholder="Mot de passe"
+          aria-label="Mot de passe"
+          autoComplete="current-password"
+          style={bordure(false)}
+        />
+
+        {erreur && <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "#dc2626" }}>{erreur}</p>}
+
+        <button
+          type="submit"
+          disabled={envoi}
+          style={{
+            height: 40, borderRadius: 10, border: 0, cursor: envoi ? "wait" : "pointer",
+            background: "#15803d", color: "#fff", fontSize: 14, fontWeight: 700,
+          }}
+        >
+          {envoi ? "Vérification…" : "Se connecter"}
+        </button>
       </form>
     </div>
   );
