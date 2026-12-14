@@ -12,6 +12,7 @@ import InsertionDonnees from "./pages/InsertionDonnees";
 import Pression from "./pages/Pression";
 import BudgetCommunaux from "./pages/BudgetCommunaux";
 import RevenusProducteurs from "./pages/RevenusProducteurs";
+import ProtectionCouts from "./components/ProtectionCouts";
 import SuiviCouts from "./pages/SuiviCouts";
 import SuiviActivitesAnnuelles from "./pages/SuiviActivitesAnnuelles";
 import SuperficiesBrulees from "./pages/SuperficiesBrulees";
