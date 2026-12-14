@@ -12,7 +12,7 @@ import {
   LabelList, Cell, ComposedChart, Line, ReferenceArea,
 } from 'recharts';
 import { useLanguage } from '../context/LanguageContext';
-import AvertissementDonneesFictives from '../components/AvertissementDonneesFictives';
+
 
 /* =====================================================================
    CONFIGURATION (à adapter)
@@ -1532,7 +1532,6 @@ export default function BudgetCommunaux({ donneesFictives = false }: { donneesFi
         <span style={{ fontWeight: 600 }}>{t.source(yr, fictives)}</span>
         <span>{t.objectives}</span>
       </footer>
-      {fictives && <AvertissementDonneesFictives />}
     </div>
   );
 }
