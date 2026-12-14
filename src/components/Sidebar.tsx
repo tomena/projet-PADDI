@@ -73,6 +73,8 @@ const sidebarTxt = {
     pressureZones: "Points de feux",
     fireAlerts: "Alertes feux",
 
+    fictifLabel: "Données fictives",
+
     quit: "Quitter",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
@@ -133,6 +135,8 @@ const sidebarTxt = {
 
     pressureZones: "Tebok'afo",
     fireAlerts: "Fampitandremana doro",
+
+    fictifLabel: "Angona fanehoana",
 
     quit: "Hiala",
     openMenu: "Sokafy ny menio",
@@ -195,6 +199,8 @@ const sidebarTxt = {
     pressureZones: "Fire spots",
     fireAlerts: "Fire alerts",
 
+    fictifLabel: "Fictitious data",
+
     quit: "Quit",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -256,6 +262,8 @@ const sidebarTxt = {
     pressureZones: "Feuerstellen",
     fireAlerts: "Brandalarme",
 
+    fictifLabel: "Fiktive Daten",
+
     quit: "Beenden",
     openMenu: "Menü öffnen",
     closeMenu: "Menü schließen",
@@ -272,14 +280,16 @@ type Cle = keyof typeof sidebarTxt.fr;
    Pour ajouter une page : ajouter une ligne lien(...) dans le bon module.
    Un groupe peut aussi être une page : on lui donne alors un `chemin`
    (cliquer dessus ouvre cette page et déplie ses sous-pages).
+   Dernier paramètre de lien(...) : `true` affiche une pastille « données
+   fictives » à côté de la page (à retirer quand les données sont réelles).
    ===================================================================== */
 
-type Lien = { type: "lien"; cle: string; icone: LucideIcon; label: Cle; chemin: string };
+type Lien = { type: "lien"; cle: string; icone: LucideIcon; label: Cle; chemin: string; fictif: boolean };
 type Groupe = { type: "groupe"; cle: string; icone: LucideIcon; label: Cle; enfants: Entree[]; chemin?: string };
 type Entree = Lien | Groupe;
 
-const lien = (cle: string, icone: LucideIcon, label: Cle, chemin: string): Lien => ({
-  type: "lien", cle, icone, label, chemin,
+const lien = (cle: string, icone: LucideIcon, label: Cle, chemin: string, fictif = false): Lien => ({
+  type: "lien", cle, icone, label, chemin, fictif,
 });
 const groupe = (cle: string, icone: LucideIcon, label: Cle, enfants: Entree[], chemin?: string): Groupe => ({
   type: "groupe", cle, icone, label, enfants, chemin,
@@ -297,7 +307,7 @@ const MENUS: Record<string, Entree[]> = {
     groupe("indicateurs", FolderKanban, "paddiIndicator", [
       groupe("systeme", Database, "managementSystem", [
         lien("brulees", Flame, "burnedAreas", "superficie-brulee"),
-        lien("budgets", Landmark, "municipalBudgets", "budget-communal"),
+        lien("budgets", Landmark, "municipalBudgets", "budget-communal", true),
         lien("suivi", Activity, "monitoringSystem", "systeme-suivi"),
         lien("communautaires", Users, "communityMeasures", "mesures-communales"),
         lien("cosap", Gavel, "cosapDecision", "cosap-decision"),
@@ -584,18 +594,22 @@ export default function Sidebar() {
 
     if (e.type === "lien") {
       const actif = estActif(e.chemin);
+      const titre = e.fictif ? `${label} · ${t.fictifLabel}` : label;
       return (
         <button
           key={e.cle}
           type="button"
-          title={reduit ? label : undefined}
-          aria-label={reduit ? label : undefined}
+          title={reduit || e.fictif ? titre : undefined}
+          aria-label={reduit || e.fictif ? titre : undefined}
           aria-current={actif ? "page" : undefined}
           className={`sb-item niveau${niveau} ${actif ? "actif" : ""}`}
           onClick={() => aller(e.chemin)}
         >
           <Icone size={taille} />
           {!reduit && <span className="sb-label">{label}</span>}
+          {e.fictif && (
+            <span className="sb-fictif" aria-hidden="true" />
+          )}
         </button>
       );
     }
@@ -798,6 +812,11 @@ const CSS = `
 .sb-chevron{display:flex;opacity:.7;margin-left:auto}
 .sb.reduit .sb-item{justify-content:center;padding:9px 0}
 
+/* ---- Pastille « données fictives » ---- */
+.sb-fictif{flex:none;width:8px;height:8px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--surface,#fff);margin-left:auto}
+.sb.reduit .sb-fictif{position:absolute;top:6px;right:8px;margin:0}
+.sb-item.niveau1 .sb-fictif,.sb-item.niveau2 .sb-fictif{width:7px;height:7px}
+
 /* sous-menus */
 .sb-sous{margin:3px 0 6px 10px;padding-left:10px;border-left:1px solid var(--border);display:flex;
   flex-direction:column;gap:3px;animation:sbFondu .15s ease}
@@ -846,3 +865,4 @@ const CSS = `
   .sb,.sb *,.sb-voile,.sb-cloche,.sb-cloche-mobile{transition:none !important;animation:none !important}
 }
 `;
+</document_content>
