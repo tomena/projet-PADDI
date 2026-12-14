@@ -11,6 +11,7 @@ import { useEducationMap } from "../lib/education";
 import { useEconomieMap } from "./CoucheEconomie";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
+import { legendeEco } from "./PanneauEconomie"; // adaptez le chemin
 
 /* ===================== CONFIGURATION ===================== */
 
@@ -1428,8 +1429,16 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
           <div className="at-mbox">
             <div ref={elMap} className="at-map" />
             <div className="at-ctl at-hint">{hint}</div>
-            {(occAff || lossAff || firesAff) && (
+            {(occAff || lossAff || firesAff || onglet === "economie") && (
               <div className="at-ctl at-legend">
+                {onglet === "economie" && (
+                  <>
+                    <strong>{lang === "en" ? "Economic points" : "Points économiques"}</strong>
+                    {legendeEco(lang).map((x) => (
+                      <span key={x.cle}><i style={{ background: x.couleur }} />{x.label}</span>
+                    ))}
+                  </>
+                )}
                 {occAff && <><strong>{fill(t.legende.lc, { y: lcYear })}</strong>{legendLC.map((k) => <span key={k.k}><i style={{ background: k.col }} />{classeNom(k.k)}</span>)}</>}
                 {lossAff && <><strong>{t.legende.perte}</strong><span><i style={{ background: COULEUR_PERTE }} />{periodeTxt}</span></>}
                 {firesAff && <><strong>{t.legende.feux}</strong>
