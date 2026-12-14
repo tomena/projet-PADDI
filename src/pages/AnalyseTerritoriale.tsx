@@ -950,6 +950,7 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
       commune: cF ? nameOf(cF) : null,
     },
     onglet === "economie",
+    lang,
   );
 
   /* entités cliquables du niveau suivant */
