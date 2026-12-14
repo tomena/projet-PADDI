@@ -282,7 +282,7 @@ type Cle = keyof typeof sidebarTxt.fr;
    Un groupe peut aussi être une page : on lui donne alors un `chemin`
    (cliquer dessus ouvre cette page et déplie ses sous-pages).
    Dernier paramètre de lien(...) : `true` marque la page comme fictive
-   (pastille dans le menu + fenêtre d'avertissement à la première visite).
+   (fenêtre d'avertissement à chaque clic sur la page).
    ===================================================================== */
 
 type Lien = { type: "lien"; cle: string; icone: LucideIcon; label: Cle; chemin: string; fictif: boolean };
@@ -339,16 +339,17 @@ const MENUS: Record<string, Entree[]> = {
     lien("feux", Flame, "fireAnalysis", "analyse-feux"),
     lien("deforestation", Trees, "deforestation", "deforestation"),
     lien("pression", ShieldAlert, "pressureZones", "pression"),
+    lien("environnement", Globe2, "environment", "analyse-environnement"),
+  ],
 
+  cadre: [
+    lien("synthese", BarChart3, "territorialSynthesis", "analyse"),
     groupe("territoire", Mountain, "territorialAnalysis", [
       lien("terr-env", Trees, "tabEnv", "analyse-territoriale/environnement"),
       lien("terr-eco", TrendingUp, "tabEco", "analyse-territoriale/economie"),
       lien("terr-soc", Users, "tabSocial", "analyse-territoriale/social"),
     ], "analyse-territoriale/environnement"),
-    lien("environnement", Globe2, "environment", "analyse-environnement"),
   ],
-
-  cadre: [lien("synthese", BarChart3, "territorialSynthesis", "analyse")],
 
   societe: [
     lien("territoires", MapPinned, "territoryDiagnostic", "analyse-social"),
@@ -478,7 +479,7 @@ export default function Sidebar() {
       ? location.pathname === "/dashboard" || location.pathname === "/dashboard/"
       : location.pathname === `/dashboard/${chemin}`;
 
-    // Fenêtre « données fictives » : ouverte à chaque arrivée sur une page fictive
+  // Fenêtre « données fictives » : ouverte à chaque arrivée sur une page fictive
   // (y compris quand on arrive par un autre lien que le menu)
   useEffect(() => {
     const chemin = location.pathname.replace(/^\/dashboard\/?/, "").replace(/\/$/, "");
@@ -834,7 +835,6 @@ const CSS = `
 .sb-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-chevron{display:flex;opacity:.7;margin-left:auto}
 .sb.reduit .sb-item{justify-content:center;padding:9px 0}
-
 
 /* sous-menus */
 .sb-sous{margin:3px 0 6px 10px;padding-left:10px;border-left:1px solid var(--border);display:flex;
