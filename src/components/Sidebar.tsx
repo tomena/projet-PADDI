@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme, ThemeToggle } from "../context/ThemeContext";
 import { useFireAlerts } from "../context/FireAlertContext";
+import AvertissementDonneesFictives from "./AvertissementDonneesFictives";
 
 import {
   LayoutDashboard, BarChart3, Flame, Trees, Users, Globe2, Landmark, MapPinned,
@@ -13,7 +14,6 @@ import {
   Building2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import AvertissementDonneesFictives from "./AvertissementDonneesFictives";
 
 /* =====================================================================
    TEXTES
@@ -281,8 +281,8 @@ type Cle = keyof typeof sidebarTxt.fr;
    Pour ajouter une page : ajouter une ligne lien(...) dans le bon module.
    Un groupe peut aussi être une page : on lui donne alors un `chemin`
    (cliquer dessus ouvre cette page et déplie ses sous-pages).
-   Dernier paramètre de lien(...) : `true` affiche une pastille « données
-   fictives » à côté de la page (à retirer quand les données sont réelles).
+   Dernier paramètre de lien(...) : `true` marque la page comme fictive
+   (pastille dans le menu + fenêtre d'avertissement à la première visite).
    ===================================================================== */
 
 type Lien = { type: "lien"; cle: string; icone: LucideIcon; label: Cle; chemin: string; fictif: boolean };
@@ -370,6 +370,7 @@ function moduleDuChemin(pathname: string): string | null {
   return null;
 }
 
+/* Chemins de toutes les pages marquées fictives (calculé une seule fois) */
 const CLE_FICTIF = "si-ddi-donnees-fictives-vu";
 
 function cheminsFictifs(liste: Entree[]): string[] {
@@ -466,10 +467,19 @@ export default function Sidebar() {
   const [glisse, setGlisse] = useState(false);
   const [tiroir, setTiroir] = useState(false);
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({ indicateurs: true });
-
   const [fictifOuvert, setFictifOuvert] = useState(false);
 
-  // Affiche la fenêtre à la première page fictive visitée dans la session
+  const reduit = mobile ? false : tablette ? prefTablette : prefBureau;
+  const largeur = reduit ? W_REDUIT : tablette ? largeurTablette : largeurBureau;
+
+  const entrees = useMemo(() => MENUS[module] ?? [], [module]);
+
+  const estActif = (chemin: string) =>
+    chemin === ""
+      ? location.pathname === "/dashboard" || location.pathname === "/dashboard/"
+      : location.pathname === `/dashboard/${chemin}`;
+
+  // Fenêtre « données fictives » : affichée à la première page fictive visitée dans la session
   useEffect(() => {
     const chemin = location.pathname.replace(/^\/dashboard\/?/, "").replace(/\/$/, "");
     if (!CHEMINS_FICTIFS.has(chemin)) return;
@@ -481,16 +491,6 @@ export default function Sidebar() {
     }
     setFictifOuvert(true);
   }, [location.pathname]);
-
-  const reduit = mobile ? false : tablette ? prefTablette : prefBureau;
-  const largeur = reduit ? W_REDUIT : tablette ? largeurTablette : largeurBureau;
-
-  const entrees = useMemo(() => MENUS[module] ?? [], [module]);
-
-  const estActif = (chemin: string) =>
-    chemin === ""
-      ? location.pathname === "/dashboard" || location.pathname === "/dashboard/"
-      : location.pathname === `/dashboard/${chemin}`;
 
   useEffect(() => {
     setTiroir(false);
@@ -632,9 +632,7 @@ export default function Sidebar() {
         >
           <Icone size={taille} />
           {!reduit && <span className="sb-label">{label}</span>}
-          {e.fictif && (
-            <span className="sb-fictif" aria-hidden="true" />
-          )}
+          {e.fictif && <span className="sb-fictif" aria-hidden="true" />}
         </button>
       );
     }
@@ -689,6 +687,7 @@ export default function Sidebar() {
   return (
     <>
       <style>{CSS}</style>
+
       <AvertissementDonneesFictives
         ouvert={fictifOuvert}
         onFermer={() => setFictifOuvert(false)}
