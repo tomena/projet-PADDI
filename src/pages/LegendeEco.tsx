@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { TYPES_ECO, ZoneLieu, dansLieu, chargerEconomie } from "./economieCommun";
+import { TYPES_ECO, ZoneLieu, dansLieu, chargerEconomie, langue, libelleType, LangueEco } from "./economieCommun";
 
 /**
  * Légende des points économiques, placée dans le conteneur de la carte (position relative).
  * Elle n'affiche que les types présents dans la zone sélectionnée, avec leur couleur exacte
- * (même source que la carte) et leur nombre. Elle se met à jour avec la sélection.
+ * (même source que la carte), leur libellé dans la langue choisie et leur nombre.
  */
+
+const TITRE: Record<LangueEco, string> = {
+  fr: "Points économiques",
+  en: "Economic points",
+  mg: "Toerana ara-toekarena",
+  de: "Wirtschaftliche Punkte",
+};
+
+const LOCALE: Record<LangueEco, string> = { fr: "fr-FR", en: "en-US", mg: "fr-FR", de: "de-DE" };
+
 export default function LegendeEco({ lang, zone }: { lang: string; zone: ZoneLieu }) {
+  const L_ = langue(lang);
   const [features, setFeatures] = useState<any[]>([]);
 
   useEffect(() => {
@@ -26,21 +37,20 @@ export default function LegendeEco({ lang, zone }: { lang: string; zone: ZoneLie
     });
     return Object.keys(TYPES_ECO)
       .filter((cle) => compte[cle])
-      .map((cle) => ({ cle, ...TYPES_ECO[cle], n: compte[cle] }));
-  }, [features, zone.region, zone.district, zone.commune]); // eslint-disable-line react-hooks/exhaustive-deps
+      .map((cle) => ({ cle, couleur: TYPES_ECO[cle].couleur, libelle: libelleType(cle, L_), n: compte[cle] }));
+  }, [features, zone.region, zone.district, zone.commune, L_]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!items.length) return null;
-  const en = lang === "en";
 
   return (
     <div className="ec-legend">
       <style>{CSS}</style>
-      <strong>{en ? "Economic points" : "Points économiques"}</strong>
+      <strong>{TITRE[L_]}</strong>
       {items.map((x) => (
         <span key={x.cle}>
           <i style={{ background: x.couleur }} />
           <span className="ec-legend-nom">{x.libelle}</span>
-          <b>{x.n.toLocaleString(en ? "en-US" : "fr-FR")}</b>
+          <b>{x.n.toLocaleString(LOCALE[L_])}</b>
         </span>
       ))}
     </div>
