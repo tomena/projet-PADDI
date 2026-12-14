@@ -6,7 +6,6 @@ import {
 } from "recharts";
 import { Building2, Sprout, ShoppingBasket, Factory } from "lucide-react";
 import type { ZoneSel } from "./PanneauIndicateurs";
-import type { Lang } from "./territoireTexts";
 import { langue, LangueEco } from "./economieCommun";
 
 /* ================= TYPES ================= */
@@ -342,7 +341,7 @@ function ListeEtablissements({
 
 /* ================= PANNEAU ================= */
 
-export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: Lang }) {
+export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: string }) {
   const t: Txt = T[langue(lang)];
   // Tous les hooks sont appelés avant le retour conditionnel ci-dessous (règle des hooks).
   const [produitChoisi, setProduitChoisi] = useState("");
