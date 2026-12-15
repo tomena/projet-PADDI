@@ -1,12 +1,16 @@
 /**
- * PanneauDeveloppement.tsx (v4) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Tous les projets de la zone sélectionnée sont comptés (environnement et développement),
- * exactement comme sur la page Zones d'intervention. Le type de chaque projet est affiché
- * par une étiquette dans les cartes par secteur.
+ * Présentation :
+ *  - les cartes par secteur sont disposées en grille, côte à côte quand la largeur le permet ;
+ *  - chaque nom de région, district ou commune n'apparaît qu'une fois par carte ;
+ *    les projets sont regroupés sous chaque lieu (une commune financée par plusieurs projets
+ *    affiche une seule ligne avec plusieurs étiquettes) ;
+ *  - le niveau déjà choisi dans la recherche (région, district) n'est pas répété.
  *
+ * Données : tous les projets de la zone, quel que soit leur type (comme la page Zones).
  * Compteurs administratifs : districts (FICHIER_LIMITES) et communes (geoBoundaries ADM3),
- * calculés par géométrie, avec les mêmes sources que les pages Analyse et Zones.
+ * calculés par géométrie avec les mêmes sources que les pages Analyse et Zones.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Handshake } from "lucide-react";
@@ -15,6 +19,7 @@ import { cle, chargerDonnees, type Donnees, type Ligne } from "../lib/zonesDonne
 type Lang = "fr" | "mg" | "en" | "de";
 type Geom = { type: string; coordinates: any };
 type Feat = { properties: Record<string, any>; geometry: Geom };
+type TypeLigne = Ligne["type"];
 
 /* Mêmes sources que les pages Analyse territoriale et Zones d'intervention */
 const FICHIER_LIMITES = "/data/24_Region_114_district_Mada.geojson";
@@ -121,7 +126,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Communes (administratif)", aucun: "Aucun projet d'intervention dans cette zone.",
     chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
     erreurCommunes: "Communes administratives indisponibles (réseau).",
-    pays: "Madagascar entier", activites: "activités",
+    pays: "Madagascar entier", regionEntiere: "Toute la région", districtEntier: "Tout le district",
     typeEnv: "Environnement", typeDev: "Développement",
   },
   mg: {
@@ -130,7 +135,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Kaominina (ara-pitantanana)", aucun: "Tsy misy tetikasa ao amin'ity faritra ity.",
     chargement: "Mampidina ny angon-drakitra…", erreur: "Tsy afaka naka ny angon-drakitra.",
     erreurCommunes: "Tsy misy ny kaominina ara-pitantanana (tambajotra).",
-    pays: "Madagasikara manontolo", activites: "asa",
+    pays: "Madagasikara manontolo", regionEntiere: "Faritra manontolo", districtEntier: "Distrika manontolo",
     typeEnv: "Tontolo iainana", typeDev: "Fampandrosoana",
   },
   en: {
@@ -139,7 +144,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Communes (administrative)", aucun: "No intervention project in this area.",
     chargement: "Loading data…", erreur: "Unable to load the data.",
     erreurCommunes: "Administrative communes unavailable (network).",
-    pays: "All of Madagascar", activites: "activities",
+    pays: "All of Madagascar", regionEntiere: "Whole region", districtEntier: "Whole district",
     typeEnv: "Environment", typeDev: "Development",
   },
   de: {
@@ -148,7 +153,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Gemeinden (administrativ)", aucun: "Kein Interventionsprojekt in diesem Gebiet.",
     chargement: "Daten werden geladen…", erreur: "Die Daten konnten nicht geladen werden.",
     erreurCommunes: "Verwaltungsgemeinden nicht verfügbar (Netzwerk).",
-    pays: "Ganz Madagaskar", activites: "Aktivitäten",
+    pays: "Ganz Madagaskar", regionEntiere: "Ganze Region", districtEntier: "Ganzer Distrikt",
     typeEnv: "Umwelt", typeDev: "Entwicklung",
   },
 };
@@ -162,6 +167,25 @@ type Zone = {
   regionGeom?: Geom | null;
   districtGeom?: Geom | null;
 };
+
+type ProjetLieu = { id: string; nom: string; type: TypeLigne };
+type Lieu = { region: string; district: string; commune: string; projets: Map<string, ProjetLieu> };
+
+/** Regroupe les lignes d'un secteur par lieu (région > district > commune), sans doublon. */
+function regrouper(ls: Ligne[]): Lieu[] {
+  const m = new Map<string, Lieu>();
+  ls.forEach((l) => {
+    const k = `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune ?? "")}`;
+    if (!m.has(k)) m.set(k, { region: l.region, district: l.district ?? "", commune: l.commune ?? "", projets: new Map() });
+    m.get(k)!.projets.set(l.projetId, { id: l.projetId, nom: l.projet, type: l.type });
+  });
+  return [...m.values()].sort(
+    (a, b) =>
+      a.region.localeCompare(b.region, "fr") ||
+      a.district.localeCompare(b.district, "fr") ||
+      a.commune.localeCompare(b.commune, "fr")
+  );
+}
 
 export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone: Zone }) {
   const t = TXT[lang] ?? TXT.fr;
@@ -177,7 +201,7 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     chargerCommunes().then(setCommunes).catch(() => setErreurCommunes(true));
   }, []);
 
-  /* Tous les projets de la zone, quel que soit leur type (même logique de nom que la page Zones) */
+  /* Tous les projets de la zone, quel que soit leur type */
   const lignes = useMemo<Ligne[]>(() => {
     if (!donnees) return [];
     const r = zone.region ? cle(zone.region) : null;
@@ -191,16 +215,11 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     );
   }, [donnees, zone.region, zone.district, zone.commune]);
 
-  /* Diagnostic : à consulter dans la console si un compteur reste à 0 */
-  useEffect(() => {
-    if (!donnees || !zone.region) return;
-    console.info(
-      "[Projets] région :", zone.region,
-      "| régions dans les données :", [...new Set(donnees.lignes.map((l) => l.region))]
-    );
-  }, [donnees, zone.region]);
+  /* Niveaux à afficher : on n'affiche pas le niveau déjà choisi dans la recherche */
+  const montrerRegion = !zone.region;
+  const montrerDistrict = !zone.district;
 
-  /* Une carte par secteur ; chaque projet garde son type */
+  /* Une carte par secteur */
   const parSecteur = useMemo(() => {
     const m = new Map<string, Ligne[]>();
     lignes.forEach((l) =>
@@ -209,7 +228,9 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
         m.get(s)!.push(l);
       })
     );
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
+    return [...m.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "fr"))
+      .map(([id, ls]) => ({ id, lieux: regrouper(ls), projets: new Set(ls.map((l) => l.projetId)).size }));
   }, [lignes]);
 
   const admin = useMemo(() => {
@@ -228,9 +249,8 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
   const nbCommunesI = new Set(
     lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
   ).size;
-  const lieu = (l: Ligne) => [l.commune, l.district, l.region].filter(Boolean).join(" · ");
   const fmtAdmin = (n: number | null) => (n == null ? "…" : String(n));
-  const libelleType = (ty: Ligne["type"]) => (ty === "developpement" ? t.typeDev : t.typeEnv);
+  const libelleType = (ty: TypeLigne) => (ty === "developpement" ? t.typeDev : t.typeEnv);
 
   if (erreur) return <div className="pd-alert" role="alert">{t.erreur}</div>;
   if (!donnees) return <div className="pd-load">{t.chargement}</div>;
@@ -264,34 +284,44 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
 
       {lignes.length === 0 && <p className="pd-empty">{t.aucun}</p>}
 
-      {parSecteur.map(([secteurId, ls]) => {
-        const projets = [...new Map(ls.map((l) => [l.projetId, l])).values()];
-        return (
-          <section className="pd-card" key={secteurId}>
+      <div className="pd-grid">
+        {parSecteur.map((s) => (
+          <section className="pd-card" key={s.id}>
             <div className="pd-cardh">
               <Handshake size={16} aria-hidden />
-              <h3>{nomSecteur(secteurId)}</h3>
-              <span className="pd-count">{projets.length}</span>
+              <h3>{nomSecteur(s.id)}</h3>
+              <span className="pd-count" title={t.projets}>{s.projets}</span>
             </div>
-            {projets.map((p) => {
-              const zones = ls.filter((l) => l.projetId === p.projetId);
-              const acts = zones.reduce((s, l) => s + l.activites.length, 0);
-              return (
-                <div className="pd-proj" key={p.projetId}>
-                  <div className="pd-projh">
-                    <strong>{p.projet}</strong>
-                    <span className={`pd-type pd-type-${p.type}`}>{libelleType(p.type)}</span>
-                    {acts > 0 && <small>{acts} {t.activites}</small>}
-                  </div>
-                  <ul>
-                    {zones.map((l, i) => <li key={i}>{lieu(l)}</li>)}
-                  </ul>
-                </div>
-              );
-            })}
+
+            <ul className="pd-lieux">
+              {s.lieux.map((lieu, i) => {
+                const precedent = s.lieux[i - 1];
+                const nouvelleRegion = montrerRegion && (!precedent || precedent.region !== lieu.region);
+                const nouveauDistrict =
+                  montrerDistrict && (nouvelleRegion || !precedent || precedent.district !== lieu.district);
+                return (
+                  <li key={`${lieu.region}|${lieu.district}|${lieu.commune}`}>
+                    {nouvelleRegion && <div className="pd-niv pd-niv-reg">{lieu.region}</div>}
+                    {nouveauDistrict && lieu.district && <div className="pd-niv pd-niv-dis">{lieu.district}</div>}
+                    <div className="pd-ligne">
+                      <span className="pd-com">
+                        {lieu.commune || (lieu.district ? t.districtEntier : t.regionEntiere)}
+                      </span>
+                      <span className="pd-chips">
+                        {[...lieu.projets.values()].map((p) => (
+                          <span key={p.id} className={`pd-chip pd-type-${p.type}`} title={libelleType(p.type)}>
+                            {p.nom}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }
@@ -308,19 +338,29 @@ const CSS = `
 .pd-stats div{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}
 .pd-stats b{font-family:Georgia,serif;font-weight:500;font-size:22px;color:var(--accent,#1f6f50)}
 .pd-stats span{font-size:12px;color:var(--text-3,#7a867f)}
+
+/* Cartes par secteur : côte à côte dès que la largeur le permet */
+.pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-items:start}
 .pd-cardh{display:flex;align-items:center;gap:8px;color:var(--accent,#1f6f50);margin-bottom:8px}
 .pd-cardh h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
 .pd-count{font-size:12px;font-weight:700;background:var(--accent,#1f6f50);color:#fff;border-radius:999px;padding:1px 9px}
-.pd-proj{border-top:1px solid var(--border,#d8d4c8);padding:8px 0}
-.pd-projh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.pd-projh strong{font-size:13.5px}
-.pd-projh small{font-size:12px;color:var(--text-3,#7a867f);margin-left:auto}
-.pd-type{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid}
+
+/* Lieux : chaque nom n'apparaît qu'une fois, les projets sont regroupés en étiquettes */
+.pd-lieux{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.pd-lieux li{border-top:1px solid var(--border,#d8d4c8);padding:6px 0}
+.pd-lieux li:first-child{border-top:0;padding-top:0}
+.pd-niv{font-size:11.5px;font-weight:700;color:var(--text-2,#4a5850);text-transform:uppercase;letter-spacing:.03em;margin:6px 0 2px}
+.pd-niv-reg{color:var(--accent,#1f6f50);margin-top:0}
+.pd-niv-dis{padding-left:8px;font-size:12px;text-transform:none;letter-spacing:0}
+.pd-ligne{display:flex;flex-direction:column;gap:4px;padding-left:16px}
+.pd-com{font-size:13px;font-weight:600;color:var(--text,#1c2822)}
+.pd-chips{display:flex;flex-wrap:wrap;gap:4px}
+.pd-chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid}
 .pd-type-environnement{color:#3f6b2c;border-color:#65a30d;background:rgba(101,163,13,.12)}
 .pd-type-developpement{color:#1e40af;border-color:#2563eb;background:rgba(37,99,235,.10)}
-.pd-proj ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-2,#4a5850);line-height:1.5}
+
 .pd-empty,.pd-load{font-size:13px;color:var(--text-3,#7a867f);padding:8px 2px}
 .pd-alert{font-size:13px;border-left:4px solid #b23a2e;background:rgba(178,58,46,.08);padding:8px 10px;border-radius:0 8px 8px 0}
 .pd-alert-sm{font-size:12px;margin:8px 0 0}
-@media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
 `;
