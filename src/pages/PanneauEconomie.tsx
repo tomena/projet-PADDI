@@ -48,6 +48,8 @@ const T: Record<LangueEco, Txt> = {
     c2: "Producteurs par filière", c3: "Production par filière",
     voirListe: "Voir la liste", fermer: "Fermer",
     listeTitre: "Établissements recensés", colNom: "Nom", colActivite: "Activité", colCommune: "Commune", colDistrict: "District",
+    rechercher: "Rechercher un nom, une activité, une commune…",
+    affiches: "Affichés", doublonsMasques: "doublons masqués", aucunResultat: "Aucun résultat",
   },
   en: {
     kpiEnt: "Businesses & establishments", kpiMarch: "Markets recorded",
@@ -63,6 +65,8 @@ const T: Record<LangueEco, Txt> = {
     c2: "Producers by value chain", c3: "Production by value chain",
     voirListe: "View list", fermer: "Close",
     listeTitre: "Recorded establishments", colNom: "Name", colActivite: "Activity", colCommune: "Commune", colDistrict: "District",
+    rechercher: "Search a name, activity, commune…",
+    affiches: "Shown", doublonsMasques: "duplicates hidden", aucunResultat: "No results",
   },
   mg: {
     kpiEnt: "Orinasa & fandaharana", kpiMarch: "Tsena voarakitra",
@@ -78,6 +82,8 @@ const T: Record<LangueEco, Txt> = {
     c2: "Mpamboly araka ny rojo", c3: "Famokarana araka ny rojo",
     voirListe: "Jereo ny lisitra", fermer: "Hidio",
     listeTitre: "Orinasa voarakitra", colNom: "Anarana", colActivite: "Asa", colCommune: "Kaominina", colDistrict: "Distrika",
+    rechercher: "Hikaroka anarana, asa, kaominina…",
+    affiches: "Aseho", doublonsMasques: "doublon voafafa", aucunResultat: "Tsy misy valiny",
   },
   de: {
     kpiEnt: "Unternehmen & Einrichtungen", kpiMarch: "Erfasste Märkte",
@@ -93,6 +99,8 @@ const T: Record<LangueEco, Txt> = {
     c2: "Erzeuger nach Wertschöpfungskette", c3: "Produktion nach Wertschöpfungskette",
     voirListe: "Liste anzeigen", fermer: "Schließen",
     listeTitre: "Erfasste Einrichtungen", colNom: "Name", colActivite: "Tätigkeit", colCommune: "Gemeinde", colDistrict: "Distrikt",
+    rechercher: "Name, Tätigkeit, Gemeinde suchen…",
+    affiches: "Angezeigt", doublonsMasques: "Duplikate ausgeblendet", aucunResultat: "Keine Ergebnisse",
   },
 };
 
@@ -121,6 +129,10 @@ function useJSON<T>(url: string) {
 const norm = (s?: string | null): string =>
   String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/** Texte normalisé pour la recherche : sans accents, en minuscules, espaces conservés. */
+const texteRecherche = (s?: string | null): string =>
+  String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 /** Vrai si l'enregistrement appartient au lieu sélectionné. */
 const dansLieu = (p: any, z: Lieu): boolean =>
   !!p &&
@@ -133,6 +145,7 @@ const numOrNull = (list: Feat[], key: string): number | null => {
   return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
 };
 
+/** Doublons de la base brute (même id) : une seule occurrence. */
 const dedupe = (features: Feat[]): Feat[] => {
   const seen = new Set<string>();
   return features.filter((f) => {
@@ -143,6 +156,26 @@ const dedupe = (features: Feat[]): Feat[] => {
     return true;
   });
 };
+
+/**
+ * Doublons d'affichage : même type, nom, activité, commune et district.
+ * Seule la première occurrence est gardée. Les lignes sans nom ne sont jamais fusionnées.
+ */
+function sansDoublons(rows: Feat[]): { uniques: Feat[]; doublons: number } {
+  const vus = new Set<string>();
+  const uniques: Feat[] = [];
+  let doublons = 0;
+  for (const f of rows) {
+    const p = f.properties ?? {};
+    const nom = norm(p.nom);
+    if (!nom) { uniques.push(f); continue; }
+    const cle = [p.type, nom, norm(p.activite), norm(p.commune), norm(p.district)].join("|");
+    if (vus.has(cle)) { doublons++; continue; }
+    vus.add(cle);
+    uniques.push(f);
+  }
+  return { uniques, doublons };
+}
 
 const PALETTE = ["#16a34a", "#2563eb", "#f59e0b", "#db2777", "#7c3aed", "#0891b2", "#65a30d"];
 const COULEUR_AUTRES = "#94a3b8";
@@ -284,15 +317,29 @@ function MiniBar({ data, t, unit = "" }: { data: { name: string; value: number |
   );
 }
 
-/** Pop-up « feuille » : en-tête, tableau à lignes de séparation, pied de page. */
+/** Pop-up « feuille » : recherche, tableau à lignes de séparation sans doublons, pied de page. */
 function ListeEtablissements({
   rows, titre, sous, t, onClose,
 }: { rows: Feat[]; titre: string; sous: string; t: Txt; onClose: () => void }) {
+  const [recherche, setRecherche] = useState("");
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+
+  const { uniques, doublons } = useMemo(() => sansDoublons(rows), [rows]);
+
+  const affiches = useMemo(() => {
+    const s = texteRecherche(recherche);
+    if (!s) return uniques;
+    return uniques.filter((f) => {
+      const p = f.properties ?? {};
+      const meule = [p.nom, p.activite, p.commune, p.district].map(texteRecherche).join(" ");
+      return meule.includes(s);
+    });
+  }, [uniques, recherche]);
 
   return (
     <div className="ec-ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -305,33 +352,50 @@ function ListeEtablissements({
           <button type="button" className="ec-x" onClick={onClose} aria-label={t.fermer}>×</button>
         </header>
 
+        <div className="ec-search">
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder={t.rechercher}
+            aria-label={t.rechercher}
+          />
+        </div>
+
         <div className="ec-mb">
-          <table className="ec-table">
-            <thead>
-              <tr>
-                <th className="ec-num">#</th>
-                <th>{t.colNom}</th>
-                <th>{t.colActivite}</th>
-                <th>{t.colCommune}</th>
-                <th>{t.colDistrict}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((f, i) => (
-                <tr key={i}>
-                  <td className="ec-num">{i + 1}</td>
-                  <td className="ec-strong">{f.properties?.nom ?? t.notFilled}</td>
-                  <td>{f.properties?.activite ?? t.notFilled}</td>
-                  <td>{f.properties?.commune ?? t.notFilled}</td>
-                  <td>{f.properties?.district ?? t.notFilled}</td>
+          {affiches.length === 0 ? (
+            <p className="ec-vide">{t.aucunResultat}</p>
+          ) : (
+            <table className="ec-table">
+              <thead>
+                <tr>
+                  <th className="ec-num">#</th>
+                  <th>{t.colNom}</th>
+                  <th>{t.colActivite}</th>
+                  <th>{t.colCommune}</th>
+                  <th>{t.colDistrict}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {affiches.map((f, i) => (
+                  <tr key={i}>
+                    <td className="ec-num">{i + 1}</td>
+                    <td className="ec-strong">{f.properties?.nom ?? t.notFilled}</td>
+                    <td>{f.properties?.activite ?? t.notFilled}</td>
+                    <td>{f.properties?.commune ?? t.notFilled}</td>
+                    <td>{f.properties?.district ?? t.notFilled}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
         <footer className="ec-mf">
-          <span>{t.total} : {rows.length}</span>
+          <span>
+            {t.affiches} : {affiches.length} / {uniques.length}
+            {doublons > 0 && <> · {doublons} {t.doublonsMasques}</>}
+          </span>
           <button type="button" className="ec-btn" onClick={onClose}>{t.fermer}</button>
         </footer>
       </div>
@@ -509,7 +573,7 @@ export default function PanneauEconomie({ zone, lang }: { zone: ZoneSel; lang: s
       {listeOuverte && (
         <ListeEtablissements
           rows={etabs}
-          titre={`${t.listeTitre} (${etabs.length})`}
+          titre={t.listeTitre}
           sous={zoneNom}
           t={t}
           onClose={() => setListeOuverte(false)}
@@ -540,7 +604,7 @@ const CSS = `
 .ec-donut-leg small{font-weight:400;color:var(--text-3)}
 
 .ec-link{border:0;background:none;padding:0;color:var(--title-green);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;white-space:nowrap}
-.ec-link:focus-visible,.ec-x:focus-visible,.ec-btn:focus-visible{outline:2px solid var(--title-green);outline-offset:2px}
+.ec-link:focus-visible,.ec-x:focus-visible,.ec-btn:focus-visible,.ec-search input:focus-visible{outline:2px solid var(--title-green);outline-offset:2px}
 
 .ec-ov{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
 .ec-modal{width:min(860px,100%);max-height:85dvh;display:flex;flex-direction:column;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
@@ -548,7 +612,10 @@ const CSS = `
 .ec-mh h2{margin:0;font-size:18px;font-weight:800;color:var(--title-green)}
 .ec-mh p{margin:4px 0 0;font-size:12.5px;color:var(--text-3)}
 .ec-x{border:0;background:transparent;font-size:24px;line-height:1;color:var(--text-2);cursor:pointer;padding:0 4px}
+.ec-search{padding:10px 20px;border-bottom:1px solid var(--border-soft)}
+.ec-search input{width:100%;padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:13px}
 .ec-mb{overflow:auto;flex:1;min-height:0}
+.ec-vide{padding:24px 20px;text-align:center;color:var(--text-3);font-size:13px}
 .ec-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .ec-table thead th{position:sticky;top:0;z-index:1;background:var(--surface-3);text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2);padding:9px 12px;border-bottom:2px solid var(--border)}
 .ec-table td{padding:8px 12px;border-bottom:1px solid var(--border-soft);vertical-align:middle}
