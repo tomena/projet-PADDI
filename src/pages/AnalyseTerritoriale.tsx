@@ -12,11 +12,12 @@ import { useEconomieMap } from "./CoucheEconomie";
 import LegendeEco from "./LegendeEco";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
+import PanneauDeveloppement from "./PanneauDeveloppement";
 
 /* ===================== CONFIGURATION ===================== */
 
 type LevelKey = "ADM1" | "ADM2" | "ADM3";
-type Onglet = "environnement" | "economie" | "social";
+type Onglet = "environnement" | "economie" | "social" | "developpement";
 type Fond = "sat" | "topo" | "osm";
 
 const VERSION = "2.9";
@@ -1348,6 +1349,18 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
 
                   <button type="button" className="at-go" disabled={!res} onClick={openAnalysis}>{t.voirOrient}</button>
                 </>
+              ) : onglet === "developpement" ? (
+                /* Onglet Projet de développement : même zone sélectionnée, données de la page Zones d'intervention */
+                <PanneauDeveloppement
+                  lang={lang}
+                  zone={{
+                    niveau: cF ? "ADM3" : dF ? "ADM2" : rF ? "ADM1" : null,
+                    nom: nameOf(selected),
+                    region: rF ? nameOf(rF) : null,
+                    district: dF ? nameOf(dF) : null,
+                    commune: cF ? nameOf(cF) : null,
+                  }}
+                />
               ) : (
                 /* Onglets Économie et Social : seules ces cartes changent, la carte et les filtres restent identiques */
                 <PanneauIndicateurs
@@ -1573,7 +1586,10 @@ export default function AnalyseTerritoriale() {
   const { pathname } = useLocation();
   const lang: Lang = (LANGS as string[]).includes(rawLang as string) ? (rawLang as Lang) : "fr";
   const t = TEXTS[lang];
-  const onglet: Onglet = /\/economie\/?$/.test(pathname) ? "economie" : /\/social\/?$/.test(pathname) ? "social" : "environnement";
+  const onglet: Onglet = /\/developpement\/?$/.test(pathname) ? "developpement"
+    : /\/economie\/?$/.test(pathname) ? "economie"
+    : /\/social\/?$/.test(pathname) ? "social"
+    : "environnement";
   return (
     <Garde t={t}>
       <Coeur lang={lang} t={t} onglet={onglet} />
