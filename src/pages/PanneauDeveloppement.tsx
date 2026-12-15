@@ -1,13 +1,14 @@
 /**
- * PanneauDeveloppement.tsx (v7) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v8) — panneau de gauche de l'onglet « Projet de développement ».
  *
  * Disposition : 4 cartes en grille 2 × 2 (Économie, Environnement ; Social, Autres).
  * Dans chaque carte :
  *  - gauche : les noms des projets du secteur ;
  *  - droite : les districts et communes d'intervention, cliquables (zoom sur la carte).
  *
- * Compteurs administratifs : districts et communes administratifs de la zone qui
- * correspondent aux lieux d'intervention (même filtre que le reste du panneau).
+ * Compteurs administratifs :
+ *  - le total des districts et communes administratifs de la zone (par géométrie) ;
+ *  - « dont X d'intervention » : combien de ces unités ont des projets.
  */
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
@@ -65,15 +66,15 @@ function estDans(f: Feat, parent: Geom): boolean {
   return dedans / n >= 0.5;
 }
 
-/** Nom lisible d'une entité, comme dans la page Analyse territoriale. */
-const CLES_NOM = ["shapename", "nom_district", "nom_commune", "nom_region", "district", "commune", "region",
-  "adm3_fr", "adm2_fr", "name_3", "name_2", "name", "nom"];
+/* Ordre de lecture des noms : identique à la page Analyse territoriale (NOM_CLES) */
+const NOM_CLES = ["shapename", "nom_region", "region", "nom_district", "district", "nom_commune", "commune",
+  "adm3_fr", "adm2_fr", "adm1_fr", "name_3", "name_2", "name_1", "nom", "name", "libelle"];
 function nomFeat(f: Feat): string {
   const p = f.properties ?? {};
   const keys = Object.keys(p);
-  for (const k of CLES_NOM) {
+  for (const k of NOM_CLES) {
     const r = keys.find((x) => x.toLowerCase() === k);
-    if (r && typeof p[r] === "string" && p[r].trim()) return p[r].trim();
+    if (r && typeof p[r] === "string" && p[r].trim() && !/^[\d\s.\-]*$/.test(p[r])) return p[r].trim();
   }
   const v = Object.values(p).find((x) => typeof x === "string" && x.trim());
   return v ? String(v).trim() : "";
@@ -135,7 +136,8 @@ const TXT: Record<Lang, Record<string, string>> = {
   fr: {
     titre: "Projets de développement", projets: "Projets", districtsI: "Districts d'intervention",
     communesI: "Communes d'intervention", secteurs: "Secteurs", districtsA: "Districts (administratif)",
-    communesA: "Communes (administratif)", aucun: "Aucun projet d'intervention dans cette zone.",
+    communesA: "Communes (administratif)", dont: "dont", interv: "d'intervention",
+    aucun: "Aucun projet d'intervention dans cette zone.",
     chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
     erreurCommunes: "Communes administratives indisponibles (réseau).",
     pays: "Madagascar entier", regionEntiere: "Toute la région",
@@ -145,7 +147,8 @@ const TXT: Record<Lang, Record<string, string>> = {
   mg: {
     titre: "Tetikasa fampandrosoana", projets: "Tetikasa", districtsI: "Distrika misy tetikasa",
     communesI: "Kaominina misy tetikasa", secteurs: "Sekitra", districtsA: "Distrika (ara-pitantanana)",
-    communesA: "Kaominina (ara-pitantanana)", aucun: "Tsy misy tetikasa ao amin'ity faritra ity.",
+    communesA: "Kaominina (ara-pitantanana)", dont: "amin'izany", interv: "misy tetikasa",
+    aucun: "Tsy misy tetikasa ao amin'ity faritra ity.",
     chargement: "Mampidina ny angon-drakitra…", erreur: "Tsy afaka naka ny angon-drakitra.",
     erreurCommunes: "Tsy misy ny kaominina ara-pitantanana (tambajotra).",
     pays: "Madagasikara manontolo", regionEntiere: "Faritra manontolo",
@@ -155,7 +158,8 @@ const TXT: Record<Lang, Record<string, string>> = {
   en: {
     titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
     communesI: "Communes with projects", secteurs: "Sectors", districtsA: "Districts (administrative)",
-    communesA: "Communes (administrative)", aucun: "No intervention project in this area.",
+    communesA: "Communes (administrative)", dont: "of which", interv: "with projects",
+    aucun: "No intervention project in this area.",
     chargement: "Loading data…", erreur: "Unable to load the data.",
     erreurCommunes: "Administrative communes unavailable (network).",
     pays: "All of Madagascar", regionEntiere: "Whole region",
@@ -165,7 +169,8 @@ const TXT: Record<Lang, Record<string, string>> = {
   de: {
     titre: "Entwicklungsprojekte", projets: "Projekte", districtsI: "Distrikte mit Projekten",
     communesI: "Gemeinden mit Projekten", secteurs: "Sektoren", districtsA: "Distrikte (administrativ)",
-    communesA: "Gemeinden (administrativ)", aucun: "Kein Interventionsprojekt in diesem Gebiet.",
+    communesA: "Gemeinden (administrativ)", dont: "davon", interv: "mit Projekten",
+    aucun: "Kein Interventionsprojekt in diesem Gebiet.",
     chargement: "Daten werden geladen…", erreur: "Die Daten konnten nicht geladen werden.",
     erreurCommunes: "Verwaltungsgemeinden nicht verfügbar (Netzwerk).",
     pays: "Ganz Madagaskar", regionEntiere: "Ganze Region",
@@ -275,25 +280,27 @@ export default function PanneauDeveloppement({
       })
     );
 
-  /* Compteurs administratifs : seulement les districts et communes de la zone qui sont
-     aussi des lieux d'intervention, pour que les deux nombres se correspondent. */
+  /* Compteurs administratifs : total de la zone (géométrie), et nombre d'unités d'intervention */
   const admin = useMemo(() => {
     const parent = zone.districtGeom ?? zone.regionGeom ?? null;
-    if (!parent) return { districts: null as number | null, communes: null as number | null };
+    const vide = { total: null as number | null, dont: null as number | null };
+    if (!parent) return { districts: vide, communes: vide };
 
     const nomsDistricts = new Set(lignes.filter((l) => l.district).map((l) => cle(l.district!)));
     const nomsCommunes = new Set(lignes.filter((l) => l.commune).map((l) => cle(l.commune!)));
 
+    const dAdm = districts == null ? null : districts.filter((f) => estDans(f, parent));
+    const cAdm = communes == null ? null : communes.filter((f) => estDans(f, parent));
+
     return {
-      districts: zone.districtGeom
-        ? 1
-        : districts == null
-        ? null
-        : districts.filter((f) => nomsDistricts.has(cle(nomFeat(f))) && estDans(f, parent)).length,
-      communes:
-        communes == null
-          ? null
-          : communes.filter((f) => nomsCommunes.has(cle(nomFeat(f))) && estDans(f, parent)).length,
+      districts: {
+        total: zone.districtGeom ? 1 : dAdm?.length ?? null,
+        dont: zone.districtGeom ? 1 : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null,
+      },
+      communes: {
+        total: cAdm?.length ?? null,
+        dont: cAdm ? cAdm.filter((f) => nomsCommunes.has(cle(nomFeat(f)))).length : null,
+      },
     };
   }, [zone.regionGeom, zone.districtGeom, lignes, districts, communes]);
 
@@ -329,7 +336,7 @@ export default function PanneauDeveloppement({
   const nbCommunesI = new Set(
     lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
   ).size;
-  const fmtAdmin = (n: number | null) => (n == null ? "…" : String(n));
+  const fmt = (n: number | null) => (n == null ? "…" : String(n));
 
   if (erreur) return <div className="pd-alert" role="alert">{t.erreur}</div>;
   if (!donnees) return <div className="pd-load">{t.chargement}</div>;
@@ -351,10 +358,15 @@ export default function PanneauDeveloppement({
 
         {(zone.regionGeom || zone.districtGeom) && (
           <div className="pd-stats pd-admin">
-            <div><b>{fmtAdmin(admin.districts)}</b><span>{t.districtsA}</span></div>
             <div>
-              <b>{erreurCommunes ? "—" : fmtAdmin(admin.communes)}</b>
+              <b>{fmt(admin.districts.total)}</b>
+              <span>{t.districtsA}</span>
+              <small>{t.dont} {fmt(admin.districts.dont)} {t.interv}</small>
+            </div>
+            <div>
+              <b>{erreurCommunes ? "—" : fmt(admin.communes.total)}</b>
               <span>{t.communesA}</span>
+              <small>{t.dont} {erreurCommunes ? "—" : fmt(admin.communes.dont)} {t.interv}</small>
             </div>
           </div>
         )}
@@ -451,6 +463,7 @@ const CSS = `
 .pd-stats div{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}
 .pd-stats b{font-family:Georgia,serif;font-weight:500;font-size:22px;color:var(--accent,#1f6f50)}
 .pd-stats span{font-size:12px;color:var(--text-3,#7a867f)}
+.pd-stats small{font-size:11px;color:var(--text-3,#7a867f);margin-top:2px}
 
 /* 4 cartes en 2 × 2 */
 .pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
