@@ -1,13 +1,9 @@
 /**
- * PanneauDeveloppement.tsx — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v10) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Disposition : 4 cartes en grille 2 × 2 (Économie, Environnement ; Social, Autres).
- * Dans chaque carte :
- *  - gauche : les noms des projets du secteur, en couleur de projet ;
- *  - droite : les districts, repliés. Un clic déplie les communes et zoome la carte sur le district.
- *
- * Couleurs des communes : la couleur du projet si la commune n'a qu'un projet ;
- * une couleur à part si elle en a plusieurs. La légende est en haut du panneau.
+ * Comptage administratif : même test d'appartenance (appartient) que la page Analyse territoriale,
+ * appliqué aux mêmes données (districts du fichier de limites, communes geoBoundaries ADM3).
+ * Les nombres de la liste déroulante, de la carte et de ce panneau sont donc identiques.
  */
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
@@ -34,7 +30,6 @@ const SECTEURS_PRINCIPAUX = ["economie", "environnement", "social"];
 
 /* ===================== COULEURS ===================== */
 
-/* Ordre fixe : chaque projet garde sa couleur d'une page à l'autre */
 const ORDRE_PROJETS = ["paddi", "plae", "soilmaters", "prodecid", "prada"];
 const PALETTE_PROJETS = ["#2563eb", "#16a34a", "#0891b2", "#f97316", "#9333ea", "#ca8a04", "#64748b"];
 const COULEUR_MULTI = "#e11d48";
@@ -44,34 +39,56 @@ const couleurProjet = (id: string) => {
   return PALETTE_PROJETS[(i >= 0 ? i : ORDRE_PROJETS.length) % PALETTE_PROJETS.length];
 };
 
-/* ===================== GÉOMÉTRIE ===================== */
+/* ===================== GÉOMÉTRIE (même test que la page Analyse) ===================== */
 
-const anneaux = (g: Geom): number[][][] =>
-  g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p: any) => p[0]) : [];
+const polys = (f: Feat): number[][][][] =>
+  f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
 
-function dansAnneau(x: number, y: number, a: number[][]): boolean {
-  let d = false;
-  for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
-    const [xi, yi] = a[i];
-    const [xj, yj] = a[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d;
-  }
-  return d;
+function inRing(x: number, y: number, r: number[][]): boolean {
+  let o = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) o = !o;
+  return o;
 }
 
-const dansGeom = (g: Geom, x: number, y: number) => anneaux(g).some((a) => dansAnneau(x, y, a));
+const inFeat = (x: number, y: number, f: Feat) =>
+  polys(f).some((p) => inRing(x, y, p[0]) && !p.slice(1).some((h) => inRing(x, y, h)));
 
-/** Une entité est « dans » le parent si la moitié de ses sommets échantillonnés y est. */
-function estDans(f: Feat, parent: Geom): boolean {
-  if (!f?.geometry) return false;
-  const pts = anneaux(f.geometry).flat();
+const bboxCache = new WeakMap<Feat, [number, number, number, number]>();
+function bboxF(f: Feat): [number, number, number, number] {
+  let b = bboxCache.get(f);
+  if (!b) {
+    let a = 180, c = 90, d = -180, e = -90;
+    polys(f).forEach((p) =>
+      p[0].forEach(([x, y]) => {
+        a = Math.min(a, x);
+        c = Math.min(c, y);
+        d = Math.max(d, x);
+        e = Math.max(e, y);
+      })
+    );
+    b = [a, c, d, e];
+    bboxCache.set(f, b);
+  }
+  return b;
+}
+
+/**
+ * Appartenance d'un enfant à un parent : pré-filtre par boîte englobante, puis la moitié
+ * des sommets échantillonnés doit être dans le parent. Même test que la page Analyse.
+ */
+function appartient(enfant: Feat, parent: Feat): boolean {
+  const [a0, c0, a1, c1] = bboxF(enfant);
+  const [p0, q0, p1, q1] = bboxF(parent);
+  if (a0 > p1 || a1 < p0 || c0 > q1 || c1 < q0) return false;
+  const pts = polys(enfant).flatMap((p) => p[0]);
   if (!pts.length) return false;
   const n = Math.min(12, pts.length);
   const pas = pts.length / n;
   let dedans = 0;
   for (let i = 0; i < n; i++) {
-    const p = pts[Math.floor(i * pas)];
-    if (dansGeom(parent, p[0], p[1])) dedans++;
+    const [x, y] = pts[Math.floor(i * pas)];
+    if (inFeat(x, y, parent)) dedans++;
   }
   return dedans / n >= 0.5;
 }
@@ -193,7 +210,6 @@ const TXT: Record<Lang, Record<string, string>> = {
   },
 };
 
-/* Icône de chaque carte, choisie selon son titre */
 const CARTES: { id: string; titre: keyof (typeof TXT)["fr"]; icone: LucideIcon }[] = [
   { id: "economie", titre: "cEconomie", icone: Coins },
   { id: "environnement", titre: "cEnvironnement", icone: Trees },
@@ -201,14 +217,15 @@ const CARTES: { id: string; titre: keyof (typeof TXT)["fr"]; icone: LucideIcon }
   { id: "autres", titre: "cAutres", icone: Layers },
 ];
 
+/** Zone sélectionnée. regionFeat et districtFeat sont les entités exactes de la page Analyse. */
 type Zone = {
   niveau: "ADM1" | "ADM2" | "ADM3" | null;
   nom: string;
   region: string | null;
   district: string | null;
   commune: string | null;
-  regionGeom?: Geom | null;
-  districtGeom?: Geom | null;
+  regionFeat?: Feat | null;
+  districtFeat?: Feat | null;
 };
 
 type ProjetCarte = { id: string; nom: string };
@@ -222,34 +239,33 @@ const cleCommune = (l: Ligne) => `${cle(l.region)}|${cle(l.district ?? "")}|${cl
 function construireLieux(ls: Ligne[]): Groupe[] {
   const regions = new Map<string, { region: string; regionSeule: boolean; districts: Map<string, { nom: string; communes: Map<string, string> }> }>();
   ls.forEach((l) => {
-    const rk = cle(l.region);
-    if (!regions.has(rk)) regions.set(rk, { region: l.region, regionSeule: false, districts: new Map() });
-    const g = regions.get(rk)!;
+    const kr = cle(l.region);
+    if (!regions.has(kr)) regions.set(kr, { region: l.region, regionSeule: false, districts: new Map() });
+    const g = regions.get(kr)!;
     if (!l.district) {
       g.regionSeule = true;
       return;
     }
-    const dk = cle(l.district);
-    if (!g.districts.has(dk)) g.districts.set(dk, { nom: l.district, communes: new Map() });
-    if (l.commune) g.districts.get(dk)!.communes.set(cle(l.commune), l.commune);
+    const kd = cle(l.district);
+    if (!g.districts.has(kd)) g.districts.set(kd, { nom: l.district, communes: new Map() });
+    if (l.commune) g.districts.get(kd)!.communes.set(cle(l.commune), l.commune);
   });
-  return [...regions.values()]
-    .sort((a, b) => a.region.localeCompare(b.region, "fr"))
-    .map((g) => ({
+  return [...regions.entries()]
+    .sort((a, b) => a[1].region.localeCompare(b[1].region, "fr"))
+    .map(([kr, g]) => ({
       region: g.region,
       regionSeule: g.regionSeule,
       districts: [...g.districts.entries()]
-        .map(([dk, d]) => ({
-          key: `${rk(g.region)}|${dk}`,
+        .map(([kd, d]) => ({
+          key: `${kr}|${kd}`,
           nom: d.nom,
           communes: [...d.communes.entries()]
-            .map(([ck, nom]) => ({ nom, key: `${rk(g.region)}|${dk}|${ck}` }))
+            .map(([kc, nom]) => ({ nom, key: `${kr}|${kd}|${kc}` }))
             .sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
         }))
         .sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
     }));
 }
-const rk = (region: string) => cle(region);
 
 export default function PanneauDeveloppement({
   lang,
@@ -300,7 +316,6 @@ export default function PanneauDeveloppement({
     return m;
   }, [lignes]);
 
-  /* Légende : projets présents dans la zone */
   const projetsZone = useMemo(
     () =>
       [...new Map(lignes.map((l) => [l.projetId, { id: l.projetId, nom: l.projet }])).values()]
@@ -309,7 +324,6 @@ export default function PanneauDeveloppement({
   );
   const aPlusieurs = [...projetsParCommune.values()].some((s) => s.size > 1);
 
-  /* Couleur d'une commune : celle de son projet, ou la couleur « plusieurs projets » */
   const couleurCommune = (key: string): string | undefined => {
     const s = projetsParCommune.get(key);
     if (!s || s.size === 0) return undefined;
@@ -325,29 +339,29 @@ export default function PanneauDeveloppement({
       })
     );
 
-  /* Compteurs administratifs : total de la zone (géométrie), et nombre d'unités d'intervention */
+  /* Compteurs administratifs : même test d'appartenance que la page Analyse */
   const admin = useMemo(() => {
-    const parent = zone.districtGeom ?? zone.regionGeom ?? null;
+    const parent = zone.districtFeat ?? zone.regionFeat ?? null;
     const vide = { total: null as number | null, dont: null as number | null };
     if (!parent) return { districts: vide, communes: vide };
 
     const nomsDistricts = new Set(lignes.filter((l) => l.district).map((l) => cle(l.district!)));
     const nomsCommunes = new Set(lignes.filter((l) => l.commune).map((l) => cle(l.commune!)));
 
-    const dAdm = districts == null ? null : districts.filter((f) => estDans(f, parent));
-    const cAdm = communes == null ? null : communes.filter((f) => estDans(f, parent));
+    const dAdm = districts == null ? null : districts.filter((f) => appartient(f, parent));
+    const cAdm = communes == null ? null : communes.filter((f) => appartient(f, parent));
 
     return {
       districts: {
-        total: zone.districtGeom ? 1 : dAdm?.length ?? null,
-        dont: zone.districtGeom ? 1 : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null,
+        total: zone.districtFeat ? 1 : dAdm?.length ?? null,
+        dont: zone.districtFeat ? 1 : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null,
       },
       communes: {
         total: cAdm?.length ?? null,
         dont: cAdm ? cAdm.filter((f) => nomsCommunes.has(cle(nomFeat(f)))).length : null,
       },
     };
-  }, [zone.regionGeom, zone.districtGeom, lignes, districts, communes]);
+  }, [zone.regionFeat, zone.districtFeat, lignes, districts, communes]);
 
   /* ----- zoom sur la carte ----- */
   const zoomerSur = (g: Geom | null | undefined) => {
@@ -359,24 +373,23 @@ export default function PanneauDeveloppement({
   };
 
   const zoomDistrict = (nom: string) => {
-    if (zone.districtGeom && zone.district && cle(zone.district) === cle(nom)) return zoomerSur(zone.districtGeom);
+    if (zone.districtFeat && zone.district && cle(zone.district) === cle(nom)) return zoomerSur(zone.districtFeat.geometry);
     const f = (districts ?? []).find(
-      (x) => cle(nomFeat(x)) === cle(nom) && (!zone.regionGeom || estDans(x, zone.regionGeom))
+      (x) => cle(nomFeat(x)) === cle(nom) && (!zone.regionFeat || appartient(x, zone.regionFeat))
     );
-    if (!f) console.warn("[Développement] district introuvable sur la carte :", nom);
+    if (!f) console.warn("[Développement] district introuvable :", nom);
     zoomerSur(f?.geometry);
   };
 
   const zoomCommune = (nom: string, district: string) => {
     const dF = (districts ?? []).find((x) => cle(nomFeat(x)) === cle(district));
-    const parent = dF?.geometry ?? zone.regionGeom ?? null;
+    const parent = dF ?? zone.regionFeat ?? null;
     const cands = (communes ?? []).filter((x) => cle(nomFeat(x)) === cle(nom));
-    const f = cands.find((x) => (parent ? estDans(x, parent) : true)) ?? cands[0];
-    if (!f) console.warn("[Développement] commune introuvable sur la carte :", nom);
+    const f = cands.find((x) => (parent ? appartient(x, parent) : true)) ?? cands[0];
+    if (!f) console.warn("[Développement] commune introuvable :", nom);
     zoomerSur(f?.geometry);
   };
 
-  /* Un clic sur un district : déplie / replie ses communes et zoome sur lui */
   const cliquerDistrict = (carteId: string, d: DistrictItem) => {
     const k = `${carteId}|${d.key}`;
     setOuverts((o) => ({ ...o, [k]: !o[k] }));
@@ -408,7 +421,7 @@ export default function PanneauDeveloppement({
           <div><b>{CARTES.length}</b><span>{t.secteurs}</span></div>
         </div>
 
-        {(zone.regionGeom || zone.districtGeom) && (
+        {(zone.regionFeat || zone.districtFeat) && (
           <div className="pd-stats pd-admin">
             <div>
               <b>{fmt(admin.districts.total)}</b>
@@ -461,7 +474,6 @@ export default function PanneauDeveloppement({
               </div>
 
               <div className="pd-deux">
-                {/* Gauche : noms des projets */}
                 <div className="pd-col">
                   <div className="pd-colt">{t.colProjets}</div>
                   {projets.length === 0 ? (
@@ -477,7 +489,6 @@ export default function PanneauDeveloppement({
                   )}
                 </div>
 
-                {/* Droite : districts repliés, communes au clic */}
                 <div className="pd-col">
                   <div className="pd-colt">{t.colLieux}</div>
                   {groupes.length === 0 ? (
@@ -493,7 +504,7 @@ export default function PanneauDeveloppement({
                             <div key={d.key} className="pd-dis">
                               <button
                                 type="button"
-                                className={`pd-link pd-lk-dis ${ouvert ? "on" : ""}`}
+                                className="pd-link pd-lk-dis"
                                 aria-expanded={ouvert}
                                 onClick={() => cliquerDistrict(carte.id, d)}
                               >
@@ -558,13 +569,11 @@ const CSS = `
 .pd-leg{display:inline-flex;align-items:center;gap:5px}
 .pd-leg i{display:inline-block;width:11px;height:11px;border-radius:50%}
 
-/* 4 cartes en 2 × 2 */
 .pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .pd-cardh{display:flex;align-items:center;gap:8px;color:var(--accent,#1f6f50);margin-bottom:8px}
 .pd-cardh h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
 .pd-count{font-size:12px;font-weight:700;background:var(--accent,#1f6f50);color:#fff;border-radius:999px;padding:1px 9px}
 
-/* Chaque carte : deux colonnes */
 .pd-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pd-col{min-width:0;border-left:1px solid var(--border,#d8d4c8);padding-left:10px}
 .pd-col:first-child{border-left:0;padding-left:0}
@@ -574,7 +583,6 @@ const CSS = `
 .pd-projets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .pd-pnom{font-size:13px;font-weight:700}
 
-/* Lieux */
 .pd-grp{margin-bottom:6px}
 .pd-reg{font-size:11px;font-weight:700;color:var(--accent,#1f6f50);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
 .pd-sub{font-size:12px;color:var(--text-3,#7a867f);font-style:italic}
@@ -584,8 +592,7 @@ const CSS = `
 .pd-link{background:none;border:0;padding:2px 4px;margin:0 -4px;font:inherit;text-align:left;cursor:pointer;color:var(--text,#1c2822);border-radius:6px;max-width:100%;display:inline-flex;align-items:center;gap:4px}
 .pd-link:hover{background:var(--surface-2,#f1efe8)}
 .pd-link:focus-visible{outline:2px solid var(--accent,#1f6f50);outline-offset:1px}
-.pd-lk-dis{font-size:13px;font-weight:700}
-.pd-lk-dis.on{color:var(--accent,#1f6f50)}
+.pd-lk-dis{font-size:13px;font-weight:700;color:var(--text,#1c2822)}
 .pd-chev{font-size:11px;width:10px;display:inline-block;color:var(--text-3,#7a867f)}
 .pd-n{font-size:11px;font-weight:600;color:var(--text-3,#7a867f);background:var(--surface-2,#f1efe8);border-radius:999px;padding:0 6px;margin-left:2px}
 .pd-lk-com{font-size:12.5px;font-weight:600}
