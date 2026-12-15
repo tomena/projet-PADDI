@@ -1,14 +1,12 @@
 /**
- * PanneauDeveloppement.tsx (v3) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v4) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Compteurs :
- *  - Districts et communes administratifs : par géométrie, à partir des limites
- *    (districts : FICHIER_LIMITES ; communes : geoBoundaries ADM3, avec les 3 mêmes miroirs
- *    que les pages Analyse et Zones). Une entité compte si la moitié de ses sommets
- *    est à l'intérieur de la région (ou du district) sélectionné.
- *  - Projets, districts et communes d'intervention : zones_intervention.geojson, comme la page Zones.
+ * Tous les projets de la zone sélectionnée sont comptés (environnement et développement),
+ * exactement comme sur la page Zones d'intervention. Le type de chaque projet est affiché
+ * par une étiquette dans les cartes par secteur.
  *
- * Suit le thème clair/sombre de l'application. 4 langues (fr, mg, en, de).
+ * Compteurs administratifs : districts (FICHIER_LIMITES) et communes (geoBoundaries ADM3),
+ * calculés par géométrie, avec les mêmes sources que les pages Analyse et Zones.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Handshake } from "lucide-react";
@@ -46,10 +44,7 @@ function dansAnneau(x: number, y: number, a: number[][]): boolean {
 
 const dansGeom = (g: Geom, x: number, y: number) => anneaux(g).some((a) => dansAnneau(x, y, a));
 
-/**
- * Nombre d'entités « dans » le parent : une entité compte si au moins la moitié
- * de ses sommets (échantillonnés) se trouve à l'intérieur du parent.
- */
+/** Une entité compte si la moitié de ses sommets échantillonnés est dans le parent. */
 function compterDans(feats: Feat[], parent: Geom | null): number {
   if (!parent) return 0;
   return feats.filter((f) => {
@@ -72,7 +67,6 @@ function compterDans(feats: Feat[], parent: Geom | null): number {
 let cacheDistricts: Promise<Feat[]> | null = null;
 let cacheCommunes: Promise<Feat[]> | null = null;
 
-/* Districts : entités de niveau 6 du fichier de limites (ou type « district ») */
 const chargerDistricts = () => {
   if (!cacheDistricts) {
     cacheDistricts = fetch(FICHIER_LIMITES)
@@ -93,7 +87,6 @@ const chargerDistricts = () => {
   return cacheDistricts;
 };
 
-/* Communes : geoBoundaries ADM3, essai des trois miroirs dans l'ordre (comme la page Zones) */
 const chargerCommunes = () => {
   if (!cacheCommunes) {
     cacheCommunes = (async () => {
@@ -125,34 +118,38 @@ const TXT: Record<Lang, Record<string, string>> = {
   fr: {
     titre: "Projets de développement", projets: "Projets", districtsI: "Districts d'intervention",
     communesI: "Communes d'intervention", secteurs: "Secteurs", districtsA: "Districts (administratif)",
-    communesA: "Communes (administratif)", aucun: "Aucun projet de développement dans cette zone.",
+    communesA: "Communes (administratif)", aucun: "Aucun projet d'intervention dans cette zone.",
     chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
     erreurCommunes: "Communes administratives indisponibles (réseau).",
     pays: "Madagascar entier", activites: "activités",
+    typeEnv: "Environnement", typeDev: "Développement",
   },
   mg: {
     titre: "Tetikasa fampandrosoana", projets: "Tetikasa", districtsI: "Distrika misy tetikasa",
     communesI: "Kaominina misy tetikasa", secteurs: "Sekitra", districtsA: "Distrika (ara-pitantanana)",
-    communesA: "Kaominina (ara-pitantanana)", aucun: "Tsy misy tetikasa fampandrosoana ao amin'ity faritra ity.",
+    communesA: "Kaominina (ara-pitantanana)", aucun: "Tsy misy tetikasa ao amin'ity faritra ity.",
     chargement: "Mampidina ny angon-drakitra…", erreur: "Tsy afaka naka ny angon-drakitra.",
     erreurCommunes: "Tsy misy ny kaominina ara-pitantanana (tambajotra).",
     pays: "Madagasikara manontolo", activites: "asa",
+    typeEnv: "Tontolo iainana", typeDev: "Fampandrosoana",
   },
   en: {
     titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
     communesI: "Communes with projects", secteurs: "Sectors", districtsA: "Districts (administrative)",
-    communesA: "Communes (administrative)", aucun: "No development project in this area.",
+    communesA: "Communes (administrative)", aucun: "No intervention project in this area.",
     chargement: "Loading data…", erreur: "Unable to load the data.",
     erreurCommunes: "Administrative communes unavailable (network).",
     pays: "All of Madagascar", activites: "activities",
+    typeEnv: "Environment", typeDev: "Development",
   },
   de: {
     titre: "Entwicklungsprojekte", projets: "Projekte", districtsI: "Distrikte mit Projekten",
     communesI: "Gemeinden mit Projekten", secteurs: "Sektoren", districtsA: "Distrikte (administrativ)",
-    communesA: "Gemeinden (administrativ)", aucun: "Kein Entwicklungsprojekt in diesem Gebiet.",
+    communesA: "Gemeinden (administrativ)", aucun: "Kein Interventionsprojekt in diesem Gebiet.",
     chargement: "Daten werden geladen…", erreur: "Die Daten konnten nicht geladen werden.",
     erreurCommunes: "Verwaltungsgemeinden nicht verfügbar (Netzwerk).",
     pays: "Ganz Madagaskar", activites: "Aktivitäten",
+    typeEnv: "Umwelt", typeDev: "Entwicklung",
   },
 };
 
@@ -162,7 +159,6 @@ type Zone = {
   region: string | null;
   district: string | null;
   commune: string | null;
-  /* Géométries de la sélection, transmises par la page Analyse territoriale */
   regionGeom?: Geom | null;
   districtGeom?: Geom | null;
 };
@@ -178,12 +174,10 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
   useEffect(() => {
     chargerDonnees().then(setDonnees).catch(() => setErreur(true));
     chargerDistricts().then(setDistricts).catch(() => setDistricts([]));
-    chargerCommunes()
-      .then(setCommunes)
-      .catch(() => setErreurCommunes(true));
+    chargerCommunes().then(setCommunes).catch(() => setErreurCommunes(true));
   }, []);
 
-  /* Lignes de développement dans la zone (même logique de nom que la page Zones) */
+  /* Tous les projets de la zone, quel que soit leur type (même logique de nom que la page Zones) */
   const lignes = useMemo<Ligne[]>(() => {
     if (!donnees) return [];
     const r = zone.region ? cle(zone.region) : null;
@@ -191,7 +185,6 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     const c = zone.commune ? cle(zone.commune) : null;
     return donnees.lignes.filter(
       (l) =>
-        l.type === "developpement" &&
         (!r || cle(l.region) === r) &&
         (!d || (!!l.district && cle(l.district) === d)) &&
         (!c || (!!l.commune && cle(l.commune) === c))
@@ -202,12 +195,12 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
   useEffect(() => {
     if (!donnees || !zone.region) return;
     console.info(
-      "[Développement] région :", zone.region,
-      "| régions dans les données :", [...new Set(donnees.lignes.map((l) => l.region))],
-      "| types :", [...new Set(donnees.lignes.map((l) => l.type))]
+      "[Projets] région :", zone.region,
+      "| régions dans les données :", [...new Set(donnees.lignes.map((l) => l.region))]
     );
   }, [donnees, zone.region]);
 
+  /* Une carte par secteur ; chaque projet garde son type */
   const parSecteur = useMemo(() => {
     const m = new Map<string, Ligne[]>();
     lignes.forEach((l) =>
@@ -219,7 +212,6 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
   }, [lignes]);
 
-  /* Compteurs administratifs, par géométrie. null = en cours de chargement */
   const admin = useMemo(() => {
     const haveGeom = !!(zone.regionGeom || zone.districtGeom);
     if (!haveGeom) return { districts: null as number | null, communes: null as number | null };
@@ -237,8 +229,8 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
   ).size;
   const lieu = (l: Ligne) => [l.commune, l.district, l.region].filter(Boolean).join(" · ");
-
   const fmtAdmin = (n: number | null) => (n == null ? "…" : String(n));
+  const libelleType = (ty: Ligne["type"]) => (ty === "developpement" ? t.typeDev : t.typeEnv);
 
   if (erreur) return <div className="pd-alert" role="alert">{t.erreur}</div>;
   if (!donnees) return <div className="pd-load">{t.chargement}</div>;
@@ -288,6 +280,7 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
                 <div className="pd-proj" key={p.projetId}>
                   <div className="pd-projh">
                     <strong>{p.projet}</strong>
+                    <span className={`pd-type pd-type-${p.type}`}>{libelleType(p.type)}</span>
                     {acts > 0 && <small>{acts} {t.activites}</small>}
                   </div>
                   <ul>
@@ -319,9 +312,12 @@ const CSS = `
 .pd-cardh h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
 .pd-count{font-size:12px;font-weight:700;background:var(--accent,#1f6f50);color:#fff;border-radius:999px;padding:1px 9px}
 .pd-proj{border-top:1px solid var(--border,#d8d4c8);padding:8px 0}
-.pd-projh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pd-projh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .pd-projh strong{font-size:13.5px}
-.pd-projh small{font-size:12px;color:var(--text-3,#7a867f)}
+.pd-projh small{font-size:12px;color:var(--text-3,#7a867f);margin-left:auto}
+.pd-type{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid}
+.pd-type-environnement{color:#3f6b2c;border-color:#65a30d;background:rgba(101,163,13,.12)}
+.pd-type-developpement{color:#1e40af;border-color:#2563eb;background:rgba(37,99,235,.10)}
 .pd-proj ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-2,#4a5850);line-height:1.5}
 .pd-empty,.pd-load{font-size:13px;color:var(--text-3,#7a867f);padding:8px 2px}
 .pd-alert{font-size:13px;border-left:4px solid #b23a2e;background:rgba(178,58,46,.08);padding:8px 10px;border-radius:0 8px 8px 0}
