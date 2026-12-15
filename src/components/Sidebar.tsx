@@ -11,7 +11,7 @@ import {
   Library, ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Home,
   FolderKanban, Database, Briefcase, DollarSign, Gavel, Activity, Store,
   Wallet, CalendarCheck, LogOut, Menu, X, ShieldAlert, Mountain, TrendingUp, Calculator, Bell, Coins,
-  Building2,
+  Building2, Handshake,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -62,6 +62,7 @@ const sidebarTxt = {
     tabEnv: "Environnement",
     tabEco: "Économie",
     tabSocial: "Social",
+    tabDev: "Projet de développement",
 
     territorialSynthesis: "Synthèse territoriale",
 
@@ -126,6 +127,7 @@ const sidebarTxt = {
     tabEnv: "Tontolo iainana",
     tabEco: "Toekarena",
     tabSocial: "Ara-tsosialy",
+    tabDev: "Tetikasa fampandrosoana",
     territorialSynthesis: "Famintinana ara-paritra",
     areaMonitoring: "Fanaraha-maso ny velaran-tany",
 
@@ -189,6 +191,7 @@ const sidebarTxt = {
     tabEnv: "Environment",
     tabEco: "Economy",
     tabSocial: "Social",
+    tabDev: "Development Projects",
     territorialSynthesis: "Territorial Synthesis",
     areaMonitoring: "Area Monitoring",
 
@@ -252,6 +255,7 @@ const sidebarTxt = {
     tabEnv: "Umwelt",
     tabEco: "Wirtschaft",
     tabSocial: "Soziales",
+    tabDev: "Entwicklungsprojekte",
     territorialSynthesis: "Territoriale Synthese",
     areaMonitoring: "Flächenüberwachung",
 
@@ -347,6 +351,7 @@ const MENUS: Record<string, Entree[]> = {
       lien("terr-env", Trees, "tabEnv", "analyse-territoriale/environnement"),
       lien("terr-eco", TrendingUp, "tabEco", "analyse-territoriale/economie"),
       lien("terr-soc", Users, "tabSocial", "analyse-territoriale/social"),
+      lien("terr-dev", Handshake, "tabDev", "analyse-territoriale/developpement"),
     ], "analyse-territoriale/environnement"),
     lien("synthese", BarChart3, "territorialSynthesis", "analyse"),
   ],
