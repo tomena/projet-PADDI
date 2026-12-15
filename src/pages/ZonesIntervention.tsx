@@ -28,11 +28,12 @@ import { useLanguage } from "../context/LanguageContext";
 import { DATA, PROP, useGeo, toZones, sameArea } from "../lib/fireGeo";
 import ZonesLoginModal from "../components/ZonesLoginModal";
 import ZonesUpdateModal from "../components/ZonesUpdateModal";
+import {
+  DATA_URL, cle, construireDonnees,
+  type Activite, type Donnees, type Ligne, type ProjetMeta, type Secteur, type TypeActivite, type TypeProjet,
+} from "../lib/zonesDonnees";
 
 /* ===================== OUTIL DE COMPARAISON ===================== */
-
-const cle = (s: string) =>
-  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /* Noms d'aires protégées : comparaison tolérante + alias à compléter à la main */
 const ALIAS_AP: Record<string, string> = {
@@ -55,15 +56,8 @@ const esc = (v: unknown) => String(v ?? "").replace(/[<>&]/g, "");
 
 /* ===================== TYPES ET DONNÉES ===================== */
 
-const DATA_URL = "/data/zones_intervention.geojson";
 const MBV_URL = "/data/paddi_mbv.geojson";
 const SAUVEGARDE_URL = "/api/import?type=zones";
-
-type TypeActivite = "restauration" | "reboisement" | "autre";
-type Activite = { type: TypeActivite; titre: string; annee?: number; surface_ha?: number };
-type TypeProjet = "environnement" | "developpement";
-type Secteur = { id: string; nom: string };
-type ProjetMeta = { id: string; nom: string; alias: string[]; type: TypeProjet; secteurs: string[] };
 
 /* Une ligne = une zone d'intervention (commune, district ou région) d'un projet */
 type Ligne = {
