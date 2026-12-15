@@ -954,20 +954,31 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
     lang,
   );
 
-  /* entités cliquables du niveau suivant */
+   /* entités cliquables du niveau suivant */
   useEffect(() => {
     if (!map.current) return;
     kids.current?.remove();
     if (!list.length) return;
     const idx = new Map<Feat, number>(list.map((f, i) => [f, i]));
+
+    /* Communes : trait sombre en pointillés, pour qu'elles se voient sur le fond satellite et topographique */
+    const stylePar: L.PathOptions =
+      kidLevel === "ADM3"
+        ? { color: "#111827", weight: 1.6, dashArray: "4 3", fillColor: "#ffffff", fillOpacity: 0.08 }
+        : { color: "#ffffff", weight: 1.2, fillColor: "#ffffff", fillOpacity: 0.04 };
+    const survol: L.PathOptions =
+      kidLevel === "ADM3"
+        ? { fillOpacity: 0.3, weight: 2.4 }
+        : { fillOpacity: 0.25, weight: 2.2 };
+
     kids.current = L.geoJSON(list as any, {
       pane: "vec", interactive: !drawing,
-      style: () => ({ color: "#ffffff", weight: 1.2, fillColor: "#ffffff", fillOpacity: 0.04 }),
+      style: () => stylePar,
       onEachFeature: (f, layer) => {
         const p = layer as L.Path;
         p.bindTooltip(nameOf(f as any), { sticky: true, className: "at-tip" });
-        p.on("mouseover", () => p.setStyle({ fillOpacity: 0.25, weight: 2.2 }));
-        p.on("mouseout", () => p.setStyle({ fillOpacity: 0.04, weight: 1.2 }));
+        p.on("mouseover", () => p.setStyle(survol));
+        p.on("mouseout", () => p.setStyle(stylePar));
         p.on("click", () => pickRef.current(kidLevel, idx.get(f as any)!));
       },
     }).addTo(map.current);
