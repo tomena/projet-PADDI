@@ -738,11 +738,11 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   /* ----- sélection administrative ----- */
   const rF = ri !== "" ? regs[+ri] ?? null : null;
   const dists = useMemo(
-    () => (rF && adm2 ? adm2.filter((d) => appartient(d, rF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
+    () => (rF && adm2 ? adm2.filter((d) => childOf(d, rF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
     [rF, adm2, lang]);
   const dF = di !== "" ? dists[+di] ?? null : null;
   const coms = useMemo(
-    () => (dF && adm3 ? adm3.filter((c) => appartient(c, dF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
+    () => (dF && adm3 ? adm3.filter((c) => childOf(c, dF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
     [dF, adm3, lang]);
   const cF = ci !== "" ? coms[+ci] ?? null : null;
   const admin = cF || dF || rF;
