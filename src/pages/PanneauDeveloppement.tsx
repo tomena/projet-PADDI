@@ -1,18 +1,17 @@
 /**
- * PanneauDeveloppement.tsx — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v6) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Présentation :
- *  - les cartes par secteur sont disposées en grille, côte à côte quand la largeur le permet ;
- *  - chaque nom de région, district ou commune n'apparaît qu'une fois par carte ;
- *    les projets sont regroupés sous chaque lieu (une commune financée par plusieurs projets
- *    affiche une seule ligne avec plusieurs étiquettes) ;
- *  - le niveau déjà choisi dans la recherche (région, district) n'est pas répété.
+ * Disposition : 4 cartes en grille 2 × 2 (Économie, Environnement ; Social, Autres).
+ * Dans chaque carte, deux colonnes :
+ *  - gauche : la liste des projets du secteur (sans lien avec une commune précise) ;
+ *  - droite : les districts et communes d'intervention. Un clic zoome la carte sur ce lieu.
  *
- * Données : tous les projets de la zone, quel que soit leur type (comme la page Zones).
- * Compteurs administratifs : districts (FICHIER_LIMITES) et communes (geoBoundaries ADM3),
- * calculés par géométrie avec les mêmes sources que les pages Analyse et Zones.
+ * Données : tous les projets de la zone (zones_intervention.geojson), comme la page Zones.
+ * Géométries : districts (FICHIER_LIMITES) et communes (geoBoundaries ADM3), mêmes sources
+ * que les pages Analyse et Zones.
  */
 import { useEffect, useMemo, useState } from "react";
+import L from "leaflet";
 import { Handshake } from "lucide-react";
 import { cle, chargerDonnees, type Donnees, type Ligne } from "../lib/zonesDonnees";
 
@@ -32,6 +31,9 @@ const SOURCES_ADM3 = [
   `https://cdn.jsdelivr.net/gh/${GH}@${REV}/${CHEMIN_ADM3}`,
 ];
 
+/* Secteurs affichés dans leur propre carte ; tout autre secteur va dans « Autres » */
+const SECTEURS_PRINCIPAUX = ["economie", "environnement", "social"];
+
 /* ===================== GÉOMÉTRIE ===================== */
 
 const anneaux = (g: Geom): number[][][] =>
@@ -49,22 +51,36 @@ function dansAnneau(x: number, y: number, a: number[][]): boolean {
 
 const dansGeom = (g: Geom, x: number, y: number) => anneaux(g).some((a) => dansAnneau(x, y, a));
 
-/** Une entité compte si la moitié de ses sommets échantillonnés est dans le parent. */
-function compterDans(feats: Feat[], parent: Geom | null): number {
-  if (!parent) return 0;
-  return feats.filter((f) => {
-    if (!f?.geometry) return false;
-    const pts = anneaux(f.geometry).flat();
-    if (!pts.length) return false;
-    const n = Math.min(12, pts.length);
-    const pas = pts.length / n;
-    let dedans = 0;
-    for (let i = 0; i < n; i++) {
-      const p = pts[Math.floor(i * pas)];
-      if (dansGeom(parent, p[0], p[1])) dedans++;
-    }
-    return dedans / n >= 0.5;
-  }).length;
+/** Une entité est « dans » le parent si la moitié de ses sommets échantillonnés y est. */
+function estDans(f: Feat, parent: Geom): boolean {
+  if (!f?.geometry) return false;
+  const pts = anneaux(f.geometry).flat();
+  if (!pts.length) return false;
+  const n = Math.min(12, pts.length);
+  const pas = pts.length / n;
+  let dedans = 0;
+  for (let i = 0; i < n; i++) {
+    const p = pts[Math.floor(i * pas)];
+    if (dansGeom(parent, p[0], p[1])) dedans++;
+  }
+  return dedans / n >= 0.5;
+}
+
+const compterDans = (feats: Feat[], parent: Geom | null) =>
+  parent ? feats.filter((f) => estDans(f, parent)).length : 0;
+
+/** Nom lisible d'une entité, comme dans la page Analyse territoriale. */
+const CLES_NOM = ["shapename", "nom_district", "nom_commune", "nom_region", "district", "commune", "region",
+  "adm3_fr", "adm2_fr", "name_3", "name_2", "name", "nom"];
+function nomFeat(f: Feat): string {
+  const p = f.properties ?? {};
+  const keys = Object.keys(p);
+  for (const k of CLES_NOM) {
+    const r = keys.find((x) => x.toLowerCase() === k);
+    if (r && typeof p[r] === "string" && p[r].trim()) return p[r].trim();
+  }
+  const v = Object.values(p).find((x) => typeof x === "string" && x.trim());
+  return v ? String(v).trim() : "";
 }
 
 /* ===================== CHARGEMENT (une seule fois) ===================== */
@@ -126,8 +142,10 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Communes (administratif)", aucun: "Aucun projet d'intervention dans cette zone.",
     chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
     erreurCommunes: "Communes administratives indisponibles (réseau).",
-    pays: "Madagascar entier", regionEntiere: "Toute la région", districtEntier: "Tout le district",
+    pays: "Madagascar entier", regionEntiere: "Toute la région",
+    colProjets: "Projets", colLieux: "Districts et communes", vide: "Aucun projet",
     typeEnv: "Environnement", typeDev: "Développement",
+    cEconomie: "Économie", cEnvironnement: "Environnement", cSocial: "Social", cAutres: "Autres",
   },
   mg: {
     titre: "Tetikasa fampandrosoana", projets: "Tetikasa", districtsI: "Distrika misy tetikasa",
@@ -135,8 +153,10 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Kaominina (ara-pitantanana)", aucun: "Tsy misy tetikasa ao amin'ity faritra ity.",
     chargement: "Mampidina ny angon-drakitra…", erreur: "Tsy afaka naka ny angon-drakitra.",
     erreurCommunes: "Tsy misy ny kaominina ara-pitantanana (tambajotra).",
-    pays: "Madagasikara manontolo", regionEntiere: "Faritra manontolo", districtEntier: "Distrika manontolo",
+    pays: "Madagasikara manontolo", regionEntiere: "Faritra manontolo",
+    colProjets: "Tetikasa", colLieux: "Distrika sy kaominina", vide: "Tsy misy tetikasa",
     typeEnv: "Tontolo iainana", typeDev: "Fampandrosoana",
+    cEconomie: "Toekarena", cEnvironnement: "Tontolo iainana", cSocial: "Ara-tsosialy", cAutres: "Hafa",
   },
   en: {
     titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
@@ -144,8 +164,10 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Communes (administrative)", aucun: "No intervention project in this area.",
     chargement: "Loading data…", erreur: "Unable to load the data.",
     erreurCommunes: "Administrative communes unavailable (network).",
-    pays: "All of Madagascar", regionEntiere: "Whole region", districtEntier: "Whole district",
+    pays: "All of Madagascar", regionEntiere: "Whole region",
+    colProjets: "Projects", colLieux: "Districts and communes", vide: "No project",
     typeEnv: "Environment", typeDev: "Development",
+    cEconomie: "Economy", cEnvironnement: "Environment", cSocial: "Social", cAutres: "Other",
   },
   de: {
     titre: "Entwicklungsprojekte", projets: "Projekte", districtsI: "Distrikte mit Projekten",
@@ -153,10 +175,19 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesA: "Gemeinden (administrativ)", aucun: "Kein Interventionsprojekt in diesem Gebiet.",
     chargement: "Daten werden geladen…", erreur: "Die Daten konnten nicht geladen werden.",
     erreurCommunes: "Verwaltungsgemeinden nicht verfügbar (Netzwerk).",
-    pays: "Ganz Madagaskar", regionEntiere: "Ganze Region", districtEntier: "Ganzer Distrikt",
+    pays: "Ganz Madagaskar", regionEntiere: "Ganze Region",
+    colProjets: "Projekte", colLieux: "Distrikte und Gemeinden", vide: "Kein Projekt",
     typeEnv: "Umwelt", typeDev: "Entwicklung",
+    cEconomie: "Wirtschaft", cEnvironnement: "Umwelt", cSocial: "Sozial", cAutres: "Andere",
   },
 };
+
+const CARTES: { id: string; titre: keyof (typeof TXT)["fr"] }[] = [
+  { id: "economie", titre: "cEconomie" },
+  { id: "environnement", titre: "cEnvironnement" },
+  { id: "social", titre: "cSocial" },
+  { id: "autres", titre: "cAutres" },
+];
 
 type Zone = {
   niveau: "ADM1" | "ADM2" | "ADM3" | null;
@@ -168,26 +199,51 @@ type Zone = {
   districtGeom?: Geom | null;
 };
 
-type ProjetLieu = { id: string; nom: string; type: TypeLigne };
-type Lieu = { region: string; district: string; commune: string; projets: Map<string, ProjetLieu> };
+type ProjetCarte = { id: string; nom: string; type: TypeLigne };
+type Groupe = {
+  region: string;
+  regionSeule: boolean;
+  districts: { nom: string; communes: string[] }[];
+};
 
-/** Regroupe les lignes d'un secteur par lieu (région > district > commune), sans doublon. */
-function regrouper(ls: Ligne[]): Lieu[] {
-  const m = new Map<string, Lieu>();
+/** Lignes d'une carte → groupes région > district > communes, sans doublon. */
+function construireLieux(ls: Ligne[]): Groupe[] {
+  const regions = new Map<string, { region: string; regionSeule: boolean; districts: Map<string, Set<string>> }>();
   ls.forEach((l) => {
-    const k = `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune ?? "")}`;
-    if (!m.has(k)) m.set(k, { region: l.region, district: l.district ?? "", commune: l.commune ?? "", projets: new Map() });
-    m.get(k)!.projets.set(l.projetId, { id: l.projetId, nom: l.projet, type: l.type });
+    const rk = cle(l.region);
+    if (!regions.has(rk)) regions.set(rk, { region: l.region, regionSeule: false, districts: new Map() });
+    const g = regions.get(rk)!;
+    if (!l.district) {
+      g.regionSeule = true;
+      return;
+    }
+    const dk = cle(l.district);
+    if (!g.districts.has(dk)) g.districts.set(dk, new Set());
+    if (l.commune) g.districts.get(dk)!.add(l.commune);
   });
-  return [...m.values()].sort(
-    (a, b) =>
-      a.region.localeCompare(b.region, "fr") ||
-      a.district.localeCompare(b.district, "fr") ||
-      a.commune.localeCompare(b.commune, "fr")
-  );
+  return [...regions.values()]
+    .sort((a, b) => a.region.localeCompare(b.region, "fr"))
+    .map((g) => ({
+      region: g.region,
+      regionSeule: g.regionSeule,
+      districts: [...g.districts.entries()]
+        .map(([dk, communes]) => {
+          const nom = ls.find((l) => l.district && cle(l.district) === dk)!.district!;
+          return { nom, communes: [...communes].sort((a, b) => a.localeCompare(b, "fr")) };
+        })
+        .sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
+    }));
 }
 
-export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone: Zone }) {
+export default function PanneauDeveloppement({
+  lang,
+  zone,
+  mapRef,
+}: {
+  lang: Lang;
+  zone: Zone;
+  mapRef?: { current: L.Map | null };
+}) {
   const t = TXT[lang] ?? TXT.fr;
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState(false);
@@ -215,23 +271,14 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     );
   }, [donnees, zone.region, zone.district, zone.commune]);
 
-  /* Niveaux à afficher : on n'affiche pas le niveau déjà choisi dans la recherche */
-  const montrerRegion = !zone.region;
-  const montrerDistrict = !zone.district;
-
-  /* Une carte par secteur */
-  const parSecteur = useMemo(() => {
-    const m = new Map<string, Ligne[]>();
-    lignes.forEach((l) =>
-      l.secteurs.forEach((s) => {
-        if (!m.has(s)) m.set(s, []);
-        m.get(s)!.push(l);
+  /* Lignes d'une carte : tout secteur de la carte, « Autres » = secteurs hors des trois principaux */
+  const lignesCarte = (id: string) =>
+    lignes.filter((l) =>
+      l.secteurs.some((s) => {
+        const k = cle(s);
+        return id === "autres" ? !SECTEURS_PRINCIPAUX.includes(k) : k === id;
       })
     );
-    return [...m.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0], "fr"))
-      .map(([id, ls]) => ({ id, lieux: regrouper(ls), projets: new Set(ls.map((l) => l.projetId)).size }));
-  }, [lignes]);
 
   const admin = useMemo(() => {
     const haveGeom = !!(zone.regionGeom || zone.districtGeom);
@@ -242,6 +289,33 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
       communes: communes == null ? null : compterDans(communes, parent),
     };
   }, [zone.regionGeom, zone.districtGeom, districts, communes]);
+
+  /* ----- zoom sur la carte ----- */
+  const zoomerSur = (g: Geom | null | undefined) => {
+    const m = mapRef?.current;
+    if (!m || !g) return;
+    const bounds = L.geoJSON({ type: "Feature", properties: {}, geometry: g } as any).getBounds();
+    if (!bounds.isValid()) return;
+    m.flyToBounds(bounds, { padding: [40, 40], maxZoom: 12, duration: 0.9 });
+  };
+
+  const zoomDistrict = (nom: string) => {
+    if (zone.districtGeom && zone.district && cle(zone.district) === cle(nom)) return zoomerSur(zone.districtGeom);
+    const f = (districts ?? []).find(
+      (x) => cle(nomFeat(x)) === cle(nom) && (!zone.regionGeom || estDans(x, zone.regionGeom))
+    );
+    if (!f) console.warn("[Développement] district introuvable sur la carte :", nom);
+    zoomerSur(f?.geometry);
+  };
+
+  const zoomCommune = (nom: string, district: string) => {
+    const dF = (districts ?? []).find((x) => cle(nomFeat(x)) === cle(district));
+    const parent = dF?.geometry ?? zone.regionGeom ?? null;
+    const cands = (communes ?? []).filter((x) => cle(nomFeat(x)) === cle(nom));
+    const f = cands.find((x) => (parent ? estDans(x, parent) : true)) ?? cands[0];
+    if (!f) console.warn("[Développement] commune introuvable sur la carte :", nom);
+    zoomerSur(f?.geometry);
+  };
 
   const nomSecteur = (id: string) => donnees?.secteurs.find((s) => s.id === id)?.nom ?? id;
   const nbProjets = new Set(lignes.map((l) => l.projetId)).size;
@@ -267,7 +341,7 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
           <div><b>{nbProjets}</b><span>{t.projets}</span></div>
           <div><b>{nbDistrictsI}</b><span>{t.districtsI}</span></div>
           <div><b>{nbCommunesI}</b><span>{t.communesI}</span></div>
-          <div><b>{parSecteur.length}</b><span>{t.secteurs}</span></div>
+          <div><b>{CARTES.length}</b><span>{t.secteurs}</span></div>
         </div>
 
         {(zone.regionGeom || zone.districtGeom) && (
@@ -285,42 +359,79 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
       {lignes.length === 0 && <p className="pd-empty">{t.aucun}</p>}
 
       <div className="pd-grid">
-        {parSecteur.map((s) => (
-          <section className="pd-card" key={s.id}>
-            <div className="pd-cardh">
-              <Handshake size={16} aria-hidden />
-              <h3>{nomSecteur(s.id)}</h3>
-              <span className="pd-count" title={t.projets}>{s.projets}</span>
-            </div>
+        {CARTES.map((carte) => {
+          const ls = lignesCarte(carte.id);
+          const projets: ProjetCarte[] = [...new Map(ls.map((l) => [l.projetId, { id: l.projetId, nom: l.projet, type: l.type }])).values()]
+            .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+          const groupes = construireLieux(ls);
+          const montrerRegion = !zone.region;
 
-            <ul className="pd-lieux">
-              {s.lieux.map((lieu, i) => {
-                const precedent = s.lieux[i - 1];
-                const nouvelleRegion = montrerRegion && (!precedent || precedent.region !== lieu.region);
-                const nouveauDistrict =
-                  montrerDistrict && (nouvelleRegion || !precedent || precedent.district !== lieu.district);
-                return (
-                  <li key={`${lieu.region}|${lieu.district}|${lieu.commune}`}>
-                    {nouvelleRegion && <div className="pd-niv pd-niv-reg">{lieu.region}</div>}
-                    {nouveauDistrict && lieu.district && <div className="pd-niv pd-niv-dis">{lieu.district}</div>}
-                    <div className="pd-ligne">
-                      <span className="pd-com">
-                        {lieu.commune || (lieu.district ? t.districtEntier : t.regionEntiere)}
-                      </span>
-                      <span className="pd-chips">
-                        {[...lieu.projets.values()].map((p) => (
-                          <span key={p.id} className={`pd-chip pd-type-${p.type}`} title={libelleType(p.type)}>
-                            {p.nom}
-                          </span>
+          return (
+            <section className="pd-card" key={carte.id}>
+              <div className="pd-cardh">
+                <Handshake size={16} aria-hidden />
+                <h3>{t[carte.titre]}</h3>
+                <span className="pd-count" title={t.projets}>{projets.length}</span>
+              </div>
+
+              <div className="pd-deux">
+                {/* Gauche : projets */}
+                <div className="pd-col">
+                  <div className="pd-colt">{t.colProjets}</div>
+                  {projets.length === 0 ? (
+                    <p className="pd-vide">{t.vide}</p>
+                  ) : (
+                    <ul className="pd-projets">
+                      {projets.map((p) => (
+                        <li key={p.id}>
+                          <span className="pd-pnom">{p.nom}</span>
+                          <span className={`pd-type pd-type-${p.type}`}>{libelleType(p.type)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Droite : districts et communes, cliquables */}
+                <div className="pd-col">
+                  <div className="pd-colt">{t.colLieux}</div>
+                  {groupes.length === 0 ? (
+                    <p className="pd-vide">{t.vide}</p>
+                  ) : (
+                    groupes.map((g) => (
+                      <div className="pd-grp" key={g.region}>
+                        {montrerRegion && <div className="pd-reg">{g.region}</div>}
+                        {g.regionSeule && <div className="pd-sub">{t.regionEntiere}</div>}
+                        {g.districts.map((d) => (
+                          <div key={d.nom} className="pd-dis">
+                            <button type="button" className="pd-link pd-lk-dis" onClick={() => zoomDistrict(d.nom)}>
+                              {d.nom}
+                            </button>
+                            {d.communes.length > 0 && (
+                              <ul>
+                                {d.communes.map((c) => (
+                                  <li key={c}>
+                                    <button
+                                      type="button"
+                                      className="pd-link pd-lk-com"
+                                      onClick={() => zoomCommune(c, d.nom)}
+                                    >
+                                      {c}
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
                         ))}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -339,28 +450,42 @@ const CSS = `
 .pd-stats b{font-family:Georgia,serif;font-weight:500;font-size:22px;color:var(--accent,#1f6f50)}
 .pd-stats span{font-size:12px;color:var(--text-3,#7a867f)}
 
-/* Cartes par secteur : côte à côte dès que la largeur le permet */
-.pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-items:start}
+/* 4 cartes en 2 × 2 */
+.pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .pd-cardh{display:flex;align-items:center;gap:8px;color:var(--accent,#1f6f50);margin-bottom:8px}
 .pd-cardh h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
 .pd-count{font-size:12px;font-weight:700;background:var(--accent,#1f6f50);color:#fff;border-radius:999px;padding:1px 9px}
 
-/* Lieux : chaque nom n'apparaît qu'une fois, les projets sont regroupés en étiquettes */
-.pd-lieux{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.pd-lieux li{border-top:1px solid var(--border,#d8d4c8);padding:6px 0}
-.pd-lieux li:first-child{border-top:0;padding-top:0}
-.pd-niv{font-size:11.5px;font-weight:700;color:var(--text-2,#4a5850);text-transform:uppercase;letter-spacing:.03em;margin:6px 0 2px}
-.pd-niv-reg{color:var(--accent,#1f6f50);margin-top:0}
-.pd-niv-dis{padding-left:8px;font-size:12px;text-transform:none;letter-spacing:0}
-.pd-ligne{display:flex;flex-direction:column;gap:4px;padding-left:16px}
-.pd-com{font-size:13px;font-weight:600;color:var(--text,#1c2822)}
-.pd-chips{display:flex;flex-wrap:wrap;gap:4px}
-.pd-chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid}
+/* Chaque carte : deux colonnes */
+.pd-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pd-col{min-width:0;border-left:1px solid var(--border,#d8d4c8);padding-left:10px}
+.pd-col:first-child{border-left:0;padding-left:0}
+.pd-colt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3,#7a867f);margin-bottom:6px}
+.pd-vide{font-size:12.5px;color:var(--text-3,#7a867f);margin:0}
+
+.pd-projets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pd-projets li{display:flex;flex-direction:column;gap:3px}
+.pd-pnom{font-size:13px;font-weight:600;color:var(--text,#1c2822)}
+.pd-type{align-self:flex-start;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid}
 .pd-type-environnement{color:#3f6b2c;border-color:#65a30d;background:rgba(101,163,13,.12)}
 .pd-type-developpement{color:#1e40af;border-color:#2563eb;background:rgba(37,99,235,.10)}
+
+/* Lieux cliquables */
+.pd-grp{margin-bottom:6px}
+.pd-reg{font-size:11px;font-weight:700;color:var(--accent,#1f6f50);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.pd-sub{font-size:12px;color:var(--text-3,#7a867f);font-style:italic}
+.pd-dis{margin-top:4px}
+.pd-dis ul{list-style:none;margin:2px 0 0;padding:0 0 0 10px;border-left:1px solid var(--border,#d8d4c8)}
+.pd-dis li{margin:1px 0}
+.pd-link{background:none;border:0;padding:2px 4px;margin:0 -4px;font:inherit;text-align:left;cursor:pointer;color:var(--text,#1c2822);border-radius:6px;max-width:100%}
+.pd-link:hover{background:var(--surface-2,#f1efe8);color:var(--accent,#1f6f50)}
+.pd-link:focus-visible{outline:2px solid var(--accent,#1f6f50);outline-offset:1px}
+.pd-lk-dis{font-size:13px;font-weight:700}
+.pd-lk-com{font-size:12.5px;font-weight:500;color:var(--text-2,#4a5850)}
 
 .pd-empty,.pd-load{font-size:13px;color:var(--text-3,#7a867f);padding:8px 2px}
 .pd-alert{font-size:13px;border-left:4px solid #b23a2e;background:rgba(178,58,46,.08);padding:8px 10px;border-radius:0 8px 8px 0}
 .pd-alert-sm{font-size:12px;margin:8px 0 0}
 @media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
+@media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}}
 `;
