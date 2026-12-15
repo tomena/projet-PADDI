@@ -343,12 +343,12 @@ const MENUS: Record<string, Entree[]> = {
   ],
 
   cadre: [
-    lien("synthese", BarChart3, "territorialSynthesis", "analyse"),
     groupe("territoire", Mountain, "territorialAnalysis", [
       lien("terr-env", Trees, "tabEnv", "analyse-territoriale/environnement"),
       lien("terr-eco", TrendingUp, "tabEco", "analyse-territoriale/economie"),
       lien("terr-soc", Users, "tabSocial", "analyse-territoriale/social"),
     ], "analyse-territoriale/environnement"),
+    lien("synthese", BarChart3, "territorialSynthesis", "analyse"),
   ],
 
   societe: [
