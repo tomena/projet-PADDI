@@ -80,41 +80,6 @@ const DONNEES_VIDES: Donnees = { projets: [], lignes: LIGNES_VIDES, secteurs: []
 /* Le projet est-il PADDI ? (reconnu par son id ou son nom, « PADDI+ » inclus) */
 const estPaddi = (id: string, nom: string) => cle(id).includes("paddi") || cle(nom).includes("paddi");
 
-/* Transforme le GeoJSON en données utilisables par la page.
-   Si la base n'a pas de liste « secteurs », on en reconstitue une à partir des projets. */
-const construireDonnees = (geo: any): Donnees => {
-  const projets: ProjetMeta[] = ((geo.projets ?? []) as any[]).map((p) => ({
-    id: String(p.id),
-    nom: String(p.nom),
-    alias: (p.alias ?? []) as string[],
-    type: p.type as TypeProjet,
-    secteurs: ((p.secteurs ?? (p.type ? [p.type] : [])) as string[]).map(String),
-  }));
-  const parId = new Map(projets.map((p) => [p.id, p]));
-  const secteurs: Secteur[] =
-    (geo.secteurs as Secteur[] | undefined) ??
-    [...new Set(projets.flatMap((p) => p.secteurs))].map((id) => ({ id, nom: id }));
-  return {
-    projets,
-    secteurs,
-    lignes: ((geo.features ?? []) as any[]).map((f): Ligne => {
-      const p = f.properties ?? {};
-      const pid = String(p.projet_id);
-      return {
-        projetId: pid,
-        projet: String(p.projet),
-        type: (parId.get(pid)?.type ?? p.type) as TypeProjet,
-        secteurs: parId.get(pid)?.secteurs ?? [],
-        region: String(p.region),
-        district: p.district || undefined,
-        commune: p.commune || undefined,
-        activites: (p.activites ?? []) as Activite[],
-        mbv_ha: p.mbv_ha ?? undefined,
-      };
-    }),
-  };
-};
-
 /* Clé d'une ligne : région|district|commune (vides si absents) */
 const cleLigne = (l: Ligne) =>
   [cle(l.region), l.district ? cle(l.district) : "", l.commune ? cle(l.commune) : ""].join("|");
