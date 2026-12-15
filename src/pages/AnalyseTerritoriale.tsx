@@ -176,6 +176,21 @@ const childOf = (c: Feat, p: Feat) => {
   }
   return hits >= 5;
 };
+
+const appartient = (enfant: Feat, parent: Feat): boolean => {
+  const b1 = bbox(enfant), b2 = bbox(parent);
+  if (b1.minLon > b2.maxLon || b1.maxLon < b2.minLon || b1.minLat > b2.maxLat || b1.maxLat < b2.minLat) return false;
+  const pts = polys(enfant).flatMap((p) => p[0]);
+  if (!pts.length) return false;
+  const n = Math.min(12, pts.length), pas = pts.length / n;
+  let d = 0;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[Math.floor(i * pas)];
+    if (inFeat(x, y, parent)) d++;
+  }
+  return d / n >= 0.5;
+};
+
 const areaKm2 = (f: Feat) => {
   const ring = (r: Ring) => {
     const k = Math.cos(((r[0][1] || 0) * Math.PI) / 180) * 111.32;
@@ -723,11 +738,11 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   /* ----- sélection administrative ----- */
   const rF = ri !== "" ? regs[+ri] ?? null : null;
   const dists = useMemo(
-    () => (rF && adm2 ? adm2.filter((d) => childOf(d, rF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
+    () => (rF && adm2 ? adm2.filter((d) => appartient(d, rF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
     [rF, adm2, lang]);
   const dF = di !== "" ? dists[+di] ?? null : null;
   const coms = useMemo(
-    () => (dF && adm3 ? adm3.filter((c) => childOf(c, dF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
+    () => (dF && adm3 ? adm3.filter((c) => appartient(c, dF)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang)) : []),
     [dF, adm3, lang]);
   const cF = ci !== "" ? coms[+ci] ?? null : null;
   const admin = cF || dF || rF;
@@ -1371,8 +1386,8 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
                     region: rF ? nameOf(rF) : null,
                     district: dF ? nameOf(dF) : null,
                     commune: cF ? nameOf(cF) : null,
-                    regionGeom: rF?.geometry ?? null,
-                    districtGeom: dF?.geometry ?? null,
+                    regionFeat: rF ?? null,
+                    districtFeat: dF ?? null,
                   }}
                 />
               ) : (
