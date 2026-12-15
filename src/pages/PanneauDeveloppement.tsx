@@ -77,20 +77,27 @@ function bboxF(f: Feat): [number, number, number, number] {
  * Appartenance d'un enfant à un parent : pré-filtre par boîte englobante, puis la moitié
  * des sommets échantillonnés doit être dans le parent. Même test que la page Analyse.
  */
+const bigRing = (f: Feat): number[][] =>
+  [...polys(f)].sort((p, q) => q[0].length - p[0].length)[0][0];
+
+const centreF = (f: Feat): [number, number] => {
+  const r = bigRing(f);
+  return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+};
+
+/* Même test que childOf dans la page Analyse, avec pré-filtre par boîte englobante */
 function appartient(enfant: Feat, parent: Feat): boolean {
   const [a0, c0, a1, c1] = bboxF(enfant);
   const [p0, q0, p1, q1] = bboxF(parent);
   if (a0 > p1 || a1 < p0 || c0 > q1 || c1 < q0) return false;
-  const pts = polys(enfant).flatMap((p) => p[0]);
-  if (!pts.length) return false;
-  const n = Math.min(12, pts.length);
-  const pas = pts.length / n;
-  let dedans = 0;
-  for (let i = 0; i < n; i++) {
-    const [x, y] = pts[Math.floor(i * pas)];
-    if (inFeat(x, y, parent)) dedans++;
+  const [cx, cy] = centreF(enfant);
+  const r = bigRing(enfant);
+  let hits = inFeat(cx, cy, parent) ? 3 : 0;
+  for (let i = 0; i < 5; i++) {
+    const q = r[Math.floor((i * r.length) / 5)];
+    if (inFeat(q[0] * 0.8 + cx * 0.2, q[1] * 0.8 + cy * 0.2, parent)) hits++;
   }
-  return dedans / n >= 0.5;
+  return hits >= 5;
 }
 
 /* Ordre de lecture des noms : identique à la page Analyse territoriale (NOM_CLES) */
