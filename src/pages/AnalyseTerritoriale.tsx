@@ -1353,6 +1353,7 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
                 /* Onglet Projet de développement : même zone sélectionnée, données de la page Zones d'intervention */
                 <PanneauDeveloppement
                   lang={lang}
+                  mapRef={map}
                   zone={{
                     niveau: cF ? "ADM3" : dF ? "ADM2" : rF ? "ADM1" : null,
                     nom: nameOf(selected),
