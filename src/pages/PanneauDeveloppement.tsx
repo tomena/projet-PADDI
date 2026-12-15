@@ -1,11 +1,12 @@
 /**
- * PanneauDeveloppement.tsx (v2) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v3) — panneau de gauche de l'onglet « Projet de développement ».
  *
  * Compteurs :
- *  - Districts et communes administratifs : calculés par géométrie à partir des limites
- *    (districts : FICHIER_LIMITES ; communes : geoBoundaries ADM3). Pas de comparaison de noms.
- *  - Projets, districts et communes d'intervention : lus dans zones_intervention.geojson,
- *    exactement comme sur la page Zones d'intervention.
+ *  - Districts et communes administratifs : par géométrie, à partir des limites
+ *    (districts : FICHIER_LIMITES ; communes : geoBoundaries ADM3, avec les 3 mêmes miroirs
+ *    que les pages Analyse et Zones). Une entité compte si la moitié de ses sommets
+ *    est à l'intérieur de la région (ou du district) sélectionné.
+ *  - Projets, districts et communes d'intervention : zones_intervention.geojson, comme la page Zones.
  *
  * Suit le thème clair/sombre de l'application. 4 langues (fr, mg, en, de).
  */
@@ -17,11 +18,16 @@ type Lang = "fr" | "mg" | "en" | "de";
 type Geom = { type: string; coordinates: any };
 type Feat = { properties: Record<string, any>; geometry: Geom };
 
-/* Mêmes sources que la page Analyse territoriale et la page Zones d'intervention */
+/* Mêmes sources que les pages Analyse territoriale et Zones d'intervention */
 const FICHIER_LIMITES = "/data/24_Region_114_district_Mada.geojson";
 const GH = "wmgeolab/geoBoundaries";
 const REV = "9469f09";
-const URL_COMMUNES = `https://cdn.jsdelivr.net/gh/${GH}@${REV}/releaseData/gbOpen/MDG/ADM3/geoBoundaries-MDG-ADM3_simplified.geojson`;
+const CHEMIN_ADM3 = `releaseData/gbOpen/MDG/ADM3/geoBoundaries-MDG-ADM3_simplified.geojson`;
+const SOURCES_ADM3 = [
+  `https://media.githubusercontent.com/media/${GH}/${REV}/${CHEMIN_ADM3}`,
+  `https://raw.githubusercontent.com/${GH}/${REV}/${CHEMIN_ADM3}`,
+  `https://cdn.jsdelivr.net/gh/${GH}@${REV}/${CHEMIN_ADM3}`,
+];
 
 /* ===================== GÉOMÉTRIE ===================== */
 
@@ -38,22 +44,26 @@ function dansAnneau(x: number, y: number, a: number[][]): boolean {
   return d;
 }
 
-/** Centre approximatif (moyenne des sommets du contour principal). */
-function centre(g: Geom): [number, number] | null {
-  const pts = anneaux(g).flat();
-  if (!pts.length) return null;
-  return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-}
+const dansGeom = (g: Geom, x: number, y: number) => anneaux(g).some((a) => dansAnneau(x, y, a));
 
-const dansGeom = (g: Geom, p: [number, number]) => anneaux(g).some((a) => dansAnneau(p[0], p[1], a));
-
-/** Nombre d'entités dont le centre est à l'intérieur de la géométrie donnée. */
+/**
+ * Nombre d'entités « dans » le parent : une entité compte si au moins la moitié
+ * de ses sommets (échantillonnés) se trouve à l'intérieur du parent.
+ */
 function compterDans(feats: Feat[], parent: Geom | null): number {
   if (!parent) return 0;
   return feats.filter((f) => {
     if (!f?.geometry) return false;
-    const c = centre(f.geometry);
-    return !!c && dansGeom(parent, c);
+    const pts = anneaux(f.geometry).flat();
+    if (!pts.length) return false;
+    const n = Math.min(12, pts.length);
+    const pas = pts.length / n;
+    let dedans = 0;
+    for (let i = 0; i < n; i++) {
+      const p = pts[Math.floor(i * pas)];
+      if (dansGeom(parent, p[0], p[1])) dedans++;
+    }
+    return dedans / n >= 0.5;
   }).length;
 }
 
@@ -83,15 +93,27 @@ const chargerDistricts = () => {
   return cacheDistricts;
 };
 
-/* Communes : geoBoundaries ADM3, comme sur la page Zones d'intervention */
+/* Communes : geoBoundaries ADM3, essai des trois miroirs dans l'ordre (comme la page Zones) */
 const chargerCommunes = () => {
   if (!cacheCommunes) {
-    cacheCommunes = fetch(URL_COMMUNES)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((j) => ((j.features ?? []) as Feat[]).filter((f) => f?.geometry && /Polygon/.test(f.geometry.type)));
+    cacheCommunes = (async () => {
+      for (const url of SOURCES_ADM3) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) continue;
+          const texte = await r.text();
+          if (texte.startsWith("version https://git-lfs")) continue;
+          const j = JSON.parse(texte);
+          const feats = ((j.features ?? []) as Feat[]).filter(
+            (f) => f?.geometry && /Polygon/.test(f.geometry.type)
+          );
+          if (feats.length) return feats;
+        } catch {
+          /* miroir suivant */
+        }
+      }
+      throw new Error("communes");
+    })();
     cacheCommunes.catch(() => (cacheCommunes = null));
   }
   return cacheCommunes;
@@ -105,6 +127,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesI: "Communes d'intervention", secteurs: "Secteurs", districtsA: "Districts (administratif)",
     communesA: "Communes (administratif)", aucun: "Aucun projet de développement dans cette zone.",
     chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
+    erreurCommunes: "Communes administratives indisponibles (réseau).",
     pays: "Madagascar entier", activites: "activités",
   },
   mg: {
@@ -112,6 +135,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesI: "Kaominina misy tetikasa", secteurs: "Sekitra", districtsA: "Distrika (ara-pitantanana)",
     communesA: "Kaominina (ara-pitantanana)", aucun: "Tsy misy tetikasa fampandrosoana ao amin'ity faritra ity.",
     chargement: "Mampidina ny angon-drakitra…", erreur: "Tsy afaka naka ny angon-drakitra.",
+    erreurCommunes: "Tsy misy ny kaominina ara-pitantanana (tambajotra).",
     pays: "Madagasikara manontolo", activites: "asa",
   },
   en: {
@@ -119,6 +143,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesI: "Communes with projects", secteurs: "Sectors", districtsA: "Districts (administrative)",
     communesA: "Communes (administrative)", aucun: "No development project in this area.",
     chargement: "Loading data…", erreur: "Unable to load the data.",
+    erreurCommunes: "Administrative communes unavailable (network).",
     pays: "All of Madagascar", activites: "activities",
   },
   de: {
@@ -126,6 +151,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     communesI: "Gemeinden mit Projekten", secteurs: "Sektoren", districtsA: "Distrikte (administrativ)",
     communesA: "Gemeinden (administrativ)", aucun: "Kein Entwicklungsprojekt in diesem Gebiet.",
     chargement: "Daten werden geladen…", erreur: "Die Daten konnten nicht geladen werden.",
+    erreurCommunes: "Verwaltungsgemeinden nicht verfügbar (Netzwerk).",
     pays: "Ganz Madagaskar", activites: "Aktivitäten",
   },
 };
@@ -145,13 +171,16 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
   const t = TXT[lang] ?? TXT.fr;
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [districts, setDistricts] = useState<Feat[]>([]);
-  const [communes, setCommunes] = useState<Feat[]>([]);
+  const [districts, setDistricts] = useState<Feat[] | null>(null);
+  const [communes, setCommunes] = useState<Feat[] | null>(null);
+  const [erreurCommunes, setErreurCommunes] = useState(false);
 
   useEffect(() => {
     chargerDonnees().then(setDonnees).catch(() => setErreur(true));
-    chargerDistricts().then(setDistricts).catch(() => {});
-    chargerCommunes().then(setCommunes).catch(() => {});
+    chargerDistricts().then(setDistricts).catch(() => setDistricts([]));
+    chargerCommunes()
+      .then(setCommunes)
+      .catch(() => setErreurCommunes(true));
   }, []);
 
   /* Lignes de développement dans la zone (même logique de nom que la page Zones) */
@@ -172,9 +201,11 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
   /* Diagnostic : à consulter dans la console si un compteur reste à 0 */
   useEffect(() => {
     if (!donnees || !zone.region) return;
-    console.info("[Développement] région demandée :", zone.region, "| régions dans les données :",
-      [...new Set(donnees.lignes.map((l) => l.region))],
-      "| types :", [...new Set(donnees.lignes.map((l) => l.type))]);
+    console.info(
+      "[Développement] région :", zone.region,
+      "| régions dans les données :", [...new Set(donnees.lignes.map((l) => l.region))],
+      "| types :", [...new Set(donnees.lignes.map((l) => l.type))]
+    );
   }, [donnees, zone.region]);
 
   const parSecteur = useMemo(() => {
@@ -188,18 +219,15 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
   }, [lignes]);
 
-  /* Compteurs administratifs, par géométrie */
+  /* Compteurs administratifs, par géométrie. null = en cours de chargement */
   const admin = useMemo(() => {
-    if (zone.districtGeom) {
-      return { districts: 1, communes: compterDans(communes, zone.districtGeom) };
-    }
-    if (zone.regionGeom) {
-      return {
-        districts: compterDans(districts, zone.regionGeom),
-        communes: compterDans(communes, zone.regionGeom),
-      };
-    }
-    return { districts: null, communes: null };
+    const haveGeom = !!(zone.regionGeom || zone.districtGeom);
+    if (!haveGeom) return { districts: null as number | null, communes: null as number | null };
+    const parent = zone.districtGeom ?? zone.regionGeom ?? null;
+    return {
+      districts: zone.districtGeom ? 1 : districts == null ? null : compterDans(districts, parent),
+      communes: communes == null ? null : compterDans(communes, parent),
+    };
   }, [zone.regionGeom, zone.districtGeom, districts, communes]);
 
   const nomSecteur = (id: string) => donnees?.secteurs.find((s) => s.id === id)?.nom ?? id;
@@ -209,6 +237,7 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
     lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
   ).size;
   const lieu = (l: Ligne) => [l.commune, l.district, l.region].filter(Boolean).join(" · ");
+
   const fmtAdmin = (n: number | null) => (n == null ? "…" : String(n));
 
   if (erreur) return <div className="pd-alert" role="alert">{t.erreur}</div>;
@@ -232,9 +261,13 @@ export default function PanneauDeveloppement({ lang, zone }: { lang: Lang; zone:
         {(zone.regionGeom || zone.districtGeom) && (
           <div className="pd-stats pd-admin">
             <div><b>{fmtAdmin(admin.districts)}</b><span>{t.districtsA}</span></div>
-            <div><b>{fmtAdmin(admin.communes)}</b><span>{t.communesA}</span></div>
+            <div>
+              <b>{erreurCommunes ? "—" : fmtAdmin(admin.communes)}</b>
+              <span>{t.communesA}</span>
+            </div>
           </div>
         )}
+        {erreurCommunes && <p className="pd-alert pd-alert-sm" role="alert">{t.erreurCommunes}</p>}
       </section>
 
       {lignes.length === 0 && <p className="pd-empty">{t.aucun}</p>}
@@ -292,5 +325,6 @@ const CSS = `
 .pd-proj ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-2,#4a5850);line-height:1.5}
 .pd-empty,.pd-load{font-size:13px;color:var(--text-3,#7a867f);padding:8px 2px}
 .pd-alert{font-size:13px;border-left:4px solid #b23a2e;background:rgba(178,58,46,.08);padding:8px 10px;border-radius:0 8px 8px 0}
+.pd-alert-sm{font-size:12px;margin:8px 0 0}
 @media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}}
 `;
