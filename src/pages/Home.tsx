@@ -14,7 +14,7 @@ const LANGS = ["mg", "fr", "en", "de"] as const;
 const ROUTES: Record<string, string> = {
   paddi: "/dashboard",
   environnement: "/dashboard/analyse-feux",
-  cadre: "/dashboard/analyse",
+  cadre: "/dashboard/analyse-territoriale/environnement",
   societe: "/dashboard/analyse-social",
   economie: "/dashboard/analyse-economie",
   projets: "/dashboard/zones-brulees",
