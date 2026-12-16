@@ -1,13 +1,15 @@
 /**
- * PanneauDeveloppement.tsx (v12) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v13) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Nouveautés par rapport à v11 :
- * - Suivi des projets : dates de début et de fin, statut (en cours, terminé, suspendu), secteurs d'apparition.
- * - Couverture : part des communes administratives du district (ou de la région) qui ont un projet.
- * - Légende expliquée : couleurs des communes, superposition de projets, double comptage par secteur.
+ * Nouveautés par rapport à v12 :
+ * - « Aide à la lecture » déplacée tout en bas du panneau.
+ * - Suivi des projets sur deux colonnes, informations empilées dans chaque carte.
+ * - Noms des communes d'intervention affichés sur la carte, sans fond ni contour.
+ * - Les renommages de communes (ex. Marovoay → Marosakoa) se règlent dans lib/alias.ts :
+ *   la couverture et les compteurs les prennent en compte automatiquement.
  *
- * Champs lus dans chaque ligne de données (optionnels) : debut, fin (format AAAA-MM-JJ ou AAAA-MM),
- * statut (texte libre : « en cours », « terminé », « suspendu »…).
+ * Champs lus dans chaque ligne de données (optionnels) : debut, fin (AAAA-MM-JJ ou AAAA-MM),
+ * statut (« en cours », « terminé », « suspendu »…).
  */
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
@@ -215,12 +217,10 @@ const TXT_FR: Record<string, string> = {
   plusieurs: "Plusieurs projets", legende: "Légende",
   cEconomie: "Économie", cEnvironnement: "Environnement", cSocial: "Social", cAutres: "Autres",
   graphTitre: "Communes d'intervention par projet", graphNote: "Nombre de communes distinctes où chaque projet intervient.",
-  // Suivi
-  suiviTitre: "Suivi des projets", apparait: "Apparaît dans :", periodeNA: "Dates non renseignées",
-  st_cours: "En cours", st_termine: "Terminé", st_suspendu: "Suspendu", st_na: "Statut non renseigné",
-  // Couverture
+  suiviTitre: "Suivi des projets", apparait: "Secteurs :", periodeNA: "Dates non renseignées",
+  debutL: "Début", finL: "Fin", statutL: "Statut",
+  st_cours: "En cours", st_termine: "Terminé", st_suspendu: "Suspendu", st_na: "Non renseigné",
   couvTitre: "Couverture des communes", sur: "sur",
-  // Légende
   legTitre: "Comprendre la carte et les chiffres",
   legCouleurT: "Couleur d'une commune",
   legCouleur: "Une commune prend la couleur du projet qui y intervient.",
@@ -249,8 +249,9 @@ const TXT_EN: Record<string, string> = {
   plusieurs: "Several projects", legende: "Legend",
   cEconomie: "Economy", cEnvironnement: "Environment", cSocial: "Social", cAutres: "Other",
   graphTitre: "Communes with intervention, by project", graphNote: "Number of distinct communes where each project operates.",
-  suiviTitre: "Project follow-up", apparait: "Appears in:", periodeNA: "Dates not recorded",
-  st_cours: "Ongoing", st_termine: "Completed", st_suspendu: "Suspended", st_na: "Status not recorded",
+  suiviTitre: "Project follow-up", apparait: "Sectors:", periodeNA: "Dates not recorded",
+  debutL: "Start", finL: "End", statutL: "Status",
+  st_cours: "Ongoing", st_termine: "Completed", st_suspendu: "Suspended", st_na: "Not recorded",
   couvTitre: "Commune coverage", sur: "of",
   legTitre: "How to read the map and figures",
   legCouleurT: "Colour of a commune",
@@ -333,7 +334,7 @@ function construireLieux(ls: Ligne[]): Groupe[] {
     }));
 }
 
-/* ===================== SUIVI DES PROJETS : dates, statut, secteurs ===================== */
+/* ===================== SUIVI DES PROJETS : deux colonnes, informations empilées ===================== */
 
 const secteurDe = (s: string) => {
   const k = cle(s);
@@ -365,27 +366,38 @@ function SuiviProjets({ lignes, t }: { lignes: Ligne[]; t: Record<string, string
         <CalendarDays size={16} aria-hidden />
         <h3>{t.suiviTitre}</h3>
       </div>
-      {projets.map((p) => {
-        const d1 = fmtMois(p.debut), d2 = fmtMois(p.fin);
-        const statutTxt = p.statut ? t[`st_${p.statut}`] : t.st_na;
-        return (
-          <article key={p.id} className="pd-suivi" style={{ borderLeftColor: couleurProjet(p.id) }}>
-            <div className="pd-suivi-h">
-              <b style={{ color: couleurProjet(p.id) }}>{p.nom}</b>
-              <span className={`pd-statut ${p.statut ?? "na"}`}>{statutTxt}</span>
-            </div>
-            <div className="pd-periode">
-              {d1 || d2 ? `${d1 ?? "…"} → ${d2 ?? "…"}` : t.periodeNA}
-            </div>
-            <div className="pd-chips">
-              <span className="pd-chips-t">{t.apparait}</span>
-              {p.secteurs.map((s) => (
-                <span key={s} className="pd-chip">{t[SECTEUR_LABEL[s]]}</span>
-              ))}
-            </div>
-          </article>
-        );
-      })}
+      <div className="pd-suivi-grille">
+        {projets.map((p) => {
+          const d1 = fmtMois(p.debut), d2 = fmtMois(p.fin);
+          const statutTxt = p.statut ? t[`st_${p.statut}`] : t.st_na;
+          return (
+            <article key={p.id} className="pd-suivi" style={{ borderLeftColor: couleurProjet(p.id) }}>
+              <b className="pd-suivi-nom" style={{ color: couleurProjet(p.id) }}>{p.nom}</b>
+              <div className="pd-ligne">
+                <span className="pd-cle">{t.statutL}</span>
+                <span className={`pd-statut ${p.statut ?? "na"}`}>{statutTxt}</span>
+              </div>
+              <div className="pd-ligne">
+                <span className="pd-cle">{t.debutL}</span>
+                <span className="pd-val">{d1 ?? "…"}</span>
+              </div>
+              <div className="pd-ligne">
+                <span className="pd-cle">{t.finL}</span>
+                <span className="pd-val">{d2 ?? "…"}</span>
+              </div>
+              {!d1 && !d2 && <div className="pd-periode">{t.periodeNA}</div>}
+              <div className="pd-secteurs">
+                <span className="pd-cle">{t.apparait}</span>
+                <div className="pd-chips">
+                  {p.secteurs.map((s) => (
+                    <span key={s} className="pd-chip">{t[SECTEUR_LABEL[s]]}</span>
+                  ))}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -589,6 +601,30 @@ export default function PanneauDeveloppement({
   const couv = admin.communes;
   const couvPct = couv.total && couv.dont != null ? Math.round((couv.dont / couv.total) * 100) : null;
 
+  /* Libellés des communes d'intervention sur la carte : texte seul, sans fond ni contour */
+  useEffect(() => {
+    const m = mapRef?.current;
+    if (!m || !communes || !lignes.length) return;
+    const groupe = L.layerGroup();
+    const parent = zone.districtFeat ?? zone.regionFeat ?? null;
+    const vus = new Set<string>();
+    lignes.forEach((l) => {
+      if (!l.commune) return;
+      const k = cle(l.commune);
+      if (vus.has(k)) return;
+      vus.add(k);
+      const f = communes.find((x) => cle(nomFeat(x)) === k && (!parent || appartient(x, parent)));
+      if (!f) return;
+      const [cx, cy] = centreF(f);
+      const etiquette = L.tooltip({ permanent: true, direction: "center", className: "pd-map-label" })
+        .setLatLng([cy, cx])
+        .setContent(nomFeat(f));
+      groupe.addLayer(etiquette);
+    });
+    groupe.addTo(m);
+    return () => { groupe.remove(); };
+  }, [communes, lignes, mapRef, zone.districtFeat, zone.regionFeat]);
+
   /* ----- zoom sur la carte ----- */
   const zoomerSur = (g: Geom | null | undefined) => {
     const m = mapRef?.current;
@@ -696,8 +732,6 @@ export default function PanneauDeveloppement({
 
       {lignes.length === 0 && <p className="pd-empty">{t.aucun}</p>}
 
-      <LegendeExpliquee t={t} projetsZone={projetsZone} aPlusieurs={aPlusieurs} />
-
       <SuiviProjets lignes={lignes} t={t} />
 
       <GraphiqueCommunes lignes={lignes} t={t} />
@@ -792,6 +826,8 @@ export default function PanneauDeveloppement({
           );
         })}
       </div>
+
+      <LegendeExpliquee t={t} projetsZone={projetsZone} aPlusieurs={aPlusieurs} />
     </div>
   );
 }
@@ -829,17 +865,20 @@ const CSS = `
 .pd-aide dd{margin:2px 0 0;color:var(--text-2,#4a5850)}
 .pd-leg-liste{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px}
 
-.pd-suivi{border-left:3px solid var(--border,#d8d4c8);padding:6px 0 8px 10px;margin:8px 0}
-.pd-suivi-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.pd-suivi-h b{font-size:14px}
-.pd-statut{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.pd-suivi-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pd-suivi{border:1px solid var(--border,#d8d4c8);border-left:3px solid var(--border,#d8d4c8);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--surface,#fff)}
+.pd-suivi-nom{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.pd-ligne{display:flex;flex-direction:column;gap:1px}
+.pd-cle{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3,#7a867f)}
+.pd-val{font-size:12.5px;color:var(--text-2,#4a5850);font-variant-numeric:tabular-nums}
+.pd-statut{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .pd-statut.cours{background:rgba(37,99,235,.14);color:#1d4ed8}
 .pd-statut.termine{background:rgba(22,163,74,.16);color:#15803d}
 .pd-statut.suspendu{background:rgba(234,88,12,.16);color:#c2410c}
 .pd-statut.na{background:var(--surface-2,#f1efe8);color:var(--text-3,#7a867f)}
-.pd-periode{font-size:12.5px;color:var(--text-2,#4a5850);margin-top:3px;font-variant-numeric:tabular-nums}
-.pd-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
-.pd-chips-t{font-size:11.5px;color:var(--text-3,#7a867f);margin-right:2px}
+.pd-periode{font-size:12px;color:var(--text-3,#7a867f)}
+.pd-secteurs{display:flex;flex-direction:column;gap:4px}
+.pd-chips{display:flex;flex-wrap:wrap;gap:5px}
 .pd-chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--surface-2,#f1efe8);border:1px solid var(--border,#d8d4c8)}
 
 .pd-graph h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
@@ -881,6 +920,11 @@ const CSS = `
 .pd-empty,.pd-load{font-size:13px;color:var(--text-3,#7a867f);padding:8px 2px}
 .pd-alert{font-size:13px;border-left:4px solid #b23a2e;background:rgba(178,58,46,.08);padding:8px 10px;border-radius:0 8px 8px 0}
 .pd-alert-sm{font-size:12px;margin:8px 0 0}
+
+/* Libellés de communes sur la carte : texte seul, sans fond ni contour */
+.leaflet-tooltip.pd-map-label{background:none;border:0;box-shadow:none;padding:0;margin:0;color:#14231c;font:600 12px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none}
+.leaflet-tooltip.pd-map-label::before{display:none}
+
 @media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
-@media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}}
+@media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}.pd-suivi-grille{grid-template-columns:1fr}}
 `;
