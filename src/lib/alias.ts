@@ -6,6 +6,7 @@ const GROUPES: string[][] = [
   ["Boeny", "Boeni"],
   ["Toliara I", "Toliary-I"],
   ["Ambato Boeny", "Ambato Boeni", "Ambato-Boeni", "AmbatoBoeni", "AmbatoBoeny"],
+  ["Marovoay", "Marosakoa"],
 ];
 
 const brut = (s: unknown) =>
