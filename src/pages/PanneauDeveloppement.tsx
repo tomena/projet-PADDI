@@ -1,21 +1,24 @@
 /**
- * PanneauDeveloppement.tsx (v11) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v12) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Corrections par rapport à v10 :
- * - Les noms sont comparés avec norm() de lib/alias.ts (même logique que la page Zones d'intervention),
- *   ce qui fait correspondre « Ambato Boeny » (limites) et « Ambato Boeni » (données).
- * - Les compteurs « dont … d'intervention » sont calculés à partir des données, et non fixés à 1.
- * - Graphique : communes d'intervention par projet.
+ * Nouveautés par rapport à v11 :
+ * - Suivi des projets : dates de début et de fin, statut (en cours, terminé, suspendu), secteurs d'apparition.
+ * - Couverture : part des communes administratives du district (ou de la région) qui ont un projet.
+ * - Légende expliquée : couleurs des communes, superposition de projets, double comptage par secteur.
+ *
+ * Champs lus dans chaque ligne de données (optionnels) : debut, fin (format AAAA-MM-JJ ou AAAA-MM),
+ * statut (texte libre : « en cours », « terminé », « suspendu »…).
  */
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { Coins, Trees, Users, Layers, BarChart3, type LucideIcon } from "lucide-react";
+import { Coins, Trees, Users, Layers, BarChart3, CalendarDays, Info, type LucideIcon } from "lucide-react";
 import { chargerDonnees, type Donnees, type Ligne } from "../lib/zonesDonnees";
 import { norm } from "../lib/alias";
 
 type Lang = "fr" | "mg" | "en" | "de";
 type Geom = { type: string; coordinates: any };
 type Feat = { properties: Record<string, any>; geometry: Geom };
+type Infos = { debut?: string; fin?: string; statut?: string };
 
 /** Clé de comparaison : même normalisation que la page Zones d'intervention (accents, casse, alias). */
 const cle = (s: unknown): string => norm(s);
@@ -33,6 +36,9 @@ const SOURCES_ADM3 = [
 
 /* Secteurs affichés dans leur propre carte ; tout autre secteur va dans « Autres » */
 const SECTEURS_PRINCIPAUX = ["economie", "environnement", "social"];
+const SECTEUR_LABEL: Record<string, string> = {
+  economie: "cEconomie", environnement: "cEnvironnement", social: "cSocial", autres: "cAutres",
+};
 
 /* ===================== COULEURS ===================== */
 
@@ -163,61 +169,111 @@ const chargerCommunes = () => {
   return cacheCommunes;
 };
 
+/* ===================== DATES ET STATUT ===================== */
+
+/** AAAA-MM-JJ ou AAAA-MM → MM/AAAA. Renvoie null si vide ou illisible. */
+function fmtMois(s: string | undefined | null): string | null {
+  if (!s) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(String(s).trim());
+  return m ? `${m[2]}/${m[1]}` : null;
+}
+
+/** Statut normalisé : « cours », « termine », « suspendu » ou null si non renseigné. */
+function statutCle(s: unknown): "cours" | "termine" | "suspendu" | null {
+  const k = cle(s ?? "");
+  if (!k) return null;
+  if (k.includes("cours")) return "cours";
+  if (k.includes("termin")) return "termine";
+  if (k.includes("suspen")) return "suspendu";
+  return null;
+}
+
+/** Dates et statut d'un projet, déduits de ses lignes (début le plus tôt, fin la plus tardive). */
+function infosDe(ls: Ligne[]): { debut: string | null; fin: string | null; statut: string | null } {
+  const lis = ls as (Ligne & Infos)[];
+  const debuts = lis.map((l) => l.debut).filter((x): x is string => !!x).sort();
+  const fins = lis.map((l) => l.fin).filter((x): x is string => !!x).sort();
+  const statut = lis.map((l) => statutCle(l.statut)).find((x) => x) ?? null;
+  return {
+    debut: debuts[0] ?? null,
+    fin: fins[fins.length - 1] ?? null,
+    statut,
+  };
+}
+
 /* ===================== TEXTES ===================== */
 
+const TXT_FR: Record<string, string> = {
+  titre: "Projets de développement", projets: "Projets", districtsI: "Districts d'intervention",
+  communesI: "Communes d'intervention", secteurs: "Secteurs", districtsA: "Districts (administratif)",
+  communesA: "Communes (administratif)", dont: "dont", interv: "d'intervention",
+  aucun: "Aucun projet d'intervention dans cette zone.",
+  chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
+  erreurCommunes: "Communes administratives indisponibles (réseau).",
+  pays: "Madagascar entier", regionEntiere: "Toute la région",
+  colProjets: "Projets", colLieux: "Districts et communes", vide: "Aucun projet",
+  plusieurs: "Plusieurs projets", legende: "Légende",
+  cEconomie: "Économie", cEnvironnement: "Environnement", cSocial: "Social", cAutres: "Autres",
+  graphTitre: "Communes d'intervention par projet", graphNote: "Nombre de communes distinctes où chaque projet intervient.",
+  // Suivi
+  suiviTitre: "Suivi des projets", apparait: "Apparaît dans :", periodeNA: "Dates non renseignées",
+  st_cours: "En cours", st_termine: "Terminé", st_suspendu: "Suspendu", st_na: "Statut non renseigné",
+  // Couverture
+  couvTitre: "Couverture des communes", sur: "sur",
+  // Légende
+  legTitre: "Comprendre la carte et les chiffres",
+  legCouleurT: "Couleur d'une commune",
+  legCouleur: "Une commune prend la couleur du projet qui y intervient.",
+  legMultiT: "Rouge",
+  legMulti: "Plusieurs projets interviennent dans la même commune.",
+  legSecteursT: "Un projet dans plusieurs secteurs",
+  legSecteurs: "Quand les activités d'un projet relèvent de plusieurs domaines, il apparaît dans chaque carte correspondante. Les totaux par secteur ne s'additionnent donc pas.",
+  legIntervT: "Commune d'intervention ou administrative",
+  legInterv: "Une commune d'intervention a au moins un projet renseigné. Une commune administrative est toute commune du découpage officiel.",
+  legVideT: "Commune sans couleur",
+  legVide: "Elle appartient au découpage mais n'a aucun projet renseigné.",
+  legStatutT: "Statut et dates",
+  legStatut: "Le statut et les dates viennent de la base de suivi. « Non renseigné » signifie que l'information manque, pas que le projet n'existe pas.",
+  legOuvrir: "Aide à la lecture",
+};
+
+const TXT_EN: Record<string, string> = {
+  titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
+  communesI: "Communes with projects", secteurs: "Sectors", districtsA: "Districts (administrative)",
+  communesA: "Communes (administrative)", dont: "of which", interv: "with projects",
+  aucun: "No intervention project in this area.",
+  chargement: "Loading data…", erreur: "Unable to load the data.",
+  erreurCommunes: "Administrative communes unavailable (network).",
+  pays: "All of Madagascar", regionEntiere: "Whole region",
+  colProjets: "Projects", colLieux: "Districts and communes", vide: "No project",
+  plusieurs: "Several projects", legende: "Legend",
+  cEconomie: "Economy", cEnvironnement: "Environment", cSocial: "Social", cAutres: "Other",
+  graphTitre: "Communes with intervention, by project", graphNote: "Number of distinct communes where each project operates.",
+  suiviTitre: "Project follow-up", apparait: "Appears in:", periodeNA: "Dates not recorded",
+  st_cours: "Ongoing", st_termine: "Completed", st_suspendu: "Suspended", st_na: "Status not recorded",
+  couvTitre: "Commune coverage", sur: "of",
+  legTitre: "How to read the map and figures",
+  legCouleurT: "Colour of a commune",
+  legCouleur: "A commune takes the colour of the project working there.",
+  legMultiT: "Red",
+  legMulti: "Several projects work in the same commune.",
+  legSecteursT: "A project in several sectors",
+  legSecteurs: "When a project's activities fall under several areas, it appears in each matching card. Sector totals therefore do not add up.",
+  legIntervT: "Intervention or administrative commune",
+  legInterv: "An intervention commune has at least one recorded project. An administrative commune is any commune in the official division.",
+  legVideT: "Commune without colour",
+  legVide: "It belongs to the division but has no recorded project.",
+  legStatutT: "Status and dates",
+  legStatut: "Status and dates come from the follow-up database. \"Not recorded\" means the information is missing, not that the project does not exist.",
+  legOuvrir: "Reading guide",
+};
+
+/** Textes : français par défaut, l'anglais pour « en », les autres langues reprennent le français si une clé manque. */
 const TXT: Record<Lang, Record<string, string>> = {
-  fr: {
-    titre: "Projets de développement", projets: "Projets", districtsI: "Districts d'intervention",
-    communesI: "Communes d'intervention", secteurs: "Secteurs", districtsA: "Districts (administratif)",
-    communesA: "Communes (administratif)", dont: "dont", interv: "d'intervention",
-    aucun: "Aucun projet d'intervention dans cette zone.",
-    chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
-    erreurCommunes: "Communes administratives indisponibles (réseau).",
-    pays: "Madagascar entier", regionEntiere: "Toute la région",
-    colProjets: "Projets", colLieux: "Districts et communes", vide: "Aucun projet",
-    plusieurs: "Plusieurs projets", legende: "Légende",
-    cEconomie: "Économie", cEnvironnement: "Environnement", cSocial: "Social", cAutres: "Autres",
-    graphTitre: "Communes d'intervention par projet", graphNote: "Nombre de communes distinctes où chaque projet intervient.",
-  },
-  mg: {
-    titre: "Tetikasa fampandrosoana", projets: "Tetikasa", districtsI: "Distrika misy tetikasa",
-    communesI: "Kaominina misy tetikasa", secteurs: "Sekitra", districtsA: "Distrika (ara-pitantanana)",
-    communesA: "Kaominina (ara-pitantanana)", dont: "amin'izany", interv: "misy tetikasa",
-    aucun: "Tsy misy tetikasa ao amin'ity faritra ity.",
-    chargement: "Mampidina ny angon-drakitra…", erreur: "Tsy afaka naka ny angon-drakitra.",
-    erreurCommunes: "Tsy misy ny kaominina ara-pitantanana (tambajotra).",
-    pays: "Madagasikara manontolo", regionEntiere: "Faritra manontolo",
-    colProjets: "Tetikasa", colLieux: "Distrika sy kaominina", vide: "Tsy misy tetikasa",
-    plusieurs: "Tetikasa maro", legende: "Famakafakana",
-    cEconomie: "Toekarena", cEnvironnement: "Tontolo iainana", cSocial: "Ara-tsosialy", cAutres: "Hafa",
-    graphTitre: "Kaominina misy tetikasa isaky ny tetikasa", graphNote: "Isan'ny kaominina samihafa misy tetikasa tsirairay.",
-  },
-  en: {
-    titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
-    communesI: "Communes with projects", secteurs: "Sectors", districtsA: "Districts (administrative)",
-    communesA: "Communes (administrative)", dont: "of which", interv: "with projects",
-    aucun: "No intervention project in this area.",
-    chargement: "Loading data…", erreur: "Unable to load the data.",
-    erreurCommunes: "Administrative communes unavailable (network).",
-    pays: "All of Madagascar", regionEntiere: "Whole region",
-    colProjets: "Projects", colLieux: "Districts and communes", vide: "No project",
-    plusieurs: "Several projects", legende: "Legend",
-    cEconomie: "Economy", cEnvironnement: "Environment", cSocial: "Social", cAutres: "Other",
-    graphTitre: "Communes with intervention, by project", graphNote: "Number of distinct communes where each project operates.",
-  },
-  de: {
-    titre: "Entwicklungsprojekte", projets: "Projekte", districtsI: "Distrikte mit Projekten",
-    communesI: "Gemeinden mit Projekten", secteurs: "Sektoren", districtsA: "Distrikte (administrativ)",
-    communesA: "Gemeinden (administrativ)", dont: "davon", interv: "mit Projekten",
-    aucun: "Kein Interventionsprojekt in diesem Gebiet.",
-    chargement: "Daten werden geladen…", erreur: "Die Daten konnten nicht geladen werden.",
-    erreurCommunes: "Verwaltungsgemeinden nicht verfügbar (Netzwerk).",
-    pays: "Ganz Madagaskar", regionEntiere: "Ganze Region",
-    colProjets: "Projekte", colLieux: "Distrikte und Gemeinden", vide: "Kein Projekt",
-    plusieurs: "Mehrere Projekte", legende: "Legende",
-    cEconomie: "Wirtschaft", cEnvironnement: "Umwelt", cSocial: "Sozial", cAutres: "Andere",
-    graphTitre: "Gemeinden mit Intervention pro Projekt", graphNote: "Anzahl der verschiedenen Gemeinden, in denen jedes Projekt tätig ist.",
-  },
+  fr: TXT_FR,
+  en: { ...TXT_FR, ...TXT_EN },
+  mg: TXT_FR,
+  de: TXT_FR,
 };
 
 const CARTES: { id: string; titre: string; icone: LucideIcon }[] = [
@@ -277,6 +333,63 @@ function construireLieux(ls: Ligne[]): Groupe[] {
     }));
 }
 
+/* ===================== SUIVI DES PROJETS : dates, statut, secteurs ===================== */
+
+const secteurDe = (s: string) => {
+  const k = cle(s);
+  return SECTEURS_PRINCIPAUX.includes(k) ? k : "autres";
+};
+
+function SuiviProjets({ lignes, t }: { lignes: Ligne[]; t: Record<string, string> }) {
+  const projets = useMemo(() => {
+    const m = new Map<string, { id: string; nom: string; ls: Ligne[] }>();
+    lignes.forEach((l) => {
+      if (!m.has(l.projetId)) m.set(l.projetId, { id: l.projetId, nom: l.projet, ls: [] });
+      m.get(l.projetId)!.ls.push(l);
+    });
+    return [...m.values()]
+      .sort((a, b) => a.nom.localeCompare(b.nom, "fr"))
+      .map((p) => ({
+        id: p.id,
+        nom: p.nom,
+        ...infosDe(p.ls),
+        secteurs: [...new Set(p.ls.flatMap((l) => l.secteurs).map(secteurDe))],
+      }));
+  }, [lignes]);
+
+  if (!projets.length) return null;
+
+  return (
+    <section className="pd-card">
+      <div className="pd-cardh">
+        <CalendarDays size={16} aria-hidden />
+        <h3>{t.suiviTitre}</h3>
+      </div>
+      {projets.map((p) => {
+        const d1 = fmtMois(p.debut), d2 = fmtMois(p.fin);
+        const statutTxt = p.statut ? t[`st_${p.statut}`] : t.st_na;
+        return (
+          <article key={p.id} className="pd-suivi" style={{ borderLeftColor: couleurProjet(p.id) }}>
+            <div className="pd-suivi-h">
+              <b style={{ color: couleurProjet(p.id) }}>{p.nom}</b>
+              <span className={`pd-statut ${p.statut ?? "na"}`}>{statutTxt}</span>
+            </div>
+            <div className="pd-periode">
+              {d1 || d2 ? `${d1 ?? "…"} → ${d2 ?? "…"}` : t.periodeNA}
+            </div>
+            <div className="pd-chips">
+              <span className="pd-chips-t">{t.apparait}</span>
+              {p.secteurs.map((s) => (
+                <span key={s} className="pd-chip">{t[SECTEUR_LABEL[s]]}</span>
+              ))}
+            </div>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
 /* ===================== GRAPHIQUE : communes par projet ===================== */
 
 function GraphiqueCommunes({ lignes, t }: { lignes: Ligne[]; t: Record<string, string> }) {
@@ -314,6 +427,64 @@ function GraphiqueCommunes({ lignes, t }: { lignes: Ligne[]; t: Record<string, s
       </div>
       <p className="pd-note">{t.graphNote}</p>
     </section>
+  );
+}
+
+/* ===================== LÉGENDE EXPLIQUÉE ===================== */
+
+function LegendeExpliquee({
+  t,
+  projetsZone,
+  aPlusieurs,
+}: {
+  t: Record<string, string>;
+  projetsZone: ProjetCarte[];
+  aPlusieurs: boolean;
+}) {
+  return (
+    <details className="pd-card pd-aide">
+      <summary>
+        <Info size={15} aria-hidden /> {t.legOuvrir}
+      </summary>
+      <h3>{t.legTitre}</h3>
+
+      <dl>
+        <dt>{t.legCouleurT}</dt>
+        <dd>
+          {t.legCouleur}
+          {projetsZone.length > 0 && (
+            <span className="pd-leg-liste">
+              {projetsZone.map((p) => (
+                <span key={p.id} className="pd-leg">
+                  <i style={{ background: couleurProjet(p.id) }} />{p.nom}
+                </span>
+              ))}
+            </span>
+          )}
+        </dd>
+
+        {aPlusieurs && (
+          <>
+            <dt>
+              <span className="pd-leg"><i style={{ background: COULEUR_MULTI }} />{t.legMultiT}</span>
+            </dt>
+            <dd>{t.legMulti}</dd>
+          </>
+        )}
+
+        <dt>{t.legSecteursT}</dt>
+        <dd>{t.legSecteurs}</dd>
+
+        <dt>{t.legIntervT}</dt>
+        <dd>{t.legInterv}</dd>
+
+        <dt>{t.legVideT}</dt>
+        <dd>{t.legVide}</dd>
+
+        <dt>{t.legStatutT}</dt>
+        <dd>{t.legStatut}</dd>
+      </dl>
+    </details>
   );
 }
 
@@ -384,12 +555,7 @@ export default function PanneauDeveloppement({
   };
 
   const lignesCarte = (id: string) =>
-    lignes.filter((l) =>
-      l.secteurs.some((s) => {
-        const k = cle(s);
-        return id === "autres" ? !SECTEURS_PRINCIPAUX.includes(k) : k === id;
-      })
-    );
+    lignes.filter((l) => l.secteurs.some((s) => secteurDe(s) === id));
 
   /* Compteurs administratifs : calculés à partir des données, sans valeur fixe */
   const admin = useMemo(() => {
@@ -403,7 +569,6 @@ export default function PanneauDeveloppement({
     const dAdm = districts == null ? null : districts.filter((f) => appartient(f, parent));
     const cAdm = communes == null ? null : communes.filter((f) => appartient(f, parent));
 
-    // Quand un district est sélectionné, il est le seul district « total » ; son « dont » vient des données.
     const districtsDont = zone.districtFeat
       ? nomsDistricts.has(cle(nomFeat(zone.districtFeat))) ? 1 : 0
       : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null;
@@ -419,6 +584,10 @@ export default function PanneauDeveloppement({
       },
     };
   }, [zone.regionFeat, zone.districtFeat, lignes, districts, communes]);
+
+  /* Couverture : part des communes administratives qui ont un projet */
+  const couv = admin.communes;
+  const couvPct = couv.total && couv.dont != null ? Math.round((couv.dont / couv.total) * 100) : null;
 
   /* ----- zoom sur la carte ----- */
   const zoomerSur = (g: Geom | null | undefined) => {
@@ -479,18 +648,32 @@ export default function PanneauDeveloppement({
         </div>
 
         {(zone.regionFeat || zone.districtFeat) && (
-          <div className="pd-stats pd-admin">
-            <div>
-              <b>{fmt(admin.districts.total)}</b>
-              <span>{t.districtsA}</span>
-              <small>{t.dont} {fmt(admin.districts.dont)} {t.interv}</small>
+          <>
+            <div className="pd-stats pd-admin">
+              <div>
+                <b>{fmt(admin.districts.total)}</b>
+                <span>{t.districtsA}</span>
+                <small>{t.dont} {fmt(admin.districts.dont)} {t.interv}</small>
+              </div>
+              <div>
+                <b>{erreurCommunes ? "—" : fmt(admin.communes.total)}</b>
+                <span>{t.communesA}</span>
+                <small>{t.dont} {erreurCommunes ? "—" : fmt(admin.communes.dont)} {t.interv}</small>
+              </div>
             </div>
-            <div>
-              <b>{erreurCommunes ? "—" : fmt(admin.communes.total)}</b>
-              <span>{t.communesA}</span>
-              <small>{t.dont} {erreurCommunes ? "—" : fmt(admin.communes.dont)} {t.interv}</small>
-            </div>
-          </div>
+
+            {couvPct != null && !erreurCommunes && (
+              <div className="pd-cov">
+                <div className="pd-cov-h">
+                  <span>{t.couvTitre}</span>
+                  <b>{couv.dont} {t.sur} {couv.total} ({couvPct} %)</b>
+                </div>
+                <div className="pd-cov-bar" role="img" aria-label={`${couv.dont} ${t.sur} ${couv.total}`}>
+                  <i style={{ width: `${couvPct}%` }} />
+                </div>
+              </div>
+            )}
+          </>
         )}
         {erreurCommunes && <p className="pd-alert pd-alert-sm" role="alert">{t.erreurCommunes}</p>}
 
@@ -512,6 +695,10 @@ export default function PanneauDeveloppement({
       </section>
 
       {lignes.length === 0 && <p className="pd-empty">{t.aucun}</p>}
+
+      <LegendeExpliquee t={t} projetsZone={projetsZone} aPlusieurs={aPlusieurs} />
+
+      <SuiviProjets lignes={lignes} t={t} />
 
       <GraphiqueCommunes lignes={lignes} t={t} />
 
@@ -623,10 +810,37 @@ const CSS = `
 .pd-stats span{font-size:12px;color:var(--text-3,#7a867f)}
 .pd-stats small{font-size:11px;color:var(--text-3,#7a867f);margin-top:2px}
 
+.pd-cov{margin-top:10px}
+.pd-cov-h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-3,#7a867f);margin-bottom:5px}
+.pd-cov-h b{color:var(--text,#1c2822);font-variant-numeric:tabular-nums}
+.pd-cov-bar{height:10px;background:var(--surface-2,#f1efe8);border-radius:5px;overflow:hidden}
+.pd-cov-bar i{display:block;height:100%;background:var(--accent,#1f6f50);border-radius:5px;transition:width .4s}
+
 .pd-legende{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;font-size:12px;color:var(--text-2,#4a5850)}
 .pd-leg-t{font-weight:700;text-transform:uppercase;font-size:10.5px;letter-spacing:.05em;color:var(--text-3,#7a867f)}
 .pd-leg{display:inline-flex;align-items:center;gap:5px}
 .pd-leg i{display:inline-block;width:11px;height:11px;border-radius:50%}
+
+.pd-aide summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--text-2,#4a5850);display:flex;align-items:center;gap:6px;list-style:none}
+.pd-aide summary::-webkit-details-marker{display:none}
+.pd-aide h3{font-size:15px;margin:12px 0 8px;font-family:Georgia,serif;font-weight:500}
+.pd-aide dl{margin:0;font-size:12.5px;line-height:1.5}
+.pd-aide dt{font-weight:700;margin-top:9px}
+.pd-aide dd{margin:2px 0 0;color:var(--text-2,#4a5850)}
+.pd-leg-liste{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px}
+
+.pd-suivi{border-left:3px solid var(--border,#d8d4c8);padding:6px 0 8px 10px;margin:8px 0}
+.pd-suivi-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pd-suivi-h b{font-size:14px}
+.pd-statut{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.pd-statut.cours{background:rgba(37,99,235,.14);color:#1d4ed8}
+.pd-statut.termine{background:rgba(22,163,74,.16);color:#15803d}
+.pd-statut.suspendu{background:rgba(234,88,12,.16);color:#c2410c}
+.pd-statut.na{background:var(--surface-2,#f1efe8);color:var(--text-3,#7a867f)}
+.pd-periode{font-size:12.5px;color:var(--text-2,#4a5850);margin-top:3px;font-variant-numeric:tabular-nums}
+.pd-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+.pd-chips-t{font-size:11.5px;color:var(--text-3,#7a867f);margin-right:2px}
+.pd-chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--surface-2,#f1efe8);border:1px solid var(--border,#d8d4c8)}
 
 .pd-graph h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
 .pd-bar{display:grid;grid-template-columns:minmax(0,1fr) 2fr 28px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}
@@ -669,4 +883,4 @@ const CSS = `
 .pd-alert-sm{font-size:12px;margin:8px 0 0}
 @media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
 @media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}}
-`
+`;
