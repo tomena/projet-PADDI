@@ -1,18 +1,24 @@
 /**
- * PanneauDeveloppement.tsx (v10) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v11) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Comptage administratif : même test d'appartenance (appartient) que la page Analyse territoriale,
- * appliqué aux mêmes données (districts du fichier de limites, communes geoBoundaries ADM3).
- * Les nombres de la liste déroulante, de la carte et de ce panneau sont donc identiques.
+ * Corrections par rapport à v10 :
+ * - Les noms sont comparés avec norm() de lib/alias.ts (même logique que la page Zones d'intervention),
+ *   ce qui fait correspondre « Ambato Boeny » (limites) et « Ambato Boeni » (données).
+ * - Les compteurs « dont … d'intervention » sont calculés à partir des données, et non fixés à 1.
+ * - Graphique : communes d'intervention par projet.
  */
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { Coins, Trees, Users, Layers, type LucideIcon } from "lucide-react";
-import { cle, chargerDonnees, type Donnees, type Ligne } from "../lib/zonesDonnees";
+import { Coins, Trees, Users, Layers, BarChart3, type LucideIcon } from "lucide-react";
+import { chargerDonnees, type Donnees, type Ligne } from "../lib/zonesDonnees";
+import { norm } from "../lib/alias";
 
 type Lang = "fr" | "mg" | "en" | "de";
 type Geom = { type: string; coordinates: any };
 type Feat = { properties: Record<string, any>; geometry: Geom };
+
+/** Clé de comparaison : même normalisation que la page Zones d'intervention (accents, casse, alias). */
+const cle = (s: unknown): string => norm(s);
 
 /* Mêmes sources que les pages Analyse territoriale et Zones d'intervention */
 const FICHIER_LIMITES = "/data/24_Region_114_district_Mada.geojson";
@@ -73,19 +79,14 @@ function bboxF(f: Feat): [number, number, number, number] {
   return b;
 }
 
-/**
- * Appartenance d'un enfant à un parent : pré-filtre par boîte englobante, puis la moitié
- * des sommets échantillonnés doit être dans le parent. Même test que la page Analyse.
- */
-const bigRing = (f: Feat): number[][] =>
-  [...polys(f)].sort((p, q) => q[0].length - p[0].length)[0][0];
+const bigRing = (f: Feat): number[][] => [...polys(f)].sort((p, q) => q[0].length - p[0].length)[0][0];
 
 const centreF = (f: Feat): [number, number] => {
   const r = bigRing(f);
   return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
 };
 
-/* Même test que childOf dans la page Analyse, avec pré-filtre par boîte englobante */
+/** Appartenance d'un enfant à un parent (même test que childOf dans la page Analyse). */
 function appartient(enfant: Feat, parent: Feat): boolean {
   const [a0, c0, a1, c1] = bboxF(enfant);
   const [p0, q0, p1, q1] = bboxF(parent);
@@ -149,9 +150,7 @@ const chargerCommunes = () => {
           const texte = await r.text();
           if (texte.startsWith("version https://git-lfs")) continue;
           const j = JSON.parse(texte);
-          const feats = ((j.features ?? []) as Feat[]).filter(
-            (f) => f?.geometry && /Polygon/.test(f.geometry.type)
-          );
+          const feats = ((j.features ?? []) as Feat[]).filter((f) => f?.geometry && /Polygon/.test(f.geometry.type));
           if (feats.length) return feats;
         } catch {
           /* miroir suivant */
@@ -178,6 +177,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     colProjets: "Projets", colLieux: "Districts et communes", vide: "Aucun projet",
     plusieurs: "Plusieurs projets", legende: "Légende",
     cEconomie: "Économie", cEnvironnement: "Environnement", cSocial: "Social", cAutres: "Autres",
+    graphTitre: "Communes d'intervention par projet", graphNote: "Nombre de communes distinctes où chaque projet intervient.",
   },
   mg: {
     titre: "Tetikasa fampandrosoana", projets: "Tetikasa", districtsI: "Distrika misy tetikasa",
@@ -190,6 +190,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     colProjets: "Tetikasa", colLieux: "Distrika sy kaominina", vide: "Tsy misy tetikasa",
     plusieurs: "Tetikasa maro", legende: "Famakafakana",
     cEconomie: "Toekarena", cEnvironnement: "Tontolo iainana", cSocial: "Ara-tsosialy", cAutres: "Hafa",
+    graphTitre: "Kaominina misy tetikasa isaky ny tetikasa", graphNote: "Isan'ny kaominina samihafa misy tetikasa tsirairay.",
   },
   en: {
     titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
@@ -202,6 +203,7 @@ const TXT: Record<Lang, Record<string, string>> = {
     colProjets: "Projects", colLieux: "Districts and communes", vide: "No project",
     plusieurs: "Several projects", legende: "Legend",
     cEconomie: "Economy", cEnvironnement: "Environment", cSocial: "Social", cAutres: "Other",
+    graphTitre: "Communes with intervention, by project", graphNote: "Number of distinct communes where each project operates.",
   },
   de: {
     titre: "Entwicklungsprojekte", projets: "Projekte", districtsI: "Distrikte mit Projekten",
@@ -214,10 +216,11 @@ const TXT: Record<Lang, Record<string, string>> = {
     colProjets: "Projekte", colLieux: "Distrikte und Gemeinden", vide: "Kein Projekt",
     plusieurs: "Mehrere Projekte", legende: "Legende",
     cEconomie: "Wirtschaft", cEnvironnement: "Umwelt", cSocial: "Sozial", cAutres: "Andere",
+    graphTitre: "Gemeinden mit Intervention pro Projekt", graphNote: "Anzahl der verschiedenen Gemeinden, in denen jedes Projekt tätig ist.",
   },
 };
 
-const CARTES: { id: string; titre: keyof (typeof TXT)["fr"]; icone: LucideIcon }[] = [
+const CARTES: { id: string; titre: string; icone: LucideIcon }[] = [
   { id: "economie", titre: "cEconomie", icone: Coins },
   { id: "environnement", titre: "cEnvironnement", icone: Trees },
   { id: "social", titre: "cSocial", icone: Users },
@@ -274,6 +277,48 @@ function construireLieux(ls: Ligne[]): Groupe[] {
     }));
 }
 
+/* ===================== GRAPHIQUE : communes par projet ===================== */
+
+function GraphiqueCommunes({ lignes, t }: { lignes: Ligne[]; t: Record<string, string> }) {
+  const par = useMemo(() => {
+    const m = new Map<string, { id: string; nom: string; communes: Set<string> }>();
+    lignes.forEach((l) => {
+      if (!l.commune) return;
+      if (!m.has(l.projetId)) m.set(l.projetId, { id: l.projetId, nom: l.projet, communes: new Set() });
+      m.get(l.projetId)!.communes.add(cleCommune(l));
+    });
+    return [...m.values()]
+      .map((p) => ({ id: p.id, nom: p.nom, n: p.communes.size }))
+      .sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, "fr"));
+  }, [lignes]);
+
+  if (!par.length) return null;
+  const max = Math.max(...par.map((p) => p.n), 1);
+
+  return (
+    <section className="pd-card pd-graph">
+      <div className="pd-cardh">
+        <BarChart3 size={16} aria-hidden />
+        <h3>{t.graphTitre}</h3>
+      </div>
+      <div role="img" aria-label={t.graphTitre}>
+        {par.map((p) => (
+          <div className="pd-bar" key={p.id}>
+            <span className="pd-bl" title={p.nom}>{p.nom}</span>
+            <span className="pd-bt">
+              <i style={{ width: `${(p.n / max) * 100}%`, background: couleurProjet(p.id) }} />
+            </span>
+            <b>{p.n}</b>
+          </div>
+        ))}
+      </div>
+      <p className="pd-note">{t.graphNote}</p>
+    </section>
+  );
+}
+
+/* ===================== COMPOSANT PRINCIPAL ===================== */
+
 export default function PanneauDeveloppement({
   lang,
   zone,
@@ -311,7 +356,7 @@ export default function PanneauDeveloppement({
     );
   }, [donnees, zone.region, zone.district, zone.commune]);
 
-  /* Projets par commune (sur toute la zone), pour la couleur */
+  /* Projets par commune, pour la couleur */
   const projetsParCommune = useMemo(() => {
     const m = new Map<string, Set<string>>();
     lignes.forEach((l) => {
@@ -346,7 +391,7 @@ export default function PanneauDeveloppement({
       })
     );
 
-  /* Compteurs administratifs : même test d'appartenance que la page Analyse */
+  /* Compteurs administratifs : calculés à partir des données, sans valeur fixe */
   const admin = useMemo(() => {
     const parent = zone.districtFeat ?? zone.regionFeat ?? null;
     const vide = { total: null as number | null, dont: null as number | null };
@@ -358,10 +403,15 @@ export default function PanneauDeveloppement({
     const dAdm = districts == null ? null : districts.filter((f) => appartient(f, parent));
     const cAdm = communes == null ? null : communes.filter((f) => appartient(f, parent));
 
+    // Quand un district est sélectionné, il est le seul district « total » ; son « dont » vient des données.
+    const districtsDont = zone.districtFeat
+      ? nomsDistricts.has(cle(nomFeat(zone.districtFeat))) ? 1 : 0
+      : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null;
+
     return {
       districts: {
         total: zone.districtFeat ? 1 : dAdm?.length ?? null,
-        dont: zone.districtFeat ? 1 : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null,
+        dont: districtsDont,
       },
       communes: {
         total: cAdm?.length ?? null,
@@ -462,6 +512,8 @@ export default function PanneauDeveloppement({
       </section>
 
       {lignes.length === 0 && <p className="pd-empty">{t.aucun}</p>}
+
+      <GraphiqueCommunes lignes={lignes} t={t} />
 
       <div className="pd-grid">
         {CARTES.map((carte) => {
@@ -576,6 +628,14 @@ const CSS = `
 .pd-leg{display:inline-flex;align-items:center;gap:5px}
 .pd-leg i{display:inline-block;width:11px;height:11px;border-radius:50%}
 
+.pd-graph h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
+.pd-bar{display:grid;grid-template-columns:minmax(0,1fr) 2fr 28px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}
+.pd-bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pd-bt{height:12px;background:var(--surface-2,#f1efe8);border-radius:6px;overflow:hidden}
+.pd-bt i{display:block;height:100%;border-radius:6px;transition:width .4s}
+.pd-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.pd-note{font-size:11.5px;color:var(--text-3,#7a867f);margin:10px 0 0;line-height:1.45}
+
 .pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .pd-cardh{display:flex;align-items:center;gap:8px;color:var(--accent,#1f6f50);margin-bottom:8px}
 .pd-cardh h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
@@ -610,3 +670,4 @@ const CSS = `
 @media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
 @media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}}
 `;
+</document_content>
