@@ -669,5 +669,4 @@ const CSS = `
 .pd-alert-sm{font-size:12px;margin:8px 0 0}
 @media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
 @media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}}
-`;
-</document_content>
+`
