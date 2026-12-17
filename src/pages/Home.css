@@ -177,3 +177,18 @@
   .logo { height: 32px; }
   .coords { display: none; }
 }
+
+/* Barre de titre collée en haut de la carte, sur toute la largeur */
+.home .topbar { margin: -10px -10px 0; border-width: 0 0 1px; border-radius: 0; }
+
+/* Cartes latérales très transparentes : la carte se voit au travers */
+.home .rail, .home .panel { background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(3px); }
+.home .rail, .home .panel article, .home .selection { text-shadow: 0 0 4px var(--surface), 0 0 2px var(--surface); }
+.home .primary { text-shadow: none; }
+.home .rail h2, .home .selection p { color: var(--ink); }
+
+/* Carte de texte élargie */
+@media (min-width: 1101px) {
+  .home { grid-template-columns: 250px minmax(0, 1fr) minmax(360px, 440px); }
+  .home .map-wrap .leaflet-right { margin-right: 456px; }
+}
