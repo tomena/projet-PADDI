@@ -68,11 +68,18 @@ function cssVar(name, fallback) {
   return v || fallback;
 }
 
+// Nom d'une région : propriété REGION_PROP, sinon première valeur texte disponible
+function regionName(feature) {
+  const p = feature.properties || {};
+  return p[REGION_PROP] ?? Object.values(p).find((v) => typeof v === "string") ?? "Région";
+}
+
 function MadagascarMap({ region, onSelect, basemap }) {
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const tileRef = useRef(null);
   const geoRef = useRef(null);
+  const [loadError, setLoadError] = useState(null);
 
   // Refs pour que les callbacks Leaflet voient toujours la dernière valeur
   const selectRef = useRef(onSelect);
@@ -81,7 +88,7 @@ function MadagascarMap({ region, onSelect, basemap }) {
   regionRef.current = region;
 
   const styleFor = (feature) => {
-    const selected = feature.properties[REGION_PROP] === regionRef.current;
+    const selected = regionName(feature) === regionRef.current;
     return selected
       ? {
           color: cssVar("--sel-stroke", "#ffb400"),
@@ -93,7 +100,7 @@ function MadagascarMap({ region, onSelect, basemap }) {
           color: cssVar("--region-stroke", "#ffffff"),
           weight: 1.2,
           fillColor: cssVar("--region-fill", "#0b46ad"),
-          fillOpacity: 0.28,
+          fillOpacity: 0.3,
         };
   };
 
@@ -110,21 +117,28 @@ function MadagascarMap({ region, onSelect, basemap }) {
     L.control.zoom({ position: "bottomright" }).addTo(map);
     mapRef.current = map;
 
+    // Le conteneur change de taille (layout, rotation) : Leaflet doit recalculer
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(elRef.current);
+
     let cancelled = false;
     fetch(REGION_GEOJSON)
       .then((r) => {
-        if (!r.ok) throw new Error(`GeoJSON introuvable (${r.status})`);
+        if (!r.ok) throw new Error(`fichier introuvable (HTTP ${r.status})`);
         return r.json();
       })
       .then((data) => {
         if (cancelled) return;
+        if (!data.features || data.features.length === 0) {
+          throw new Error("le GeoJSON ne contient aucune entité");
+        }
         const layer = L.geoJSON(data, {
           style: styleFor,
           onEachFeature: (feature, lyr) => {
-            const name = feature.properties[REGION_PROP];
+            const name = regionName(feature);
             lyr.bindTooltip(name, { sticky: true, className: "region-tip" });
             lyr.on({
-              mouseover: () => lyr.setStyle({ fillOpacity: 0.5 }),
+              mouseover: () => lyr.setStyle({ fillOpacity: 0.55 }),
               mouseout: () => layer.resetStyle(lyr),
               click: () => {
                 selectRef.current(name);
@@ -134,11 +148,16 @@ function MadagascarMap({ region, onSelect, basemap }) {
           },
         }).addTo(map);
         geoRef.current = layer;
+        map.invalidateSize();
       })
-      .catch((err) => console.error("Carte des régions :", err));
+      .catch((err) => {
+        console.error("Carte des régions :", err);
+        if (!cancelled) setLoadError(err.message);
+      });
 
     return () => {
       cancelled = true;
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
       tileRef.current = null;
@@ -164,7 +183,18 @@ function MadagascarMap({ region, onSelect, basemap }) {
     geoRef.current?.setStyle(styleFor);
   }, [region]);
 
-  return <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />;
+  return (
+    <>
+      <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />
+      {loadError && (
+        <div className="map-error" role="alert">
+          Carte des régions indisponible : {loadError}.
+          <br />
+          Vérifie le fichier <code>public/data/madagascar-regions.geojson</code>.
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function Home() {
