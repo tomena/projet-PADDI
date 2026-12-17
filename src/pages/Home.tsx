@@ -50,10 +50,10 @@ const ROUTES: Record<string, string> = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", osm: "OpenStreetMap", reset: "Réinitialiser" },
-  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", osm: "OpenStreetMap", reset: "Reset" },
-  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", osm: "OpenStreetMap", reset: "Zurücksetzen" },
-  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", osm: "OpenStreetMap", reset: "Avereno" },
+  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", reset: "Réinitialiser" },
+  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", reset: "Reset" },
+  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", reset: "Zurücksetzen" },
+  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", reset: "Avereno" },
 };
 
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
@@ -66,12 +66,10 @@ const esri = (layer: string) =>
 const BASEMAPS = {
   topo: esri("World_Topo_Map"),
   sat: esri("World_Imagery"),
-  osm: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 };
 const ATTRIBUTIONS: Record<keyof typeof BASEMAPS, string> = {
   topo: "Tiles © Esri",
   sat: "Tiles © Esri",
-  osm: "© OpenStreetMap contributors",
 };
 
 const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
