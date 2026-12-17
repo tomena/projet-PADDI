@@ -1,14 +1,13 @@
 /**
  * PanneauDeveloppement.tsx — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Nouveautés par rapport à v14 :
- * - Surbrillance sur la carte :
- *     région sélectionnée  → les districts d'intervention sont soulignés (contour et teinte du projet) ;
- *     district sélectionné → les communes d'intervention sont soulignées.
- *   La couleur est celle du projet ; rouge si plusieurs projets se superposent.
- * - Suivi des projets : colonne « Communes » ajoutée (Statut, Début, Fin, Communes).
- * - Cartes « District » et « Commune » : chacune divisée en deux, Administratif | Intervention,
- *   avec séparation verticale. Les compteurs administratifs à part sont supprimés.
+ * Nouveautés par rapport à v15 :
+ * - Les quatre cartes Économie, Environnement, Social, Autres sont sur une seule ligne.
+ *   À l'intérieur de chaque carte, « Projets » et « Districts et communes » sont empilés
+ *   pour tenir dans la largeur.
+ * - La couverture des communes n'est plus une carte : c'est une barre de progression
+ *   placée juste sous le nom de la zone.
+ * - Dans chaque carte projet, les données sont centrées et le nombre de communes est en gras.
  *
  * Champs lus dans chaque ligne de données (optionnels) : debut, fin (AAAA-MM-JJ ou AAAA-MM),
  * statut (« en cours », « terminé », « suspendu »…).
@@ -338,7 +337,7 @@ function construireLieux(ls: Ligne[]): Groupe[] {
     }));
 }
 
-/* ===================== SUIVI DES PROJETS : Statut, Début, Fin, Communes ; secteurs dessous ===================== */
+/* ===================== SUIVI DES PROJETS : données centrées, nombre de communes en gras ===================== */
 
 const secteurDe = (s: string) => {
   const k = cle(s);
@@ -394,7 +393,7 @@ function SuiviProjets({ lignes, t }: { lignes: Ligne[]; t: Record<string, string
                 </div>
                 <div>
                   <span className="pd-cle">{t.communesL}</span>
-                  <span className="pd-val">{p.nbCommunes}</span>
+                  <span className="pd-val pd-gras">{p.nbCommunes}</span>
                 </div>
               </div>
 
@@ -584,7 +583,7 @@ export default function PanneauDeveloppement({
   const lignesCarte = (id: string) =>
     lignes.filter((l) => l.secteurs.some((s) => secteurDe(s) === id));
 
-  /* Compteurs administratifs et d'intervention, pour les cartes District et Commune */
+  /* Compteurs administratifs, pour les cartes District et Commune */
   const admin = useMemo(() => {
     const parent = zone.districtFeat ?? zone.regionFeat ?? null;
     const vide = { total: null as number | null };
@@ -605,9 +604,9 @@ export default function PanneauDeveloppement({
     lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
   ).size;
 
-  /* Couverture : part des communes administratives qui ont un projet */
-  const coutCommunesAdm = admin.communes.total;
-  const couvPct = coutCommunesAdm && !erreurCommunes ? Math.round((nbCommunesI / coutCommunesAdm) * 100) : null;
+  /* Couverture : part des communes administratives qui ont un projet (barre seulement) */
+  const totalCommunesAdm = admin.communes.total;
+  const couvPct = totalCommunesAdm && !erreurCommunes ? Math.round((nbCommunesI / totalCommunesAdm) * 100) : null;
 
   /* Surbrillance et libellés sur la carte :
      région  → districts d'intervention soulignés, avec leur nom ;
@@ -725,6 +724,18 @@ export default function PanneauDeveloppement({
         <span className="pd-kicker">{t.titre}</span>
         <h2>{zone.nom || t.pays}</h2>
 
+        {couvPct != null && (
+          <div className="pd-cov">
+            <div className="pd-cov-h">
+              <span>{t.couvTitre}</span>
+              <b>{nbCommunesI} {t.sur} {totalCommunesAdm} ({couvPct} %)</b>
+            </div>
+            <div className="pd-cov-bar" role="img" aria-label={`${nbCommunesI} ${t.sur} ${totalCommunesAdm}`}>
+              <i style={{ width: `${couvPct}%` }} />
+            </div>
+          </div>
+        )}
+
         <div className="pd-stats2">
           <div><b>{nbProjets}</b><span>{t.projets}</span></div>
           <div><b>{CARTES.length}</b><span>{t.secteurs}</span></div>
@@ -757,18 +768,6 @@ export default function PanneauDeveloppement({
                 <span>{t.intervL}</span>
               </div>
             </div>
-
-            {couvPct != null && (
-              <div className="pd-cov">
-                <div className="pd-cov-h">
-                  <span>{t.couvTitre}</span>
-                  <b>{nbCommunesI} {t.sur} {coutCommunesAdm} ({couvPct} %)</b>
-                </div>
-                <div className="pd-cov-bar" role="img" aria-label={`${nbCommunesI} ${t.sur} ${coutCommunesAdm}`}>
-                  <i style={{ width: `${couvPct}%` }} />
-                </div>
-              </div>
-            )}
           </section>
         </div>
 
@@ -899,7 +898,13 @@ const CSS = `
 .pd-card{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:14px;padding:14px;min-width:0}
 .pd-hero{background:linear-gradient(135deg,var(--surface,#fff),color-mix(in srgb,var(--accent,#1f6f50) 14%,var(--surface,#fff)))}
 .pd-kicker{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1f6f50)}
-.pd-hero h2{font-family:Georgia,serif;font-weight:500;font-size:26px;line-height:1.1;margin:4px 0 12px}
+.pd-hero h2{font-family:Georgia,serif;font-weight:500;font-size:26px;line-height:1.1;margin:4px 0 10px}
+
+.pd-cov{margin-bottom:10px}
+.pd-cov-h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-3,#7a867f);margin-bottom:5px}
+.pd-cov-h b{color:var(--text,#1c2822);font-variant-numeric:tabular-nums}
+.pd-cov-bar{height:10px;background:var(--surface-2,#f1efe8);border-radius:5px;overflow:hidden}
+.pd-cov-bar i{display:block;height:100%;background:var(--accent,#1f6f50);border-radius:5px;transition:width .4s}
 
 .pd-stats2,.pd-cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pd-stats2 > div{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -913,12 +918,6 @@ const CSS = `
 .pd-cmp-row > div + div{border-left:1px solid var(--border,#d8d4c8)}
 .pd-cmp-row b{font-family:Georgia,serif;font-weight:500;font-size:24px;color:var(--accent,#1f6f50);font-variant-numeric:tabular-nums}
 .pd-cmp-row span{font-size:12px;color:var(--text-3,#7a867f)}
-
-.pd-cov{margin-top:8px}
-.pd-cov-h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-3,#7a867f);margin-bottom:5px}
-.pd-cov-h b{color:var(--text,#1c2822);font-variant-numeric:tabular-nums}
-.pd-cov-bar{height:10px;background:var(--surface-2,#f1efe8);border-radius:5px;overflow:hidden}
-.pd-cov-bar i{display:block;height:100%;background:var(--accent,#1f6f50);border-radius:5px;transition:width .4s}
 
 .pd-legende{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;font-size:12px;color:var(--text-2,#4a5850)}
 .pd-leg-t{font-weight:700;text-transform:uppercase;font-size:10.5px;letter-spacing:.05em;color:var(--text-3,#7a867f)}
@@ -937,16 +936,17 @@ const CSS = `
 .pd-suivi{border:1px solid var(--border,#d8d4c8);border-left:3px solid var(--border,#d8d4c8);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--surface,#fff)}
 .pd-suivi-nom{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .pd-quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.pd-quad > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pd-quad > div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0}
 .pd-cle{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3,#7a867f)}
 .pd-val{font-size:12.5px;color:var(--text-2,#4a5850);font-variant-numeric:tabular-nums}
-.pd-statut{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pd-gras{font-weight:700;font-size:15px;color:var(--text,#1c2822)}
+.pd-statut{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .pd-statut.cours{background:rgba(37,99,235,.14);color:#1d4ed8}
 .pd-statut.termine{background:rgba(22,163,74,.16);color:#15803d}
 .pd-statut.suspendu{background:rgba(234,88,12,.16);color:#c2410c}
 .pd-statut.na{background:var(--surface-2,#f1efe8);color:var(--text-3,#7a867f)}
-.pd-secteurs{display:flex;flex-direction:column;gap:4px}
-.pd-chips{display:flex;flex-wrap:wrap;gap:5px}
+.pd-secteurs{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.pd-chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
 .pd-chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--surface-2,#f1efe8);border:1px solid var(--border,#d8d4c8)}
 
 .pd-graph h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
@@ -957,19 +957,21 @@ const CSS = `
 .pd-bar b{text-align:right;font-variant-numeric:tabular-nums}
 .pd-note{font-size:11.5px;color:var(--text-3,#7a867f);margin:10px 0 0;line-height:1.45}
 
-.pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
-.pd-cardh{display:flex;align-items:center;gap:8px;color:var(--accent,#1f6f50);margin-bottom:8px}
-.pd-cardh h3{margin:0;font-size:15px;color:var(--text,#1c2822);flex:1}
-.pd-count{font-size:12px;font-weight:700;background:var(--accent,#1f6f50);color:#fff;border-radius:999px;padding:1px 9px}
+/* Quatre cartes secteur sur une seule ligne */
+.pd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.pd-cardh{display:flex;align-items:center;gap:6px;color:var(--accent,#1f6f50);margin-bottom:8px}
+.pd-cardh h3{margin:0;font-size:14px;color:var(--text,#1c2822);flex:1;min-width:0}
+.pd-count{font-size:12px;font-weight:700;background:var(--accent,#1f6f50);color:#fff;border-radius:999px;padding:1px 8px}
 
-.pd-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pd-col{min-width:0;border-left:1px solid var(--border,#d8d4c8);padding-left:10px}
-.pd-col:first-child{border-left:0;padding-left:0}
+/* Contenu d'une carte secteur : projets puis lieux, empilés pour tenir dans la largeur */
+.pd-deux{display:flex;flex-direction:column;gap:10px}
+.pd-col{min-width:0}
+.pd-col + .pd-col{border-top:1px solid var(--border,#d8d4c8);padding-top:8px}
 .pd-colt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3,#7a867f);margin-bottom:6px}
 .pd-vide{font-size:12.5px;color:var(--text-3,#7a867f);margin:0}
 
 .pd-projets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
-.pd-pnom{font-size:13px;font-weight:700}
+.pd-pnom{font-size:13px;font-weight:700;overflow-wrap:anywhere}
 
 .pd-grp{margin-bottom:6px}
 .pd-reg{font-size:11px;font-weight:700;color:var(--accent,#1f6f50);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
@@ -993,7 +995,7 @@ const CSS = `
 .leaflet-tooltip.pd-map-label{background:none;border:0;box-shadow:none;padding:0;margin:0;color:#14231c;font:600 12px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none}
 .leaflet-tooltip.pd-map-label::before{display:none}
 
+@media (max-width:1100px){.pd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.pd-quad{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.pd-grid{grid-template-columns:1fr}}
-@media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}.pd-suivi-grille{grid-template-columns:1fr}.pd-stats2,.pd-cmp-grid{grid-template-columns:1fr}}
+@media (max-width:560px){.pd-grid{grid-template-columns:1fr}.pd-suivi-grille{grid-template-columns:1fr}.pd-stats2,.pd-cmp-grid{grid-template-columns:1fr}}
 `;
