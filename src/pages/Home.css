@@ -1,428 +1,192 @@
-/* =====================================================
-   Accueil PADDI : texte à gauche (2/3), carte de Madagascar à droite (1/3).
-   Fond environnemental derrière les textes (voile léger pour la lisibilité).
-   Aucune bordure. Les 5 modules sont sur la carte, toujours visibles.
-   - Aucun défilement : la page tient dans l'écran (100dvh).
-   - Les couleurs suivent le thème clair/sombre (variables CSS).
-   ===================================================== */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
 
 :root {
-  --blue: #0b46ad;
-  --navy: #15335f;
-  --c-proj: #00838a;
-
-  --bg-bottom: #cfe6fb;
-  --veil-top: rgba(234, 245, 255, 0.8);
-  --veil-bottom: rgba(207, 230, 251, 0.9);
-  --surface: rgba(255, 255, 255, 0.82);
-  --text: #15335f;
-  --shadow: rgba(11, 70, 173, 0.22);
-
-  --region-fill: #0b46ad;
-  --region-fill-sel: #ffb400;
-  --region-stroke: #ffffff;
-  --sel-stroke: #ffb400;
+  --bg: #eef2f4;
+  --surface: #ffffff;
+  --ink: #13232e;
+  --muted: #546874;
+  --line: #d5dee3;
+  --accent: #0f6e7a;
+  --chrome: #0e2a3b;
+  --sel: #e8a317;
+  --region-line: #ffffff;
 }
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --blue: #5b9cff;
-    --navy: #dbe8ff;
-    --c-proj: #3fd0d6;
-    --bg-bottom: #13263f;
-    --veil-top: rgba(13, 27, 46, 0.84);
-    --veil-bottom: rgba(19, 38, 63, 0.92);
-    --surface: rgba(20, 36, 60, 0.86);
-    --text: #dbe8ff;
-    --shadow: rgba(0, 0, 0, 0.5);
-    --region-fill: #5b9cff;
-    --region-stroke: #0d1b2e;
+    --bg: #0b141b;
+    --surface: #12202a;
+    --ink: #e3edf2;
+    --muted: #9db1bd;
+    --line: #253946;
+    --accent: #1c8b98;
+    --chrome: #081a26;
   }
 }
 :root[data-theme="dark"] {
-  --blue: #5b9cff;
-  --navy: #dbe8ff;
-  --c-proj: #3fd0d6;
-  --bg-bottom: #13263f;
-  --veil-top: rgba(13, 27, 46, 0.84);
-  --veil-bottom: rgba(19, 38, 63, 0.92);
-  --surface: rgba(20, 36, 60, 0.86);
-  --text: #dbe8ff;
-  --shadow: rgba(0, 0, 0, 0.5);
-  --region-fill: #5b9cff;
-  --region-stroke: #0d1b2e;
+  --bg: #0b141b;
+  --surface: #12202a;
+  --ink: #e3edf2;
+  --muted: #9db1bd;
+  --line: #253946;
+  --accent: #1c8b98;
+  --chrome: #081a26;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-/* ---------- Page : fond environnemental, pas de défilement ---------- */
-.home-page {
+.home, .home * { box-sizing: border-box; }
+.home {
   height: 100vh;
   height: 100dvh;
-  overflow: hidden;
-  background-color: var(--bg-bottom);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  color: var(--text);
-}
-
-.stage {
-  height: 100%;
   display: grid;
-  gap: clamp(0.4rem, 1.2dvh, 0.8rem);
-  padding:
-    max(0.6rem, env(safe-area-inset-top))
-    max(0.8rem, env(safe-area-inset-right))
-    max(0.6rem, env(safe-area-inset-bottom))
-    max(0.8rem, env(safe-area-inset-left));
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: "header" "card" "map" "footer";
+  grid-template-columns: 250px minmax(0, 1fr) minmax(300px, 360px);
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas: "top top top" "rail map panel";
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 "IBM Plex Sans", system-ui, sans-serif;
 }
+.home button, .home select { font: inherit; cursor: pointer; }
+.home svg.lucide { width: 18px; height: 18px; flex-shrink: 0; }
+.home h1, .home h2, .home h3, .home p { margin: 0; }
+.home button:focus-visible, .home select:focus-visible { outline: 3px solid var(--sel); outline-offset: 2px; }
 
-/* ---------- Titre (une seule ligne) + langues ---------- */
-.home-header {
-  grid-area: header;
-  position: relative;
-  min-width: 0;
-}
-.home-title {
-  margin: 0;
-  font-weight: 700;
-  color: var(--blue);
-  line-height: 1.2;
-  font-size: clamp(0.95rem, 1.9vw, 2rem);
-  white-space: nowrap;
-}
-.home-title span { display: inline; }
-
-.lang {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  z-index: 2;
-  display: inline-flex;
-  padding: 4px;
-  gap: 4px;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: 0 6px 18px var(--shadow);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.lang button {
-  min-width: 44px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
-}
-.lang button:hover:not(.active) { background: rgba(255, 255, 255, 0.25); }
-.lang button:active { transform: scale(0.95); }
-.lang .active {
-  background: linear-gradient(180deg, #1a56bd 0%, #0b46ad 100%);
-  color: #fff;
-}
-
-/* ---------- Texte (2/3 de la largeur sur ordinateur) ---------- */
-.info-card {
-  grid-area: card;
-  min-height: 0;
-  width: 100%;
-  padding: 0.6rem 0.9rem;
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: clamp(0.7rem, 0.6rem + 0.3vw, 0.92rem);
-  line-height: 1.35;
-  font-weight: 500;
-  overflow: hidden;
-}
-.info-header { display: flex; align-items: center; gap: 8px; margin-bottom: 0.4em; }
-.info-icon {
-  width: 1.9em;
-  height: 1.9em;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--blue);
-  color: #fff;
-  font-weight: bold;
-}
-.info-card h2 {
-  margin: 0;
-  font-size: 1.15em;
-  line-height: 1.15;
-  font-weight: 700;
-  color: var(--blue);
-}
-.info-card p { margin: 0 0 0.35em; overflow-wrap: break-word; }
-.info-list { margin: 0.1em 0 0.35em; padding-left: 1.1em; }
-.info-list li { margin-bottom: 0.1em; }
-.info-card .bold { color: var(--blue); font-weight: 700; margin-bottom: 0; }
-
-/* ---------- Carte (1/3 de la largeur sur ordinateur) ---------- */
-.map-wrap {
-  grid-area: map;
-  position: relative;
-  min-height: 0;
-  border-radius: 1.1rem;
-  overflow: hidden;
-  box-shadow: 0 12px 34px var(--shadow);
-}
-.map-el {
-  position: absolute;
-  inset: 0;
-  background: var(--bg-bottom);
-}
-.map-el .leaflet-interactive { cursor: pointer; }
-.region-tip {
-  background: var(--surface);
-  color: var(--text);
-  border: none;
-  border-radius: 8px;
-  font-weight: 700;
-  box-shadow: none;
-}
-.region-tip::before { display: none; }
-
-.map-error {
-  position: absolute;
-  inset: 0;
-  z-index: 600;
-  display: grid;
-  place-content: center;
-  padding: 1rem;
-  text-align: center;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.85rem;
-}
-.map-error code { font-size: 0.8em; }
-
-/* Libellé central : « PADDI » ou le nom de la région cliquée */
-.paddi-wrap {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 500;
+/* Barre supérieure */
+.topbar {
+  grid-area: top;
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 20px);
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--chrome);
+  color: #fff;
 }
-.paddi-badge {
-  padding: 0.4em 1.1em;
-  border: none;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--blue);
-  font-size: 1.1rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  box-shadow: 0 6px 18px var(--shadow);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+.brand { font-size: 20px; letter-spacing: 0.04em; }
+.topbar h1 {
+  flex: 1;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid #ffffff40;
+  font-size: 15px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.paddi-badge.is-region {
-  background: var(--blue);
-  color: #fff;
-}
-.region-clear {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  box-shadow: 0 4px 12px var(--shadow);
 }
 
-/* Fonds de carte : Topographie et Satellite, en bas à droite */
-.basemaps {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  z-index: 500;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 3px;
-  max-width: calc(100% - 20px);
-  padding: 3px;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 6px 18px var(--shadow);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.basemaps button {
-  min-height: 30px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.basemaps .active {
-  background: var(--blue);
-  color: #fff;
-}
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; }
+.segmented button { padding: 3px 10px; border: 0; border-radius: 5px; background: transparent; color: inherit; font-size: 12px; font-weight: 600; }
+.segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.lang { border-color: #ffffff30; }
 
-/* ---------- Les 5 modules, placés en mer autour de Madagascar ---------- */
-.island {
-  position: absolute;
-  z-index: 450;
-  transform: translate(-50%, -50%);
+/* Navigation des modules */
+.rail {
+  grid-area: rail;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: 16px 10px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.rail h2 { padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.modules { display: flex; flex-direction: column; gap: 2px; }
+.module, .help button {
+  display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 0;
-  border: none;
+  gap: 10px;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: transform 0.2s ease;
+  color: var(--ink);
+  text-align: left;
 }
-.island:hover { transform: translate(-50%, -50%) scale(1.08); }
-.island:active { transform: translate(-50%, -50%) scale(0.96); }
-.island svg {
-  width: 38px;
-  height: 38px;
-  padding: 9px;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--blue);
-  box-shadow: 0 4px 12px var(--shadow);
-}
-.island.env svg { background: #2e8b57; }
-.island.eco svg { background: #b97f00; }
-.island.soc svg { background: #b5487a; }
-.island.cadre svg { background: #6a4fb3; }
-.island.proj svg { background: var(--c-proj); }
-.island span {
-  white-space: nowrap;
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--surface);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1.3;
-  box-shadow: 0 2px 6px var(--shadow);
-}
-
-/* ---------- Pied : Guide / Contact ---------- */
-.home-footer {
-  grid-area: footer;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  min-width: 0;
-}
-.bottoms {
-  display: flex;
-  gap: 0.6rem;
-}
-.bottom {
-  height: 46px;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0 1rem 0 0.4rem;
-  border: none;
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  box-shadow: 0 6px 16px var(--shadow);
-  transition: transform 0.2s ease;
-}
-.bottom:hover { transform: translateY(-2px); }
-.bottom:active { transform: scale(0.98); }
-.bottom svg {
-  width: 32px;
-  height: 32px;
+.module:hover, .help button:hover { background: var(--bg); }
+.module > svg:first-child {
+  width: 32px !important;
+  height: 32px !important;
   padding: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 7px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+}
+.module span { flex: 1; font-weight: 500; line-height: 1.3; }
+.module .chevron { color: var(--muted); }
+.help { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); display: flex; flex-direction: column; }
+
+/* Espace cartographique */
+.workspace { grid-area: map; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.toolbar label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.toolbar select { padding: 5px 8px; max-width: 240px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 400; }
+.map-wrap { position: relative; flex: 1; min-height: 0; isolation: isolate; }
+.map-el { position: absolute; inset: 0; background: var(--bg); }
+.coords {
+  position: absolute;
+  left: 140px;
+  bottom: 6px;
+  z-index: 500;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.coords:empty { display: none; }
+.region-tip { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+.map-error { position: absolute; inset: 0; z-index: 600; display: grid; place-content: center; padding: 24px; text-align: center; background: var(--surface); }
+
+/* Panneau latéral */
+.panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+.selection { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.selection h2 { font-size: 24px; line-height: 1.2; }
+.selection p { margin: 4px 0 12px; color: var(--muted); }
+.primary {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
   color: #fff;
-  background: var(--blue);
+  font-weight: 600 !important;
 }
-.bottom.contact svg { background: var(--c-proj); }
-.bottom strong { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.primary:hover { filter: brightness(1.1); }
+.panel article { overflow-y: auto; padding: 16px 18px; }
+.panel h3 { margin-bottom: 8px; font-size: 15px; }
+.panel article p { margin-bottom: 10px; }
+.panel article ul { margin: 0 0 10px; padding-left: 18px; }
+.panel article .closing { color: var(--accent); font-weight: 600; }
 
-button:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-
-/* ---------- Ordinateur / tablette : 2/3 texte, 1/3 carte ---------- */
-@media (min-width: 900px) {
-  .stage {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "header header"
-      "card map"
-      "footer footer";
-  }
-  .info-card {
-    align-self: stretch;
-    font-size: clamp(0.8rem, 0.6rem + 0.4vw, 1rem);
-    padding: 0.9rem 1.2rem;
-  }
+/* Tablette et petit ordinateur */
+@media (max-width: 1100px) {
+  .home { grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: 56px 65dvh auto; grid-template-areas: "top top" "rail map" "panel panel"; height: auto; min-height: 100dvh; }
 }
-
-/* ---------- Téléphone : tout empilé, sans défilement ---------- */
-@media (max-width: 899px) {
-  .home-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
-  }
-  .home-title {
-    white-space: normal;
-    font-size: clamp(0.95rem, 4.6vw, 1.3rem);
-  }
-  .lang {
-    position: static;
-    transform: none;
-  }
-  .info-card {
-    max-height: 34dvh;
-    font-size: 0.68rem;
-    line-height: 1.3;
-  }
-  .info-card h2 { font-size: 0.95em; }
-  .island svg { width: 30px; height: 30px; padding: 7px; }
-  .island span { font-size: 0.58rem; padding: 0 5px; }
-  .home-footer { justify-content: stretch; }
-  .bottoms { width: 100%; }
-  .bottom { flex: 1; height: 42px; justify-content: center; padding: 0 0.5rem; }
-  .basemaps button { padding: 0 8px; font-size: 11px; }
+/* Téléphone */
+@media (max-width: 700px) {
+  .home { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 60dvh auto auto; grid-template-areas: "top" "map" "rail" "panel"; }
+  .topbar { flex-wrap: wrap; justify-content: space-between; padding: 8px 12px; gap: 6px; }
+  .topbar h1 { order: 3; flex-basis: 100%; padding: 0; border: 0; white-space: normal; font-size: 13px; }
+  .rail { border: 0; }
+  .coords { display: none; }
 }
