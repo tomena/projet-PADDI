@@ -13,6 +13,9 @@ import { text } from "./homeText";
 import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
 import { chargerDonnees, type Donnees } from "../lib/zonesDonnees";
 import { norm } from "../lib/alias";
+import { chargerLocalisation, pointsDansZone, correspond } from "../lib/localisation";
+import { chargerEducation, ecolesDansZone } from "../lib/education";
+import { usePopulation, PopulationBandeau } from "./Population";
 import "./Home.css";
 
 // Contenu du panneau de texte selon la région choisie.
@@ -60,13 +63,9 @@ const UI = {
 
 /* ===================== SOURCES DES CHIFFRES DE LA RÉGION ===================== */
 
-// Chemins et formats des fichiers. Population, santé et éducation sont à confirmer
-// avec vos fichiers réels : tant qu'ils ne correspondent pas, la pop-up affiche « Non disponible ».
 const SOURCES = {
-  economie: "/data/Base_Economie.geojson",     // features avec properties.type, region, district, commune
-  population: "/data/Base_Population.json",    // tableau : { region, total, hommes, femmes, enfants }
-  sante: "/data/Base_Sante.geojson",           // features avec properties.region
-  education: "/data/Base_Education.geojson",   // features avec properties.region
+  economie: "/data/Base_Economie.geojson",   // features avec properties.type, region, district, commune
+  sante: "/data/formations-sante.json",      // { hopitaux: [{ region, district, ... }], csb: [{ region, district, commune, ... }] }
 };
 
 const TYPES_ETABLISSEMENTS = ["entreprise", "commerce", "artisan", "cooperative", "transformation", "finance", "logistique", "entrepot"];
@@ -89,13 +88,13 @@ const regionName = (f?: Feature): string => f?.properties?.name ?? "Région";
 type Feat = { properties: Record<string, any>; geometry: { type: string; coordinates: any } };
 
 type Stats = {
-  population: { total: number | null; hommes: number | null; femmes: number | null; enfants: number | null } | null;
   districts: number | null;
   communes: number | null;
   etablissements: number | null;
   marches: number | null;
   projets: number | null;
   sante: number | null;
+  pharmacies: number | null;
   education: number | null;
 };
 
@@ -191,15 +190,20 @@ const nombreOuNull = (v: unknown): number | null => {
 /** Calcule les chiffres clés d'une région. Chaque source qui échoue donne « Non disponible ». */
 async function calculerStats(region: string): Promise<Stats> {
   const reg = norm(region);
-  const [geo, communesAll, eco, donnees, pop, sante, edu] = await Promise.all([
+  const memeRegion = (v: unknown) => {
+    const s = String(v ?? "");
+    return norm(s) === reg || correspond(s, region);
+  };
+
+  const [geo, communesAll, eco, donnees, sante, loc, edu] = await Promise.all([
     lireGeoLocale().catch(() => null),
     lireCommunes().catch(() => null),
     fetchJSON(SOURCES.economie).catch(() => null),
     chargerDonnees().catch(() => null),
-    fetchJSON(SOURCES.population).catch(() => null),
     fetchJSON(SOURCES.sante).catch(() => null),
-    fetchJSON(SOURCES.education).catch(() => null),
-  ]) as [Feat[] | null, Feat[] | null, any, Donnees | null, any, any, any];
+    chargerLocalisation().catch(() => null),
+    chargerEducation().catch(() => null),
+  ]) as [Feat[] | null, Feat[] | null, any, Donnees | null, any, any[] | null, any[] | null];
 
   const regFeat = geo?.find((f) => isRegion(f.properties ?? {}) && norm(f.properties?.name) === reg) ?? null;
 
@@ -216,58 +220,57 @@ async function calculerStats(region: string): Promise<Stats> {
   const compter = (rows: any[] | undefined | null, pred: (p: Record<string, any>) => boolean): number | null =>
     rows ? rows.filter((f) => pred(f.properties ?? f)).length : null;
 
-  const etablissements = compter(eco?.features, (p) => norm(p.region) === reg && TYPES_ETABLISSEMENTS.includes(p.type));
-  const marches = compter(eco?.features, (p) => norm(p.region) === reg && TYPES_MARCHES.includes(p.type));
-  const santeN = compter(sante?.features, (p) => norm(p.region) === reg);
-  const educationN = compter(edu?.features, (p) => norm(p.region) === reg);
+  const etablissements = compter(eco?.features, (p) => memeRegion(p.region) && TYPES_ETABLISSEMENTS.includes(p.type));
+  const marches = compter(eco?.features, (p) => memeRegion(p.region) && TYPES_MARCHES.includes(p.type));
 
-  let population: Stats["population"] = null;
-  const ligne = Array.isArray(pop) ? pop.find((r: any) => norm(r.region) === reg) : undefined;
-  if (ligne) {
-    population = {
-      total: nombreOuNull(ligne.total),
-      hommes: nombreOuNull(ligne.hommes),
-      femmes: nombreOuNull(ligne.femmes),
-      enfants: nombreOuNull(ligne.enfants),
-    };
-  }
-
-  const projets = donnees
-    ? new Set(donnees.lignes.filter((l) => norm(l.region) === reg).map((l) => l.projetId)).size
+  // Hôpitaux (CHU, CHRR, CHRD) et centres de santé (CSB1, CSB2), comme dans le panneau Social
+  const santeN = sante
+    ? (sante.hopitaux ?? []).filter((h: any) => memeRegion(h.region)).length +
+      (sante.csb ?? []).filter((c: any) => memeRegion(c.region)).length
     : null;
 
-  return { population, districts, communes, etablissements, marches, projets, sante: santeN, education: educationN };
+  // Pharmacies : base de localisation, comme dans le panneau Social
+  const pharmacies = loc
+    ? pointsDansZone(loc as any, { region, district: null, commune: null }).filter((p) => p.categorie === "pharmacie").length
+    : null;
+
+  // Tous les établissements scolaires de la région, comme dans le panneau Social
+  const education = edu
+    ? ecolesDansZone(edu as any, { region, district: null, commune: null }).length
+    : null;
+
+  const projets = donnees
+    ? new Set(donnees.lignes.filter((l) => memeRegion(l.region)).map((l) => l.projetId)).size
+    : null;
+
+  return { districts, communes, etablissements, marches, projets, sante: santeN, pharmacies, education };
 }
 
 /* ----- Libellés des chiffres ----- */
 
 const STAT_LABELS: Record<string, Record<string, string>> = {
   fr: {
-    titre: "Chiffres clés", population: "Population", districts: "Districts", communes: "Communes",
+    titre: "Chiffres clés", districts: "Districts", communes: "Communes",
     etablissements: "Entreprises & établissements", marches: "Marchés renseignés", projets: "Projets d'intervention",
-    sante: "Structures de santé", education: "Établissements scolaires",
-    hommes: "Hommes", femmes: "Femmes", enfants: "Enfants (moins de 15 ans)",
+    sante: "Hôpitaux & centres de santé", pharmacies: "Pharmacies", education: "Établissements scolaires",
     na: "Non disponible",
   },
   en: {
-    titre: "Key figures", population: "Population", districts: "Districts", communes: "Communes",
+    titre: "Key figures", districts: "Districts", communes: "Communes",
     etablissements: "Businesses & establishments", marches: "Markets recorded", projets: "Intervention projects",
-    sante: "Health facilities", education: "Schools",
-    hommes: "Men", femmes: "Women", enfants: "Children (under 15)",
+    sante: "Hospitals & health centres", pharmacies: "Pharmacies", education: "Schools",
     na: "Not available",
   },
   de: {
-    titre: "Kennzahlen", population: "Bevölkerung", districts: "Distrikte", communes: "Gemeinden",
+    titre: "Kennzahlen", districts: "Distrikte", communes: "Gemeinden",
     etablissements: "Unternehmen & Einrichtungen", marches: "Erfasste Märkte", projets: "Interventionsprojekte",
-    sante: "Gesundheitseinrichtungen", education: "Schulen",
-    hommes: "Männer", femmes: "Frauen", enfants: "Kinder (unter 15)",
+    sante: "Krankenhäuser & Gesundheitszentren", pharmacies: "Apotheken", education: "Schulen",
     na: "Nicht verfügbar",
   },
   mg: {
-    titre: "Angona fototra", population: "Mponina", districts: "Distrika", communes: "Kaominina",
+    titre: "Angona fototra", districts: "Distrika", communes: "Kaominina",
     etablissements: "Orinasa & fandaharana", marches: "Tsena voarakitra", projets: "Tetik'asa miasa",
-    sante: "Toeram-pitsaboana", education: "Sekolin'ny fianarana",
-    hommes: "Lehilahy", femmes: "Vehivavy", enfants: "Ankizy (latsa-15 taona)",
+    sante: "Hopitaly & toeram-pitsaboana", pharmacies: "Farmasia", education: "Sekolin'ny fianarana",
     na: "Tsy misy angona",
   },
 };
@@ -281,6 +284,8 @@ type WikiPage = { title: string; extract?: string };
 
 function RegionStats({ region, lang }: { region: string; lang: string }) {
   const [stats, setStats] = useState<Stats | null>(null);
+  // Population RGPH3 : même hook et même bandeau que le panneau Social
+  const pop = usePopulation({ region, district: null, commune: null });
 
   useEffect(() => {
     let annule = false;
@@ -294,17 +299,16 @@ function RegionStats({ region, lang }: { region: string; lang: string }) {
   }, [region]);
 
   const L = STAT_LABELS[lang] ?? STAT_LABELS.fr;
-  const fmt = (n: number | null | undefined) => (n === null || n === undefined ? L.na : n.toLocaleString("fr-FR"));
 
   const items: { label: string; value: number | null }[] = stats
     ? [
-        { label: L.population, value: stats.population?.total ?? null },
         { label: L.districts, value: stats.districts },
         { label: L.communes, value: stats.communes },
         { label: L.etablissements, value: stats.etablissements },
         { label: L.marches, value: stats.marches },
         { label: L.projets, value: stats.projets },
         { label: L.sante, value: stats.sante },
+        { label: L.pharmacies, value: stats.pharmacies },
         { label: L.education, value: stats.education },
       ]
     : [];
@@ -312,6 +316,9 @@ function RegionStats({ region, lang }: { region: string; lang: string }) {
   return (
     <div className="region-stats">
       <h3>{L.titre}</h3>
+      <div className="region-pop">
+        <PopulationBandeau pop={pop} />
+      </div>
       {!stats && <p className="region-muted">…</p>}
       {stats && (
         <div className="region-stats-grid">
@@ -322,11 +329,6 @@ function RegionStats({ region, lang }: { region: string; lang: string }) {
             </div>
           ))}
         </div>
-      )}
-      {stats?.population && (
-        <p className="region-sub">
-          {L.hommes} : {fmt(stats.population.hommes)} · {L.femmes} : {fmt(stats.population.femmes)} · {L.enfants} : {fmt(stats.population.enfants)}
-        </p>
       )}
     </div>
   );
