@@ -29,10 +29,9 @@ const ROUTES = {
   projets: "/dashboard/zones-brulees",
 };
 
-// Fichier GeoJSON des régions (dans public/data/, servi à /data/)
+// Fichier GeoJSON (dans public/data/, servi à /data/)
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
-// Filtre : ne garder que les régions, pas les 114 districts.
-// Hypothèse (convention OpenStreetMap) : admin_level 4 = région. À adapter si ton fichier diffère.
+// Ne garder que les régions : admin_type = « région » (insensible à la casse et aux accents)
 const REGION_FILTER = (p) =>
   String(p.admin_type ?? "")
     .normalize("NFD")
@@ -64,11 +63,20 @@ const BASEMAPS = {
   },
 };
 
-// Emprise approximative de Madagascar [[sud, ouest], [nord, est]]
-const MADA_BOUNDS = [
-  [-25.8, 42.9],
-  [-11.8, 50.9],
+// Emprise de la carte [[sud, ouest], [nord, est]] : Madagascar + mer autour
+const MAP_BOUNDS = [
+  [-26.5, 38.8],
+  [-10.8, 55.5],
 ];
+
+// Position géographique de chaque module, en pleine mer, autour de l'île [lat, lng]
+const ANCHORS = {
+  environnement: [-13.2, 43.4], // nord-ouest, canal du Mozambique (nord)
+  societe: [-18.4, 40.4], // canal du Mozambique
+  economie: [-24.9, 42.4], // sud-ouest
+  cadre: [-16.6, 52.8], // océan Indien (est)
+  projets: [-22.6, 52.4], // océan Indien (sud-est)
+};
 
 // Lit une variable CSS du thème (les couleurs de la carte suivent le thème)
 function cssVar(name, fallback) {
@@ -82,12 +90,13 @@ function regionName(feature) {
   return p[REGION_NAME_PROP] ?? "Région";
 }
 
-function MadagascarMap({ region, onSelect, basemap }) {
+function MadagascarMap({ region, onSelect, basemap, islands, onOpen }) {
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const tileRef = useRef(null);
   const geoRef = useRef(null);
   const [loadError, setLoadError] = useState(null);
+  const [pos, setPos] = useState({});
 
   // Refs pour que les callbacks Leaflet voient toujours la dernière valeur
   const selectRef = useRef(onSelect);
@@ -119,11 +128,25 @@ function MadagascarMap({ region, onSelect, basemap }) {
       attributionControl: true,
       minZoom: 5,
       maxZoom: 10,
-      maxBounds: L.latLngBounds(MADA_BOUNDS).pad(0.25),
+      maxBounds: L.latLngBounds(MAP_BOUNDS).pad(0.2),
     });
-    map.fitBounds(MADA_BOUNDS, { padding: [10, 10] });
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+    map.fitBounds(MAP_BOUNDS, { padding: [8, 8] });
+    L.control.zoom({ position: "topright" }).addTo(map);
     mapRef.current = map;
+
+    // Place chaque module à sa position géographique (recalculée à chaque déplacement)
+    const project = () => {
+      const size = map.getSize();
+      const next = {};
+      for (const [key, [lat, lng]] of Object.entries(ANCHORS)) {
+        const p = map.latLngToContainerPoint([lat, lng]);
+        const visible = p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y;
+        next[key] = { x: p.x, y: p.y, visible };
+      }
+      setPos(next);
+    };
+    map.on("move zoom resize", project);
+    project();
 
     // Le conteneur change de taille (layout, rotation) : Leaflet doit recalculer
     const ro = new ResizeObserver(() => map.invalidateSize());
@@ -142,7 +165,7 @@ function MadagascarMap({ region, onSelect, basemap }) {
           features: (data.features || []).filter((f) => REGION_FILTER(f.properties || {})),
         };
         if (regions.features.length === 0) {
-          throw new Error("aucune région après le filtre (vérifie REGION_FILTER / admin_level)");
+          throw new Error("aucune région après le filtre (vérifie admin_type)");
         }
         const layer = L.geoJSON(regions, {
           style: styleFor,
@@ -170,6 +193,7 @@ function MadagascarMap({ region, onSelect, basemap }) {
     return () => {
       cancelled = true;
       ro.disconnect();
+      map.off("move zoom resize", project);
       map.remove();
       mapRef.current = null;
       tileRef.current = null;
@@ -198,11 +222,29 @@ function MadagascarMap({ region, onSelect, basemap }) {
   return (
     <>
       <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />
+
+      {islands.map(({ key, cls, Icon, label }) => {
+        const p = pos[key];
+        if (!p || !p.visible) return null;
+        return (
+          <button
+            key={key}
+            type="button"
+            className={`island ${cls}`}
+            style={{ left: p.x, top: p.y }}
+            onClick={() => onOpen(key)}
+          >
+            <Icon strokeWidth={2.2} aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        );
+      })}
+
       {loadError && (
         <div className="map-error" role="alert">
           Carte des régions indisponible : {loadError}.
           <br />
-          Vérifie le fichier <code>public/data/madagascar-regions.geojson</code>.
+          Vérifie le fichier <code>public/data/24_Region_114_district_Mada.geojson</code>.
         </div>
       )}
     </>
@@ -231,13 +273,13 @@ export default function Home() {
     });
   };
 
-  // Les 5 modules sont disposés comme les îles éparses de Madagascar (position schématique, en %)
+  // Les 5 modules, placés en mer autour de Madagascar (voir ANCHORS)
   const islands = [
-    { key: "cadre", cls: "cadre", Icon: Landmark, label: t.cadre, x: 6, y: 68, labelPos: "top" },
-    { key: "societe", cls: "soc", Icon: HeartHandshake, label: t.soc, x: 14, y: 74, labelPos: "bottom" },
-    { key: "economie", cls: "eco", Icon: Wallet, label: t.eco, x: 32, y: 48, labelPos: "bottom" },
-    { key: "environnement", cls: "env", Icon: Leaf, label: t.env, x: 56, y: 20, labelPos: "bottom" },
-    { key: "projets", cls: "proj", Icon: Rocket, label: t.projet, x: 92, y: 40, labelPos: "bottom" },
+    { key: "cadre", cls: "cadre", Icon: Landmark, label: t.cadre },
+    { key: "projets", cls: "proj", Icon: Rocket, label: t.projet },
+    { key: "societe", cls: "soc", Icon: HeartHandshake, label: t.soc },
+    { key: "economie", cls: "eco", Icon: Wallet, label: t.eco },
+    { key: "environnement", cls: "env", Icon: Leaf, label: t.env },
   ];
 
   return (
@@ -289,7 +331,13 @@ export default function Home() {
         </article>
 
         <section className="map-wrap">
-          <MadagascarMap region={region} onSelect={setRegion} basemap={basemap} />
+          <MadagascarMap
+            region={region}
+            onSelect={setRegion}
+            basemap={basemap}
+            islands={islands}
+            onOpen={open}
+          />
 
           <div className="paddi-wrap">
             <button
@@ -328,22 +376,6 @@ export default function Home() {
         </section>
 
         <footer className="home-footer">
-          <nav className="islands" aria-label="Modules">
-            <div className="sea" aria-hidden="true" />
-            {islands.map(({ key, cls, Icon, label, x, y, labelPos }) => (
-              <button
-                key={key}
-                type="button"
-                className={`island ${cls} label-${labelPos}`}
-                style={{ left: `${x}%`, top: `${y}%` }}
-                onClick={() => open(key)}
-              >
-                <Icon strokeWidth={2.2} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
-
           <div className="bottoms">
             <button type="button" className="bottom guide" onClick={() => open("guide")}>
               <BookOpen aria-hidden="true" />
