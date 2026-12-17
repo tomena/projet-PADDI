@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Feature } from "geojson";
 import { useNavigate } from "react-router-dom";
 import L from "leaflet";
@@ -207,17 +207,13 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark }: 
   );
 }
 
-// Fiche Wikipédia : extrait d'introduction, photo et lien vers l'article complet
+// Pop-up d'information sur la région : texte d'introduction uniquement
 const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
-const WIKI_LIEN: Record<string, string> = {
-  fr: "Lire la suite sur Wikipédia",
-  en: "Read more on Wikipedia",
-  de: "Weiterlesen auf Wikipedia",
-  mg: "Vakio bebe kokoa ao amin'ny Wikipedia",
-};
-type WikiPage = { title: string; extract?: string; thumbnail?: { source: string }; fullurl?: string };
+const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
+const FERMER_LABEL: Record<string, string> = { fr: "Fermer", en: "Close", de: "Schließen", mg: "Hidio" };
+type WikiPage = { title: string; extract?: string };
 
-function RegionWiki({ region, lang }: { region: string; lang: string }) {
+function RegionPopup({ region, lang, onClose }: { region: string; lang: string; onClose: () => void }) {
   const [page, setPage] = useState<WikiPage | null>(null);
   const [etat, setEtat] = useState<"chargement" | "ok" | "erreur">("chargement");
 
@@ -230,13 +226,10 @@ function RegionWiki({ region, lang }: { region: string; lang: string }) {
       generator: "search",
       gsrsearch: `${region} région Madagascar`,
       gsrlimit: "1",
-      prop: "extracts|pageimages|info",
+      prop: "extracts",
       exintro: "1",
       explaintext: "1",
-      exsentences: "5",
-      piprop: "thumbnail",
-      pithumbsize: "480",
-      inprop: "url",
+      exsentences: "6",
       format: "json",
       origin: "*",
     });
@@ -261,18 +254,26 @@ function RegionWiki({ region, lang }: { region: string; lang: string }) {
     };
   }, [region, lang]);
 
-  if (etat === "chargement") return <div className="wiki-card wiki-loading">…</div>;
-  if (etat === "erreur" || !page) return null;
+  // Fermeture avec la touche Échap
+  useEffect(() => {
+    const surToucheEchap = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", surToucheEchap);
+    return () => window.removeEventListener("keydown", surToucheEchap);
+  }, [onClose]);
+
   return (
-    <div className="wiki-card">
-      {page.thumbnail?.source && <img src={page.thumbnail.source} alt={page.title} />}
-      <h3>{page.title}</h3>
-      <p>{page.extract}</p>
-      {page.fullurl && (
-        <a href={page.fullurl} target="_blank" rel="noopener noreferrer">
-          {WIKI_LIEN[lang] ?? WIKI_LIEN.fr}
-        </a>
-      )}
+    <div className="region-overlay" onClick={onClose}>
+      <div className="region-popup" role="dialog" aria-modal="true" aria-label={region} onClick={(e) => e.stopPropagation()}>
+        <div className="region-popup-head">
+          <h2>{region}</h2>
+          <button type="button" className="region-close" onClick={onClose} aria-label={FERMER_LABEL[lang] ?? FERMER_LABEL.fr}>×</button>
+        </div>
+        {etat === "chargement" && <p className="region-muted">…</p>}
+        {etat === "erreur" && <p className="region-muted">Informations indisponibles pour le moment.</p>}
+        {etat === "ok" && page && <p>{page.extract}</p>}
+      </div>
     </div>
   );
 }
@@ -289,6 +290,17 @@ export default function Home() {
     memoriserRegion(region);
   }, [region]);
   const [names, setNames] = useState<string[]>([]);
+  // La pop-up s'ouvre à chaque nouvelle région choisie (pas au premier affichage)
+  const [popupOuvert, setPopupOuvert] = useState(false);
+  const premierRendu = useRef(true);
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    setPopupOuvert(region !== null);
+  }, [region]);
+  const fermerPopup = useCallback(() => setPopupOuvert(false), []);
   const [recadrage, setRecadrage] = useState(0);
   const [basemap, setBasemap] = useState<Fond>(dark ? "sat" : "topo");
   const contenu = contenuPour(t, region, lang);
@@ -378,7 +390,6 @@ export default function Home() {
 
       <aside className="panel">
         {/* key : le texte revient en haut à chaque changement de région */}
-        {region && <RegionWiki region={region} lang={lang} />}
         {(!region || REGIONS[region]?.[lang]) && <article key={region ?? "tout"}>
           <h3>{contenu.titre}</h3>
           {contenu.blocs.map((bloc, i) =>
@@ -391,11 +402,15 @@ export default function Home() {
         <div className="selection" aria-live="polite">
           <h2>{region ?? "Madagascar"}</h2>
           <p>{ui.hint}</p>
+          <button type="button" className="secondary" disabled={!region} onClick={() => setPopupOuvert(true)}>
+            {INFO_LABEL[lang] ?? INFO_LABEL.fr}
+          </button>
           <button type="button" className="primary" onClick={() => open("paddi")}>
             <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
           </button>
         </div>
       </aside>
+      {region && popupOuvert && <RegionPopup region={region} lang={lang} onClose={fermerPopup} />}
     </div>
   );
 }
