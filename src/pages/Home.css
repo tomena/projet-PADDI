@@ -208,3 +208,17 @@
   .home .map-wrap .leaflet-right { margin-right: 266px; }
   .home .coords { left: calc(max(400px, 36%) + 160px); }
 }
+
+/* Modules à gauche, texte à côté, Madagascar à droite */
+.home .region-label { background: var(--surface); color: var(--ink); border: 2px solid var(--sel); border-radius: 8px; padding: 3px 10px; font-weight: 700; font-size: 14px; }
+.home .region-label::before { display: none; }
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .home { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "top top" "map map" "tools tools" "rail panel"; }
+}
+@media (min-width: 1101px) {
+  .home { --texte: clamp(340px, 28vw, 420px); grid-template-columns: 220px var(--texte) minmax(0, 1fr); grid-template-areas: "top top top" "rail panel map"; }
+  .home .map-wrap .leaflet-left { margin-left: calc(var(--texte) + 250px); }
+  .home .map-wrap .leaflet-right { margin-right: 10px; }
+  .home .coords { left: calc(var(--texte) + 390px); }
+}
