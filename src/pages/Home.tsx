@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { text } from "./homeText";
 import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
+import { chargerDonnees, type Donnees } from "../lib/zonesDonnees";
+import { norm } from "../lib/alias";
 import "./Home.css";
 
 // Contenu du panneau de texte selon la région choisie.
@@ -56,16 +58,351 @@ const UI = {
   mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", reset: "Avereno" },
 };
 
+/* ===================== SOURCES DES CHIFFRES DE LA RÉGION ===================== */
+
+// Chemins et formats des fichiers. Population, santé et éducation sont à confirmer
+// avec vos fichiers réels : tant qu'ils ne correspondent pas, la pop-up affiche « Non disponible ».
+const SOURCES = {
+  economie: "/data/Base_Economie.geojson",     // features avec properties.type, region, district, commune
+  population: "/data/Base_Population.json",    // tableau : { region, total, hommes, femmes, enfants }
+  sante: "/data/Base_Sante.geojson",           // features avec properties.region
+  education: "/data/Base_Education.geojson",   // features avec properties.region
+};
+
+const TYPES_ETABLISSEMENTS = ["entreprise", "commerce", "artisan", "cooperative", "transformation", "finance", "logistique", "entrepot"];
+const TYPES_MARCHES = ["marche_communal", "marche_regional"];
+
+const GH = "wmgeolab/geoBoundaries";
+const REV = "9469f09";
+const CHEMIN_ADM3 = `releaseData/gbOpen/MDG/ADM3/geoBoundaries-MDG-ADM3_simplified.geojson`;
+const SOURCES_COMMUNES = [
+  `https://media.githubusercontent.com/media/${GH}/${REV}/${CHEMIN_ADM3}`,
+  `https://raw.githubusercontent.com/${GH}/${REV}/${CHEMIN_ADM3}`,
+  `https://cdn.jsdelivr.net/gh/${GH}@${REV}/${CHEMIN_ADM3}`,
+];
+
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
 const isRegion = (p: Record<string, unknown> = {}) =>
   String(p.admin_type ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "region";
 const regionName = (f?: Feature): string => f?.properties?.name ?? "Région";
 
-const esri = (layer: string) =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/${layer}/MapServer/tile/{z}/{y}/{x}`;
+type Feat = { properties: Record<string, any>; geometry: { type: string; coordinates: any } };
+
+type Stats = {
+  population: { total: number | null; hommes: number | null; femmes: number | null; enfants: number | null } | null;
+  districts: number | null;
+  communes: number | null;
+  etablissements: number | null;
+  marches: number | null;
+  projets: number | null;
+  sante: number | null;
+  education: number | null;
+};
+
+/* ----- Géométrie : même test que la page Analyse territoriale ----- */
+
+const polygones = (f: Feat): number[][][][] => {
+  if (f.geometry.type === "Polygon") return [f.geometry.coordinates];
+  if (f.geometry.type === "MultiPolygon") return f.geometry.coordinates;
+  return [];
+};
+
+function dansAnneau(x: number, y: number, anneau: number[][]): boolean {
+  let dedans = false;
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    if (anneau[i][1] > y !== anneau[j][1] > y &&
+        x < ((anneau[j][0] - anneau[i][0]) * (y - anneau[i][1])) / (anneau[j][1] - anneau[i][1]) + anneau[i][0]) {
+      dedans = !dedans;
+    }
+  }
+  return dedans;
+}
+
+const dansFeature = (x: number, y: number, f: Feat) =>
+  polygones(f).some((p) => dansAnneau(x, y, p[0]) && !p.slice(1).some((h) => dansAnneau(x, y, h)));
+
+/** Centre approximatif : moyenne des sommets du plus grand contour. */
+function centre(f: Feat): [number, number] | null {
+  const ps = polygones(f);
+  if (!ps.length) return null;
+  const anneau = [...ps].sort((a, b) => b[0].length - a[0].length)[0][0];
+  const n = anneau.length || 1;
+  return [anneau.reduce((s, p) => s + p[0], 0) / n, anneau.reduce((s, p) => s + p[1], 0) / n];
+}
+
+const compterDans = (feats: Feat[], region: Feat): number =>
+  feats.filter((f) => {
+    const c = centre(f);
+    return !!c && dansFeature(c[0], c[1], region);
+  }).length;
+
+/* ----- Chargement (une seule fois par fichier) ----- */
+
+let cacheGeoLocale: Promise<Feat[]> | null = null;
+const lireGeoLocale = () => {
+  if (!cacheGeoLocale) {
+    cacheGeoLocale = fetch(REGION_GEOJSON)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((j) => (j.features ?? []) as Feat[]);
+    cacheGeoLocale.catch(() => (cacheGeoLocale = null));
+  }
+  return cacheGeoLocale;
+};
+
+let cacheCommunes: Promise<Feat[]> | null = null;
+const lireCommunes = () => {
+  if (!cacheCommunes) {
+    cacheCommunes = (async () => {
+      for (const url of SOURCES_COMMUNES) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) continue;
+          const texte = await r.text();
+          if (texte.startsWith("version https://git-lfs")) continue;
+          const j = JSON.parse(texte);
+          const feats = ((j.features ?? []) as Feat[]).filter((f) => f?.geometry && /Polygon/.test(f.geometry.type));
+          if (feats.length) return feats;
+        } catch {
+          /* miroir suivant */
+        }
+      }
+      throw new Error("communes indisponibles");
+    })();
+    cacheCommunes.catch(() => (cacheCommunes = null));
+  }
+  return cacheCommunes;
+};
+
+const fetchJSON = async (url: string): Promise<any> => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url);
+  return r.json();
+};
+
+const nombreOuNull = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Calcule les chiffres clés d'une région. Chaque source qui échoue donne « Non disponible ». */
+async function calculerStats(region: string): Promise<Stats> {
+  const reg = norm(region);
+  const [geo, communesAll, eco, donnees, pop, sante, edu] = await Promise.all([
+    lireGeoLocale().catch(() => null),
+    lireCommunes().catch(() => null),
+    fetchJSON(SOURCES.economie).catch(() => null),
+    chargerDonnees().catch(() => null),
+    fetchJSON(SOURCES.population).catch(() => null),
+    fetchJSON(SOURCES.sante).catch(() => null),
+    fetchJSON(SOURCES.education).catch(() => null),
+  ]) as [Feat[] | null, Feat[] | null, any, Donnees | null, any, any, any];
+
+  const regFeat = geo?.find((f) => isRegion(f.properties ?? {}) && norm(f.properties?.name) === reg) ?? null;
+
+  const districtsAll = geo?.filter((f) => {
+    const p = f.properties ?? {};
+    const niveau = String(p.admin_leve ?? p.admin_level ?? "");
+    const type = String(p.admin_type ?? "").toLowerCase();
+    return niveau ? niveau === "6" : type.startsWith("dist");
+  }) ?? null;
+
+  const districts = regFeat && districtsAll ? compterDans(districtsAll, regFeat) : null;
+  const communes = regFeat && communesAll ? compterDans(communesAll, regFeat) : null;
+
+  const compter = (rows: any[] | undefined | null, pred: (p: Record<string, any>) => boolean): number | null =>
+    rows ? rows.filter((f) => pred(f.properties ?? f)).length : null;
+
+  const etablissements = compter(eco?.features, (p) => norm(p.region) === reg && TYPES_ETABLISSEMENTS.includes(p.type));
+  const marches = compter(eco?.features, (p) => norm(p.region) === reg && TYPES_MARCHES.includes(p.type));
+  const santeN = compter(sante?.features, (p) => norm(p.region) === reg);
+  const educationN = compter(edu?.features, (p) => norm(p.region) === reg);
+
+  let population: Stats["population"] = null;
+  const ligne = Array.isArray(pop) ? pop.find((r: any) => norm(r.region) === reg) : undefined;
+  if (ligne) {
+    population = {
+      total: nombreOuNull(ligne.total),
+      hommes: nombreOuNull(ligne.hommes),
+      femmes: nombreOuNull(ligne.femmes),
+      enfants: nombreOuNull(ligne.enfants),
+    };
+  }
+
+  const projets = donnees
+    ? new Set(donnees.lignes.filter((l) => norm(l.region) === reg).map((l) => l.projetId)).size
+    : null;
+
+  return { population, districts, communes, etablissements, marches, projets, sante: santeN, education: educationN };
+}
+
+/* ----- Libellés des chiffres ----- */
+
+const STAT_LABELS: Record<string, Record<string, string>> = {
+  fr: {
+    titre: "Chiffres clés", population: "Population", districts: "Districts", communes: "Communes",
+    etablissements: "Entreprises & établissements", marches: "Marchés renseignés", projets: "Projets d'intervention",
+    sante: "Structures de santé", education: "Établissements scolaires",
+    hommes: "Hommes", femmes: "Femmes", enfants: "Enfants (moins de 15 ans)",
+    na: "Non disponible",
+  },
+  en: {
+    titre: "Key figures", population: "Population", districts: "Districts", communes: "Communes",
+    etablissements: "Businesses & establishments", marches: "Markets recorded", projets: "Intervention projects",
+    sante: "Health facilities", education: "Schools",
+    hommes: "Men", femmes: "Women", enfants: "Children (under 15)",
+    na: "Not available",
+  },
+  de: {
+    titre: "Kennzahlen", population: "Bevölkerung", districts: "Distrikte", communes: "Gemeinden",
+    etablissements: "Unternehmen & Einrichtungen", marches: "Erfasste Märkte", projets: "Interventionsprojekte",
+    sante: "Gesundheitseinrichtungen", education: "Schulen",
+    hommes: "Männer", femmes: "Frauen", enfants: "Kinder (unter 15)",
+    na: "Nicht verfügbar",
+  },
+  mg: {
+    titre: "Angona fototra", population: "Mponina", districts: "Distrika", communes: "Kaominina",
+    etablissements: "Orinasa & fandaharana", marches: "Tsena voarakitra", projets: "Tetik'asa miasa",
+    sante: "Toeram-pitsaboana", education: "Sekolin'ny fianarana",
+    hommes: "Lehilahy", femmes: "Vehivavy", enfants: "Ankizy (latsa-15 taona)",
+    na: "Tsy misy angona",
+  },
+};
+
+/* ----- Pop-up : chiffres clés + texte d'introduction ----- */
+
+const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
+const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
+const FERMER_LABEL: Record<string, string> = { fr: "Fermer", en: "Close", de: "Schließen", mg: "Hidio" };
+type WikiPage = { title: string; extract?: string };
+
+function RegionStats({ region, lang }: { region: string; lang: string }) {
+  const [stats, setStats] = useState<Stats | null>(null);
+
+  useEffect(() => {
+    let annule = false;
+    setStats(null);
+    calculerStats(region).then((s) => {
+      if (!annule) setStats(s);
+    });
+    return () => {
+      annule = true;
+    };
+  }, [region]);
+
+  const L = STAT_LABELS[lang] ?? STAT_LABELS.fr;
+  const fmt = (n: number | null | undefined) => (n === null || n === undefined ? L.na : n.toLocaleString("fr-FR"));
+
+  const items: { label: string; value: number | null }[] = stats
+    ? [
+        { label: L.population, value: stats.population?.total ?? null },
+        { label: L.districts, value: stats.districts },
+        { label: L.communes, value: stats.communes },
+        { label: L.etablissements, value: stats.etablissements },
+        { label: L.marches, value: stats.marches },
+        { label: L.projets, value: stats.projets },
+        { label: L.sante, value: stats.sante },
+        { label: L.education, value: stats.education },
+      ]
+    : [];
+
+  return (
+    <div className="region-stats">
+      <h3>{L.titre}</h3>
+      {!stats && <p className="region-muted">…</p>}
+      {stats && (
+        <div className="region-stats-grid">
+          {items.map((it) => (
+            <div key={it.label} className={`region-stat${it.value === null ? " region-stat-na" : ""}`}>
+              <span>{it.label}</span>
+              <b>{it.value === null ? L.na : it.value.toLocaleString("fr-FR")}</b>
+            </div>
+          ))}
+        </div>
+      )}
+      {stats?.population && (
+        <p className="region-sub">
+          {L.hommes} : {fmt(stats.population.hommes)} · {L.femmes} : {fmt(stats.population.femmes)} · {L.enfants} : {fmt(stats.population.enfants)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RegionPopup({ region, lang, onClose }: { region: string; lang: string; onClose: () => void }) {
+  const [page, setPage] = useState<WikiPage | null>(null);
+  const [etat, setEtat] = useState<"chargement" | "ok" | "erreur">("chargement");
+
+  useEffect(() => {
+    let annule = false;
+    setEtat("chargement");
+    setPage(null);
+    const params = new URLSearchParams({
+      action: "query",
+      generator: "search",
+      gsrsearch: `${region} région Madagascar`,
+      gsrlimit: "1",
+      prop: "extracts",
+      exintro: "1",
+      explaintext: "1",
+      exsentences: "6",
+      format: "json",
+      origin: "*",
+    });
+    const domaine = WIKI_DOMAINE[lang] ?? "fr";
+    fetch(`https://${domaine}.wikipedia.org/w/api.php?${params}`)
+      .then((r) => {
+        if (!r.ok) throw new Error("réponse invalide");
+        return r.json();
+      })
+      .then((data) => {
+        if (annule) return;
+        const trouvee = Object.values(data?.query?.pages ?? {})[0] as WikiPage | undefined;
+        if (!trouvee?.extract) throw new Error("article introuvable");
+        setPage(trouvee);
+        setEtat("ok");
+      })
+      .catch(() => {
+        if (!annule) setEtat("erreur");
+      });
+    return () => {
+      annule = true;
+    };
+  }, [region, lang]);
+
+  // Fermeture avec la touche Échap
+  useEffect(() => {
+    const surToucheEchap = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", surToucheEchap);
+    return () => window.removeEventListener("keydown", surToucheEchap);
+  }, [onClose]);
+
+  return (
+    <div className="region-overlay" onClick={onClose}>
+      <div className="region-popup" role="dialog" aria-modal="true" aria-label={region} onClick={(e) => e.stopPropagation()}>
+        <div className="region-popup-head">
+          <h2>{region}</h2>
+          <button type="button" className="region-close" onClick={onClose} aria-label={FERMER_LABEL[lang] ?? FERMER_LABEL.fr}>×</button>
+        </div>
+        <RegionStats region={region} lang={lang} />
+        {etat === "chargement" && <p className="region-muted">…</p>}
+        {etat === "erreur" && <p className="region-muted">Informations indisponibles pour le moment.</p>}
+        {etat === "ok" && page && <p>{page.extract}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ===================== CARTE ===================== */
+
 const BASEMAPS = {
-  topo: esri("World_Topo_Map"),
-  sat: esri("World_Imagery"),
+  topo: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
+  sat: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`,
 };
 const ATTRIBUTIONS: Record<keyof typeof BASEMAPS, string> = {
   topo: "Tiles © Esri",
@@ -207,76 +544,7 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark }: 
   );
 }
 
-// Pop-up d'information sur la région : texte d'introduction uniquement
-const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
-const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
-const FERMER_LABEL: Record<string, string> = { fr: "Fermer", en: "Close", de: "Schließen", mg: "Hidio" };
-type WikiPage = { title: string; extract?: string };
-
-function RegionPopup({ region, lang, onClose }: { region: string; lang: string; onClose: () => void }) {
-  const [page, setPage] = useState<WikiPage | null>(null);
-  const [etat, setEtat] = useState<"chargement" | "ok" | "erreur">("chargement");
-
-  useEffect(() => {
-    let annule = false;
-    setEtat("chargement");
-    setPage(null);
-    const params = new URLSearchParams({
-      action: "query",
-      generator: "search",
-      gsrsearch: `${region} région Madagascar`,
-      gsrlimit: "1",
-      prop: "extracts",
-      exintro: "1",
-      explaintext: "1",
-      exsentences: "6",
-      format: "json",
-      origin: "*",
-    });
-    const domaine = WIKI_DOMAINE[lang] ?? "fr";
-    fetch(`https://${domaine}.wikipedia.org/w/api.php?${params}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("réponse invalide");
-        return r.json();
-      })
-      .then((data) => {
-        if (annule) return;
-        const trouvee = Object.values(data?.query?.pages ?? {})[0] as WikiPage | undefined;
-        if (!trouvee?.extract) throw new Error("article introuvable");
-        setPage(trouvee);
-        setEtat("ok");
-      })
-      .catch(() => {
-        if (!annule) setEtat("erreur");
-      });
-    return () => {
-      annule = true;
-    };
-  }, [region, lang]);
-
-  // Fermeture avec la touche Échap
-  useEffect(() => {
-    const surToucheEchap = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", surToucheEchap);
-    return () => window.removeEventListener("keydown", surToucheEchap);
-  }, [onClose]);
-
-  return (
-    <div className="region-overlay" onClick={onClose}>
-      <div className="region-popup" role="dialog" aria-modal="true" aria-label={region} onClick={(e) => e.stopPropagation()}>
-        <div className="region-popup-head">
-          <h2>{region}</h2>
-          <button type="button" className="region-close" onClick={onClose} aria-label={FERMER_LABEL[lang] ?? FERMER_LABEL.fr}>×</button>
-        </div>
-        {etat === "chargement" && <p className="region-muted">…</p>}
-        {etat === "erreur" && <p className="region-muted">Informations indisponibles pour le moment.</p>}
-        {etat === "ok" && page && <p>{page.extract}</p>}
-      </div>
-    </div>
-  );
-}
+/* ===================== PAGE D'ACCUEIL ===================== */
 
 export default function Home() {
   const { lang, setLang } = useLanguage();
@@ -290,7 +558,11 @@ export default function Home() {
     memoriserRegion(region);
   }, [region]);
   const [names, setNames] = useState<string[]>([]);
-  // La pop-up s'ouvre à chaque nouvelle région choisie (pas au premier affichage)
+  const [recadrage, setRecadrage] = useState(0);
+  const [basemap, setBasemap] = useState<Fond>(dark ? "sat" : "topo");
+  const contenu = contenuPour(t, region, lang);
+
+  // La pop-up d'information s'ouvre à chaque nouvelle région choisie (pas au premier affichage)
   const [popupOuvert, setPopupOuvert] = useState(false);
   const premierRendu = useRef(true);
   useEffect(() => {
@@ -301,9 +573,6 @@ export default function Home() {
     setPopupOuvert(region !== null);
   }, [region]);
   const fermerPopup = useCallback(() => setPopupOuvert(false), []);
-  const [recadrage, setRecadrage] = useState(0);
-  const [basemap, setBasemap] = useState<Fond>(dark ? "sat" : "topo");
-  const contenu = contenuPour(t, region, lang);
 
   // Retour à Madagascar entier, même après un zoom manuel
   const reinitialiser = () => {
@@ -389,16 +658,17 @@ export default function Home() {
       </main>
 
       <aside className="panel">
-        {/* key : le texte revient en haut à chaque changement de région */}
-        {(!region || REGIONS[region]?.[lang]) && <article key={region ?? "tout"}>
-          <h3>{contenu.titre}</h3>
-          {contenu.blocs.map((bloc, i) =>
-            Array.isArray(bloc)
-              ? <ul key={i}>{bloc.map((item) => <li key={item}>{item}</li>)}</ul>
-              : <p key={i}>{bloc}</p>
-          )}
-          <p className="closing">{contenu.conclusion}</p>
-        </article>}
+        {(!region || REGIONS[region]?.[lang]) && (
+          <article key={region ?? "tout"}>
+            <h3>{contenu.titre}</h3>
+            {contenu.blocs.map((bloc, i) =>
+              Array.isArray(bloc)
+                ? <ul key={i}>{bloc.map((item) => <li key={item}>{item}</li>)}</ul>
+                : <p key={i}>{bloc}</p>
+            )}
+            <p className="closing">{contenu.conclusion}</p>
+          </article>
+        )}
         <div className="selection" aria-live="polite">
           <h2>{region ?? "Madagascar"}</h2>
           <p>{ui.hint}</p>
@@ -410,6 +680,7 @@ export default function Home() {
           </button>
         </div>
       </aside>
+
       {region && popupOuvert && <RegionPopup region={region} lang={lang} onClose={fermerPopup} />}
     </div>
   );
