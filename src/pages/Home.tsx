@@ -33,7 +33,12 @@ const ROUTES = {
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
 // Filtre : ne garder que les régions, pas les 114 districts.
 // Hypothèse (convention OpenStreetMap) : admin_level 4 = région. À adapter si ton fichier diffère.
-const REGION_FILTER = (p) => String(p.admin_level) === "4";
+const REGION_FILTER = (p) =>
+  String(p.admin_type ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase() === "region";
 // Propriété affichée comme nom de région (jamais @id)
 const REGION_NAME_PROP = "name";
 
@@ -226,12 +231,13 @@ export default function Home() {
     });
   };
 
-  const modules = [
-    { key: "environnement", cls: "env", Icon: Leaf, label: t.env },
-    { key: "economie", cls: "eco", Icon: Wallet, label: t.eco },
-    { key: "societe", cls: "soc", Icon: HeartHandshake, label: t.soc },
-    { key: "cadre", cls: "cadre", Icon: Landmark, label: t.cadre },
-    { key: "projets", cls: "proj", Icon: Rocket, label: t.projet },
+  // Les 5 modules sont disposés comme les îles éparses de Madagascar (position schématique, en %)
+  const islands = [
+    { key: "cadre", cls: "cadre", Icon: Landmark, label: t.cadre, x: 6, y: 68, labelPos: "top" },
+    { key: "societe", cls: "soc", Icon: HeartHandshake, label: t.soc, x: 14, y: 74, labelPos: "bottom" },
+    { key: "economie", cls: "eco", Icon: Wallet, label: t.eco, x: 32, y: 48, labelPos: "bottom" },
+    { key: "environnement", cls: "env", Icon: Leaf, label: t.env, x: 56, y: 20, labelPos: "bottom" },
+    { key: "projets", cls: "proj", Icon: Rocket, label: t.projet, x: 92, y: 40, labelPos: "bottom" },
   ];
 
   return (
@@ -322,12 +328,14 @@ export default function Home() {
         </section>
 
         <footer className="home-footer">
-          <nav className="modules" aria-label="Modules">
-            {modules.map(({ key, cls, Icon, label }) => (
+          <nav className="islands" aria-label="Modules">
+            <div className="sea" aria-hidden="true" />
+            {islands.map(({ key, cls, Icon, label, x, y, labelPos }) => (
               <button
                 key={key}
                 type="button"
-                className={`module-btn ${cls}`}
+                className={`island ${cls} label-${labelPos}`}
+                style={{ left: `${x}%`, top: `${y}%` }}
                 onClick={() => open(key)}
               >
                 <Icon strokeWidth={2.2} aria-hidden="true" />
