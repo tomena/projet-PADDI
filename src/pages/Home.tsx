@@ -16,6 +16,7 @@ import {
 
 import { text } from "./homeText"; // ton objet `text`, inchangé
 import "./Home.css";
+import bgImg from "../assets/home-bg.png"; // fond environnemental derrière les textes
 
 const LANGS = ["mg", "fr", "en", "de"];
 
@@ -54,12 +55,6 @@ const BASEMAPS = {
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     attribution: "Tiles © Esri",
     maxZoom: 18,
-  },
-  osm: {
-    label: "OpenStreetMap",
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: "© OpenStreetMap",
-    maxZoom: 19,
   },
 };
 
@@ -138,10 +133,13 @@ function MadagascarMap({ region, onSelect, basemap, islands, onOpen }) {
     const project = () => {
       const size = map.getSize();
       const next = {};
+      const m = 28; // marge : le bouton reste entièrement visible
       for (const [key, [lat, lng]] of Object.entries(ANCHORS)) {
         const p = map.latLngToContainerPoint([lat, lng]);
-        const visible = p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y;
-        next[key] = { x: p.x, y: p.y, visible };
+        next[key] = {
+          x: Math.min(Math.max(p.x, m), size.x - m),
+          y: Math.min(Math.max(p.y, m), size.y - m),
+        };
       }
       setPos(next);
     };
@@ -225,7 +223,7 @@ function MadagascarMap({ region, onSelect, basemap, islands, onOpen }) {
 
       {islands.map(({ key, cls, Icon, label }) => {
         const p = pos[key];
-        if (!p || !p.visible) return null;
+        if (!p) return null;
         return (
           <button
             key={key}
@@ -283,7 +281,12 @@ export default function Home() {
   ];
 
   return (
-    <div className="home-page">
+    <div
+      className="home-page"
+      style={{
+        backgroundImage: `linear-gradient(var(--veil-top), var(--veil-bottom)), url(${bgImg})`,
+      }}
+    >
       <div className="stage">
         <header className="home-header">
           <h1 className="home-title">
