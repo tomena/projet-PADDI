@@ -1,18 +1,28 @@
 /**
- * ZonesUpdateModal.tsx — fenêtre de mise à jour des zones d'intervention.
+ * ZonesUpdateModal.tsx (v2) — fenêtre de mise à jour des zones d'intervention.
  * Ouverte uniquement après connexion (LoginModal), comme UpdateIndicateursModal dans le Dashboard.
  * Permet :
  *  - ajouter un projet, choisir ses secteurs (liste de la base, avec ajout de nouveaux secteurs) ;
+ *  - renseigner pour chaque projet la date de début, la date de fin et le statut ;
  *  - ajouter, modifier (région, district, commune, MBV) ou supprimer une zone, y compris une zone
  *    déjà enregistrée ;
  *  - enregistrer le tout (PUT saveUrl, avec l'en-tête Authorization: Bearer <jeton>).
+ *
+ * Nouveautés par rapport à la v1 :
+ *  - Début, Fin et Statut sont enregistrés au niveau du projet (tableau « projets » du fichier).
+ *    zonesDonnees.ts les reprend pour chaque zone du projet ; une zone sans entrée peut donc
+ *    recevoir des dates sans être modifiée.
+ *  - Les dates sont vérifiées avant l'enregistrement : fin avant début, ou projet terminé sans fin.
+ *
  * Les listes Région > District > Commune sont en cascade, basées sur les limites de Madagascar
  * (geoBoundaries ADM1 à ADM3, via ../lib/limitesAdmin).
  * À placer dans : src/components/ZonesUpdateModal.tsx
+ * Dépendances : ./ProjetInfos.tsx (dans le même dossier)
  */
 import { useEffect, useMemo, useState } from "react";
 import { X, Plus, Trash2, Save, Pencil } from "lucide-react";
 import { charger, cle, estDans, nomFeat, type Feat } from "../lib/limitesAdmin";
+import ProjetInfos, { validerInfos, type Infos, type Statut } from "./ProjetInfos";
 
 type TypeProjet = "environnement" | "developpement";
 export type Secteur = { id: string; nom: string };
@@ -22,6 +32,10 @@ export type ProjetMeta = {
   alias: string[];
   type: TypeProjet;
   secteurs: string[];
+  /* Dates (AAAA-MM) et statut, au niveau du projet */
+  debut?: string;
+  fin?: string;
+  statut?: string;
 };
 export type LigneZone = {
   projetId: string;
@@ -47,6 +61,13 @@ type Props = {
 
 const cleZone = (l: LigneZone) =>
   [cle(l.region), l.district ? cle(l.district) : "", l.commune ? cle(l.commune) : ""].join("|");
+
+/* Lit les dates et le statut d'un projet, dans le format du formulaire */
+const infosDuProjet = (p: ProjetMeta): Infos => ({
+  debut: p.debut ?? "",
+  fin: p.fin ?? "",
+  statut: (["cours", "termine", "suspendu"].includes(p.statut ?? "") ? p.statut : "") as Statut,
+});
 
 const CHAMP: React.CSSProperties = {
   padding: "7px 9px",
@@ -238,7 +259,7 @@ export default function ZonesUpdateModal({
     setProjets((prev) => [...prev, { id, nom, alias, type: np.type, secteurs: secteursDefaut }]);
     selectionnerProjet(id);
     setNp({ nom: "", alias: "", type: "environnement" });
-    info(`Projet « ${nom} » ajouté. Choisissez ses secteurs et ajoutez ses zones, puis enregistrez.`);
+    info(`Projet « ${nom} » ajouté. Choisissez ses secteurs, ses dates et ajoutez ses zones, puis enregistrez.`);
   };
 
   const supprimerProjet = (p: ProjetMeta) => {
@@ -247,6 +268,13 @@ export default function ZonesUpdateModal({
     setProjets((prev) => prev.filter((x) => x.id !== p.id));
     if (projetId === p.id) selectionnerProjet(projets.find((x) => x.id !== p.id)?.id ?? "");
     info(`Projet « ${p.nom} » retiré. Enregistrez pour confirmer.`);
+  };
+
+  /* ----- dates et statut du projet ----- */
+  const majInfos = (id: string, v: Infos) => {
+    setProjets((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, debut: v.debut, fin: v.fin, statut: v.statut } : p))
+    );
   };
 
   /* ----- secteurs ----- */
@@ -352,6 +380,16 @@ export default function ZonesUpdateModal({
 
   /* ----- enregistrement ----- */
   const enregistrer = async () => {
+    /* Contrôle des dates de chaque projet avant l'envoi */
+    for (const p of projets) {
+      const e = validerInfos(infosDuProjet(p));
+      if (e) {
+        setMsg({ ok: false, texte: `${p.nom} : ${e}` });
+        setProjetId(p.id);
+        return;
+      }
+    }
+
     setSaving(true);
     setMsg(null);
     try {
@@ -360,7 +398,12 @@ export default function ZonesUpdateModal({
         name: "zones_intervention",
         mise_a_jour: new Date().toISOString().slice(0, 10),
         secteurs,
-        projets,
+        projets: projets.map((p) => ({
+          ...p,
+          debut: p.debut || null,
+          fin: p.fin || null,
+          statut: p.statut || null,
+        })),
         features: lignes.map((l) => ({
           type: "Feature",
           geometry: null,
@@ -437,9 +480,9 @@ export default function ZonesUpdateModal({
 
         {/* Corps défilant */}
         <div style={{ overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
-          {/* 1. Projets et secteurs */}
+          {/* 1. Projets, secteurs, dates et statut */}
           <div style={SECTION}>
-            <div style={{ fontWeight: 700 }}>1. Projets et secteurs</div>
+            <div style={{ fontWeight: 700 }}>1. Projets, secteurs, dates et statut</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {projets.map((p) => (
                 <span
@@ -474,57 +517,67 @@ export default function ZonesUpdateModal({
             </div>
 
             {projet && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--border)" }}>
-                <div style={{ fontSize: 12, color: "var(--text-3)" }}>Secteurs de « {projet.nom} »</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {secteurs.map((s) => {
-                    const on = projet.secteurs.includes(s.id);
-                    return (
-                      <label
-                        key={s.id}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: "3px 6px 3px 8px",
-                          borderRadius: 999,
-                          border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
-                          background: on ? "var(--acc-soft, var(--surface-3))" : "var(--surface)",
-                          fontSize: 12.5,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <input type="checkbox" checked={on} onChange={() => basculerSecteur(s.id)} />
-                        {s.nom}
-                        <button
-                          type="button"
-                          aria-label={`Retirer le secteur ${s.nom}`}
-                          title="Retirer le secteur de la liste"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            supprimerSecteur(s);
+              <>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--border)" }}>
+                  <div style={{ fontSize: 12, color: "var(--text-3)" }}>Secteurs de « {projet.nom} »</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {secteurs.map((s) => {
+                      const on = projet.secteurs.includes(s.id);
+                      return (
+                        <label
+                          key={s.id}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "3px 6px 3px 8px",
+                            borderRadius: 999,
+                            border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
+                            background: on ? "var(--acc-soft, var(--surface-3))" : "var(--surface)",
+                            fontSize: 12.5,
+                            cursor: "pointer",
                           }}
-                          style={{ border: "none", background: "none", cursor: "pointer", color: "var(--text-3)", display: "grid", placeItems: "center" }}
                         >
-                          <X size={12} />
-                        </button>
-                      </label>
-                    );
-                  })}
+                          <input type="checkbox" checked={on} onChange={() => basculerSecteur(s.id)} />
+                          {s.nom}
+                          <button
+                            type="button"
+                            aria-label={`Retirer le secteur ${s.nom}`}
+                            title="Retirer le secteur de la liste"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              supprimerSecteur(s);
+                            }}
+                            style={{ border: "none", background: "none", cursor: "pointer", color: "var(--text-3)", display: "grid", placeItems: "center" }}
+                          >
+                            <X size={12} />
+                          </button>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      style={CHAMP}
+                      value={nsec}
+                      onChange={(e) => setNsec(e.target.value)}
+                      placeholder="Nouveau secteur (ex. Agriculture)"
+                    />
+                    <button type="button" style={BOUTON_SECOND} onClick={ajouterSecteur}>
+                      <Plus size={14} /> Ajouter
+                    </button>
+                  </div>
                 </div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input
-                    style={CHAMP}
-                    value={nsec}
-                    onChange={(e) => setNsec(e.target.value)}
-                    placeholder="Nouveau secteur (ex. Agriculture)"
+
+                <div style={{ paddingTop: 6, borderTop: "1px solid var(--border)" }}>
+                  <ProjetInfos
+                    nomProjet={projet.nom}
+                    value={infosDuProjet(projet)}
+                    onChange={(v) => majInfos(projet.id, v)}
                   />
-                  <button type="button" style={BOUTON_SECOND} onClick={ajouterSecteur}>
-                    <Plus size={14} /> Ajouter
-                  </button>
                 </div>
-              </div>
+              </>
             )}
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) 150px auto", gap: 6, alignItems: "end", paddingTop: 6, borderTop: "1px solid var(--border)" }}>
