@@ -300,27 +300,59 @@
   }
 }
 
-/* Fiche Wikipédia d'une région */
-.home .wiki-card {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px 18px;
-  text-shadow: 0 0 4px var(--surface), 0 0 2px var(--surface);
+/* Pop-up d'information sur la région */
+.home .region-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
 }
-.home .wiki-card img {
-  display: block;
+.home .region-popup {
   width: 100%;
-  max-height: 200px;
-  object-fit: cover;
+  max-width: 520px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+.home .region-popup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.home .region-popup h2 { font-size: 22px; line-height: 1.2; }
+.home .region-popup p { margin-bottom: 10px; }
+.home .region-muted { color: var(--muted); }
+.home .region-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  margin-bottom: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
 }
-.home .wiki-card h3 { margin-bottom: 8px; font-size: 18px; }
-.home .wiki-card p { margin-bottom: 10px; }
-.home .wiki-card a { color: var(--accent); font-weight: 600; }
-.home .wiki-loading { color: var(--muted); min-height: 0; flex: none; padding: 12px 18px; }
 
-@media (max-width: 1100px) {
-  .home .wiki-card { overflow: visible; flex: none; }
+/* Bouton secondaire du panneau */
+.home .secondary {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
 }
+.home .secondary:disabled { opacity: 0.5; cursor: default; }
