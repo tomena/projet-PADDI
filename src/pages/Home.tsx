@@ -207,6 +207,76 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark }: 
   );
 }
 
+// Fiche Wikipédia : extrait d'introduction, photo et lien vers l'article complet
+const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
+const WIKI_LIEN: Record<string, string> = {
+  fr: "Lire la suite sur Wikipédia",
+  en: "Read more on Wikipedia",
+  de: "Weiterlesen auf Wikipedia",
+  mg: "Vakio bebe kokoa ao amin'ny Wikipedia",
+};
+type WikiPage = { title: string; extract?: string; thumbnail?: { source: string }; fullurl?: string };
+
+function RegionWiki({ region, lang }: { region: string; lang: string }) {
+  const [page, setPage] = useState<WikiPage | null>(null);
+  const [etat, setEtat] = useState<"chargement" | "ok" | "erreur">("chargement");
+
+  useEffect(() => {
+    let annule = false;
+    setEtat("chargement");
+    setPage(null);
+    const params = new URLSearchParams({
+      action: "query",
+      generator: "search",
+      gsrsearch: `${region} région Madagascar`,
+      gsrlimit: "1",
+      prop: "extracts|pageimages|info",
+      exintro: "1",
+      explaintext: "1",
+      exsentences: "5",
+      piprop: "thumbnail",
+      pithumbsize: "480",
+      inprop: "url",
+      format: "json",
+      origin: "*",
+    });
+    const domaine = WIKI_DOMAINE[lang] ?? "fr";
+    fetch(`https://${domaine}.wikipedia.org/w/api.php?${params}`)
+      .then((r) => {
+        if (!r.ok) throw new Error("réponse invalide");
+        return r.json();
+      })
+      .then((data) => {
+        if (annule) return;
+        const trouvee = Object.values(data?.query?.pages ?? {})[0] as WikiPage | undefined;
+        if (!trouvee?.extract) throw new Error("article introuvable");
+        setPage(trouvee);
+        setEtat("ok");
+      })
+      .catch(() => {
+        if (!annule) setEtat("erreur");
+      });
+    return () => {
+      annule = true;
+    };
+  }, [region, lang]);
+
+  if (etat === "chargement") return <div className="wiki-card wiki-loading">…</div>;
+  if (etat === "erreur" || !page) return null;
+  return (
+    <div className="wiki-card">
+      {page.thumbnail?.source && <img src={page.thumbnail.source} alt={page.title} />}
+      <h3>{page.title}</h3>
+      <p>{page.extract}</p>
+      {page.fullurl && (
+        <a href={page.fullurl} target="_blank" rel="noopener noreferrer">
+          {WIKI_LIEN[lang] ?? WIKI_LIEN.fr}
+        </a>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
   const { lang, setLang } = useLanguage();
   const t = text[lang as keyof typeof text];
@@ -308,7 +378,8 @@ export default function Home() {
 
       <aside className="panel">
         {/* key : le texte revient en haut à chaque changement de région */}
-        <article key={region ?? "tout"}>
+        {region && <RegionWiki region={region} lang={lang} />}
+        {(!region || REGIONS[region]?.[lang]) && <article key={region ?? "tout"}>
           <h3>{contenu.titre}</h3>
           {contenu.blocs.map((bloc, i) =>
             Array.isArray(bloc)
@@ -316,7 +387,7 @@ export default function Home() {
               : <p key={i}>{bloc}</p>
           )}
           <p className="closing">{contenu.conclusion}</p>
-        </article>
+        </article>}
         <div className="selection" aria-live="polite">
           <h2>{region ?? "Madagascar"}</h2>
           <p>{ui.hint}</p>
