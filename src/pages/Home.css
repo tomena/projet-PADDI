@@ -1,6 +1,6 @@
 /* =====================================================
    Accueil PADDI : texte à gauche (2/3), carte de Madagascar à droite (1/3).
-   Pied de page : les 5 modules placés comme les îles éparses.
+   Les 5 modules sont placés en mer, autour de l'île, sur la carte.
    - Aucun défilement : la page tient dans l'écran (100dvh).
    - Les couleurs suivent le thème clair/sombre (variables CSS).
    ===================================================== */
@@ -16,7 +16,6 @@
   --surface-border: rgba(255, 255, 255, 0.9);
   --text: #15335f;
   --shadow: rgba(11, 70, 173, 0.25);
-  --sea: #bfe0f7;
 
   --region-fill: #0b46ad;
   --region-fill-sel: #ffb400;
@@ -35,7 +34,6 @@
     --surface-border: rgba(120, 160, 220, 0.25);
     --text: #dbe8ff;
     --shadow: rgba(0, 0, 0, 0.5);
-    --sea: #112a45;
     --region-fill: #5b9cff;
     --region-stroke: #0d1b2e;
   }
@@ -50,7 +48,6 @@
   --surface-border: rgba(120, 160, 220, 0.25);
   --text: #dbe8ff;
   --shadow: rgba(0, 0, 0, 0.5);
-  --sea: #112a45;
   --region-fill: #5b9cff;
   --region-stroke: #0d1b2e;
 }
@@ -260,14 +257,15 @@
   box-shadow: 0 4px 12px var(--shadow);
 }
 
-/* Fonds de carte */
+/* Fonds de carte : en bas à droite */
 .basemaps {
   position: absolute;
-  left: 10px;
+  right: 10px;
   bottom: 10px;
   z-index: 500;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 3px;
   max-width: calc(100% - 20px);
   padding: 3px;
@@ -295,42 +293,15 @@
   color: #fff;
 }
 
-/* ---------- Pied : les 5 îles éparses + Guide / Contact ---------- */
-.home-footer {
-  grid-area: footer;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  min-width: 0;
-}
-
-/* Zone « mer » qui contient les îles, positionnées en %, schéma de Madagascar */
-.islands {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 140px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, var(--sea), var(--bg-bottom));
-  border: 1px solid var(--surface-border);
-  box-shadow: 0 6px 16px var(--shadow);
-  overflow: hidden;
-}
-.sea {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, var(--surface-border) 1px, transparent 1.5px);
-  background-size: 18px 18px;
-  opacity: 0.35;
-  pointer-events: none;
-}
-
+/* ---------- Les 5 modules, placés en mer autour de Madagascar ---------- */
 .island {
   position: absolute;
+  z-index: 450;
   transform: translate(-50%, -50%);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 3px;
   padding: 0;
   border: none;
   background: transparent;
@@ -341,12 +312,13 @@
 .island:hover { transform: translate(-50%, -50%) scale(1.08); }
 .island:active { transform: translate(-50%, -50%) scale(0.96); }
 .island svg {
-  width: 44px;
-  height: 44px;
-  padding: 10px;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
   border-radius: 50%;
   color: #fff;
   background: var(--blue);
+  border: 2px solid #fff;
   box-shadow: 0 4px 12px var(--shadow);
 }
 .island.env svg { background: #2e8b57; }
@@ -354,12 +326,7 @@
 .island.soc svg { background: #b5487a; }
 .island.cadre svg { background: #6a4fb3; }
 .island.proj svg { background: var(--c-proj); }
-
-/* Libellé sous (ou au-dessus de) l'île */
 .island span {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
   white-space: nowrap;
   padding: 1px 7px;
   border-radius: 6px;
@@ -368,15 +335,20 @@
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.3;
+  box-shadow: 0 2px 6px var(--shadow);
 }
-.island.label-bottom span { top: calc(100% + 4px); }
-.island.label-top span { bottom: calc(100% + 4px); }
 
+/* ---------- Pied : Guide / Contact ---------- */
+.home-footer {
+  grid-area: footer;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+}
 .bottoms {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  flex-shrink: 0;
+  gap: 0.6rem;
 }
 .bottom {
   height: 46px;
@@ -449,11 +421,10 @@ button:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; }
     line-height: 1.3;
   }
   .info-card h2 { font-size: 0.95em; }
-  .home-footer { flex-direction: column; align-items: stretch; }
-  .islands { height: 120px; }
-  .island svg { width: 34px; height: 34px; padding: 8px; }
-  .island span { font-size: 0.6rem; }
-  .bottoms { flex-direction: row; }
+  .island svg { width: 30px; height: 30px; padding: 7px; }
+  .island span { font-size: 0.58rem; padding: 0 5px; }
+  .home-footer { justify-content: stretch; }
+  .bottoms { width: 100%; }
   .bottom { flex: 1; height: 42px; justify-content: center; padding: 0 0.5rem; }
   .basemaps button { padding: 0 8px; font-size: 11px; }
 }
