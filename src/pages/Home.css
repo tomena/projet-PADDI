@@ -233,11 +233,17 @@
 
 /* ===== Correctif défilement mobile (écrans de 1100 px et moins) ===== */
 @media (max-width: 1100px) {
-  /* La page peut s'allonger librement : plus de hauteur figée */
+  /* La page devient un conteneur plein écran qui défile lui-même,
+     indépendamment de la hauteur imposée par #root / body */
   .home {
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding-bottom: 24px;
   }
 
@@ -250,8 +256,7 @@
     min-height: 0;
   }
 
-  /* Leaflet bloque le défilement vertical : on le laisse passer,
-     le glissement horizontal et le pincement restent pour la carte */
+  /* Leaflet bloque le défilement vertical : on le laisse passer */
   .home .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom,
   .home .leaflet-container.leaflet-touch-drag,
   .home .map-el {
