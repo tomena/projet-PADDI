@@ -1,7 +1,7 @@
 {
   "type": "FeatureCollection",
   "name": "zones_intervention",
-  "mise_a_jour": "2026-11-26",
+  "mise_a_jour": "2026-12-17",
   "secteurs": [],
   "projets": [
     {
@@ -17,7 +17,10 @@
         "environnement",
         "social",
         "economie"
-      ]
+      ],
+      "debut": "2024-07",
+      "fin": "2031-03",
+      "statut": "cours"
     },
     {
       "id": "plae",
@@ -28,7 +31,10 @@
       "type": "environnement",
       "secteurs": [
         "environnement"
-      ]
+      ],
+      "debut": null,
+      "fin": null,
+      "statut": null
     },
     {
       "id": "SoilMaters",
@@ -41,7 +47,10 @@
       "secteurs": [
         "environnement",
         "social"
-      ]
+      ],
+      "debut": null,
+      "fin": null,
+      "statut": null
     },
     {
       "id": "prodecid",
@@ -53,7 +62,10 @@
       "secteurs": [
         "social",
         "economie"
-      ]
+      ],
+      "debut": null,
+      "fin": null,
+      "statut": null
     },
     {
       "id": "prada",
@@ -63,7 +75,10 @@
       "secteurs": [
         "social",
         "economie"
-      ]
+      ],
+      "debut": null,
+      "fin": null,
+      "statut": null
     }
   ],
   "features": [
