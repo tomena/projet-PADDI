@@ -1,17 +1,26 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { useLanguage } from "../context/LanguageContext";
-import { BookOpen, Phone, Leaf, Wallet, HeartHandshake, Landmark, Rocket,} from "lucide-react";
+import {
+  BookOpen,
+  Phone,
+  Leaf,
+  Wallet,
+  HeartHandshake,
+  Landmark,
+  Rocket,
+  X,
+} from "lucide-react";
 
-import bg from "../assets/home-bg.png";
-import { text } from "./homeText"; // ton objet `text`, déplacé tel quel (avec `export`)
+import { text } from "./homeText"; // ton objet `text`, inchangé
 import "./Home.css";
 
-const LANGS = ["mg", "fr", "en", "de"] as const;
+const LANGS = ["mg", "fr", "en", "de"];
 
 // Chaque module ouvre une page existante du menu latéral.
-// « projets » ouvre directement la Zone d'intervention (première page du module).
-const ROUTES: Record<string, string> = {
+const ROUTES = {
   paddi: "/dashboard",
   environnement: "/dashboard/analyse-feux",
   cadre: "/dashboard/analyse-territoriale/environnement",
@@ -20,22 +29,167 @@ const ROUTES: Record<string, string> = {
   projets: "/dashboard/zones-brulees",
 };
 
+// Fichier GeoJSON des régions : à placer dans /public/data/
+// Nom de la propriété contenant le nom de la région : à adapter à ton fichier.
+const REGION_GEOJSON = "/data/madagascar-regions.geojson";
+const REGION_PROP = "NAME_1";
+
+// Fonds de carte (comme sur les autres pages, sans CartoCDN)
+const BASEMAPS = {
+  topo: {
+    label: "Topographie",
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles © Esri",
+    maxZoom: 18,
+  },
+  satellite: {
+    label: "Satellite",
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles © Esri",
+    maxZoom: 18,
+  },
+  osm: {
+    label: "OpenStreetMap",
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "© OpenStreetMap",
+    maxZoom: 19,
+  },
+};
+
+// Emprise approximative de Madagascar [[sud, ouest], [nord, est]]
+const MADA_BOUNDS = [
+  [-25.8, 42.9],
+  [-11.8, 50.9],
+];
+
+// Lit une variable CSS du thème (les couleurs de la carte suivent le thème)
+function cssVar(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+function MadagascarMap({ region, onSelect, basemap }) {
+  const elRef = useRef(null);
+  const mapRef = useRef(null);
+  const tileRef = useRef(null);
+  const geoRef = useRef(null);
+
+  // Refs pour que les callbacks Leaflet voient toujours la dernière valeur
+  const selectRef = useRef(onSelect);
+  const regionRef = useRef(region);
+  selectRef.current = onSelect;
+  regionRef.current = region;
+
+  const styleFor = (feature) => {
+    const selected = feature.properties[REGION_PROP] === regionRef.current;
+    return selected
+      ? {
+          color: cssVar("--sel-stroke", "#ffb400"),
+          weight: 3,
+          fillColor: cssVar("--region-fill-sel", "#ffb400"),
+          fillOpacity: 0.55,
+        }
+      : {
+          color: cssVar("--region-stroke", "#ffffff"),
+          weight: 1.2,
+          fillColor: cssVar("--region-fill", "#0b46ad"),
+          fillOpacity: 0.28,
+        };
+  };
+
+  // Initialisation de la carte et des régions
+  useEffect(() => {
+    const map = L.map(elRef.current, {
+      zoomControl: false,
+      attributionControl: true,
+      minZoom: 5,
+      maxZoom: 10,
+      maxBounds: L.latLngBounds(MADA_BOUNDS).pad(0.25),
+    });
+    map.fitBounds(MADA_BOUNDS, { padding: [10, 10] });
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    mapRef.current = map;
+
+    let cancelled = false;
+    fetch(REGION_GEOJSON)
+      .then((r) => {
+        if (!r.ok) throw new Error(`GeoJSON introuvable (${r.status})`);
+        return r.json();
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const layer = L.geoJSON(data, {
+          style: styleFor,
+          onEachFeature: (feature, lyr) => {
+            const name = feature.properties[REGION_PROP];
+            lyr.bindTooltip(name, { sticky: true, className: "region-tip" });
+            lyr.on({
+              mouseover: () => lyr.setStyle({ fillOpacity: 0.5 }),
+              mouseout: () => layer.resetStyle(lyr),
+              click: () => {
+                selectRef.current(name);
+                map.fitBounds(lyr.getBounds(), { padding: [30, 30], maxZoom: 8 });
+              },
+            });
+          },
+        }).addTo(map);
+        geoRef.current = layer;
+      })
+      .catch((err) => console.error("Carte des régions :", err));
+
+    return () => {
+      cancelled = true;
+      map.remove();
+      mapRef.current = null;
+      tileRef.current = null;
+      geoRef.current = null;
+    };
+  }, []);
+
+  // Changement du fond de carte
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (tileRef.current) map.removeLayer(tileRef.current);
+    const b = BASEMAPS[basemap];
+    tileRef.current = L.tileLayer(b.url, {
+      attribution: b.attribution,
+      maxZoom: b.maxZoom,
+    }).addTo(map);
+  }, [basemap]);
+
+  // Mise en évidence de la région sélectionnée
+  useEffect(() => {
+    regionRef.current = region;
+    geoRef.current?.setStyle(styleFor);
+  }, [region]);
+
+  return <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />;
+}
+
 export default function Home() {
   const { lang, setLang } = useLanguage();
-  const t = text[lang as keyof typeof text];
+  const t = text[lang];
   const navigate = useNavigate();
 
-  // Ratio réel de l'image (lu automatiquement) : sert à garder les feuilles alignées
-  const [ratio, setRatio] = useState(3 / 2);
+  const [region, setRegion] = useState(null);
+  const [basemap, setBasemap] = useState("topo");
 
-  const open = (module: string) => {
+  const open = (module) => {
     const known = module in ROUTES;
     navigate(known ? ROUTES[module] : "/dashboard", {
       state: { module: known ? module : "paddi" },
     });
   };
 
-  const leaves = [
+  // Le libellé central ouvre le tableau de bord PADDI, pour la région choisie le cas échéant
+  const openPaddi = () => {
+    navigate(ROUTES.paddi, {
+      state: region ? { module: "paddi", region } : { module: "paddi" },
+    });
+  };
+
+  const modules = [
     { key: "environnement", cls: "env", Icon: Leaf, label: t.env },
     { key: "economie", cls: "eco", Icon: Wallet, label: t.eco },
     { key: "societe", cls: "soc", Icon: HeartHandshake, label: t.soc },
@@ -45,7 +199,7 @@ export default function Home() {
 
   return (
     <div className="home-page">
-      <div className="stage" style={{ "--ratio": ratio } as CSSProperties}>
+      <div className="stage">
         <header className="home-header">
           <h1 className="home-title">
             <span>{t.title1}</span> <span>{t.title2}</span>
@@ -65,37 +219,6 @@ export default function Home() {
             ))}
           </div>
         </header>
-
-        <div className="tree-viewport">
-          <div className="tree-canvas">
-            <img
-              src={bg}
-              alt="PADDI"
-              className="home-bg"
-              draggable={false}
-              onLoad={(e) =>
-                setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)
-              }
-            />
-
-            {leaves.map(({ key, cls, Icon, label }) => (
-              <button
-                key={key}
-                type="button"
-                className={`leaf ${cls}`}
-                onClick={() => open(key)}
-                aria-label={label}
-              >
-                <Icon strokeWidth={2.2} />
-                <span>{label}</span>
-              </button>
-            ))}
-
-            <button type="button" className="paddi-btn" onClick={() => open("paddi")}>
-              PADDI
-            </button>
-          </div>
-        </div>
 
         <article className="info-card">
           <div className="info-header">
@@ -122,15 +245,70 @@ export default function Home() {
           <p className="bold">{t.p7}</p>
         </article>
 
+        <section className="map-wrap">
+          <MadagascarMap region={region} onSelect={setRegion} basemap={basemap} />
+
+          <div className="paddi-wrap">
+            <button
+              type="button"
+              className={`paddi-badge ${region ? "is-region" : ""}`}
+              onClick={openPaddi}
+              aria-live="polite"
+            >
+              {region ?? "PADDI"}
+            </button>
+            {region && (
+              <button
+                type="button"
+                className="region-clear"
+                onClick={() => setRegion(null)}
+                aria-label="Retour à PADDI"
+              >
+                <X aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="basemaps" role="group" aria-label="Fond de carte">
+            {Object.entries(BASEMAPS).map(([key, b]) => (
+              <button
+                key={key}
+                type="button"
+                className={basemap === key ? "active" : ""}
+                aria-pressed={basemap === key}
+                onClick={() => setBasemap(key)}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
         <footer className="home-footer">
-          <button type="button" className="bottom guide" onClick={() => open("guide")}>
-            <BookOpen aria-hidden="true" />
-            <strong>{t.guide}</strong>
-          </button>
-          <button type="button" className="bottom contact" onClick={() => open("contact")}>
-            <Phone aria-hidden="true" />
-            <strong>{t.contact}</strong>
-          </button>
+          <nav className="modules" aria-label="Modules">
+            {modules.map(({ key, cls, Icon, label }) => (
+              <button
+                key={key}
+                type="button"
+                className={`module-btn ${cls}`}
+                onClick={() => open(key)}
+              >
+                <Icon strokeWidth={2.2} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="bottoms">
+            <button type="button" className="bottom guide" onClick={() => open("guide")}>
+              <BookOpen aria-hidden="true" />
+              <strong>{t.guide}</strong>
+            </button>
+            <button type="button" className="bottom contact" onClick={() => open("contact")}>
+              <Phone aria-hidden="true" />
+              <strong>{t.contact}</strong>
+            </button>
+          </div>
         </footer>
       </div>
     </div>
