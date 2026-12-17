@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import { text } from "./homeText";
+import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
 import "./Home.css";
 
 const LANGS = ["mg", "fr", "en", "de"];
@@ -39,13 +40,15 @@ const esri = (layer) =>
   `https://server.arcgisonline.com/ArcGIS/rest/services/${layer}/MapServer/tile/{z}/{y}/{x}`;
 const BASEMAPS = { topo: esri("World_Topo_Map"), sat: esri("World_Imagery") };
 
-const MADAGASCAR = [[-25.8, 43], [-11.8, 50.7]];
+const MADAGASCAR = [[-25.9, 43.0], [-11.8, 50.7]];
 
 // Marges pour que l'île reste visible entre les panneaux flottants
-const fitOptions = () =>
-  window.innerWidth > 1100
-    ? { paddingTopLeft: [270, 140], paddingBottomRight: [470, 30] }
-    : { padding: [20, 20] };
+const fitOptions = () => {
+  const w = window.innerWidth;
+  return w > 1100
+    ? { paddingTopLeft: [Math.max(400, w * 0.36) + 20, 70], paddingBottomRight: [270, 10] }
+    : { padding: [10, 10] };
+};
 
 function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
   const elRef = useRef(null);
@@ -154,7 +157,10 @@ export default function Home() {
   const { theme } = useTheme();
   const dark = theme === "dark";
   const navigate = useNavigate();
-  const [region, setRegion] = useState(null);
+  const [region, setRegion] = useState(lireRegion);
+  useEffect(() => {
+    memoriserRegion(region);
+  }, [region]);
   const [names, setNames] = useState([]);
   const [basemap, setBasemap] = useState(dark ? "sat" : "topo");
 
@@ -233,13 +239,6 @@ export default function Home() {
       </main>
 
       <aside className="panel">
-        <div className="selection" aria-live="polite">
-          <h2>{region ?? "Madagascar"}</h2>
-          <p>{ui.hint}</p>
-          <button type="button" className="primary" onClick={() => open("paddi")}>
-            <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
-          </button>
-        </div>
         <article>
           <h3>{t.presentation}</h3>
           <p>{t.p1}</p>
@@ -252,6 +251,13 @@ export default function Home() {
           <p>{t.p6}</p>
           <p className="closing">{t.p7}</p>
         </article>
+        <div className="selection" aria-live="polite">
+          <h2>{region ?? "Madagascar"}</h2>
+          <p>{ui.hint}</p>
+          <button type="button" className="primary" onClick={() => open("paddi")}>
+            <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
+          </button>
+        </div>
       </aside>
     </div>
   );
