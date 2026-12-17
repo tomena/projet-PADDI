@@ -29,9 +29,9 @@ const ROUTES = {
   projets: "/dashboard/zones-brulees",
 };
 
-// Fichier GeoJSON des régions : à placer dans /public/data/
-// Nom de la propriété contenant le nom de la région : à adapter à ton fichier.
-const REGION_GEOJSON = "/data/madagascar-regions.geojson";
+// Fichier GeoJSON des régions (dans public/data/, servi à /data/)
+const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
+// Propriété contenant le nom de la région : à adapter à ton fichier
 const REGION_PROP = "NAME_1";
 
 // Fonds de carte (comme sur les autres pages, sans CartoCDN)
