@@ -156,7 +156,12 @@ export default function Home() {
   const navigate = useNavigate();
   const [region, setRegion] = useState(null);
   const [names, setNames] = useState([]);
-  const [basemap, setBasemap] = useState("topo");
+  const [basemap, setBasemap] = useState(dark ? "sat" : "topo");
+
+  // Le fond suit le thème : clair = topographie, sombre = satellite
+  useEffect(() => {
+    setBasemap(dark ? "sat" : "topo");
+  }, [dark]);
 
   // La région choisie accompagne chaque module ouvert
   const open = (key) => {
