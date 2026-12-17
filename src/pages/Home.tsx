@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Feature } from "geojson";
 import { useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -6,15 +7,39 @@ import { useLanguage } from "../context/LanguageContext";
 import { useTheme, ThemeToggle } from "../context/ThemeContext";
 import {
   BookOpen, Phone, Leaf, Wallet, HeartHandshake, Landmark, Rocket,
-  LayoutDashboard,
+  LayoutDashboard, RotateCcw,
 } from "lucide-react";
 import { text } from "./homeText";
 import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
 import "./Home.css";
 
+// Contenu du panneau de texte selon la région choisie.
+// Les clés doivent être identiques au champ "name" du GeoJSON.
+type Contenu = { titre: string; blocs: (string | string[])[]; conclusion: string };
+type Textes = (typeof text)[keyof typeof text];
+
+const REGIONS: Record<string, Partial<Record<string, Contenu>>> = {
+  // "Analamanga": {
+  //   fr: {
+  //     titre: "La région Analamanga",
+  //     blocs: ["Un paragraphe.", ["Point 1", "Point 2"]],
+  //     conclusion: "Phrase de conclusion.",
+  //   },
+  // },
+};
+
+// Sans contenu pour la région (ou la langue), on affiche la présentation générale
+function contenuPour(t: Textes, region: string | null, lang: string): Contenu {
+  return (region ? REGIONS[region]?.[lang] : undefined) ?? {
+    titre: t.presentation,
+    blocs: [t.p1, t.p2, t.territories, t.p3, t.p4, t.features, t.p5, t.p6],
+    conclusion: t.p7,
+  };
+}
+
 const LANGS = ["mg", "fr", "en", "de"];
 
-const ROUTES = {
+const ROUTES: Record<string, string> = {
   paddi: "/dashboard",
   environnement: "/dashboard/analyse-feux",
   cadre: "/dashboard/analyse-territoriale/environnement",
@@ -25,46 +50,57 @@ const ROUTES = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite" },
-  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite" },
-  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit" },
-  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana" },
+  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", reset: "Réinitialiser" },
+  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", reset: "Reset" },
+  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", reset: "Zurücksetzen" },
+  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", reset: "Avereno" },
 };
 
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
-const isRegion = (p = {}) =>
+const isRegion = (p: Record<string, unknown> = {}) =>
   String(p.admin_type ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "region";
-const regionName = (f) => f.properties?.name ?? "Région";
+const regionName = (f?: Feature): string => f?.properties?.name ?? "Région";
 
-const esri = (layer) =>
+const esri = (layer: string) =>
   `https://server.arcgisonline.com/ArcGIS/rest/services/${layer}/MapServer/tile/{z}/{y}/{x}`;
 const BASEMAPS = { topo: esri("World_Topo_Map"), sat: esri("World_Imagery") };
 
-const MADAGASCAR = [[-25.9, 43.0], [-11.8, 50.7]];
+const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
 
-// Marges pour que l'île reste visible entre les panneaux flottants
-const fitOptions = () => {
+// Marges pour que l'île reste visible à droite des panneaux flottants
+const fitOptions = (): L.FitBoundsOptions => {
   const w = window.innerWidth;
   return w > 1100
-    ? { paddingTopLeft: [250 + Math.min(420, Math.max(340, w * 0.28)), 70], paddingBottomRight: [20, 10] }
+    ? { paddingTopLeft: [270 + Math.min(520, Math.max(400, w * 0.34)), 70], paddingBottomRight: [20, 10] }
     : { padding: [10, 10] };
 };
 
-function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
-  const elRef = useRef(null);
-  const mapRef = useRef(null);
-  const tileRef = useRef(null);
-  const layersRef = useRef(new Map());
+type Fond = keyof typeof BASEMAPS;
+
+type MapProps = {
+  region: string | null;
+  recadrage: number;
+  onSelect: (name: string) => void;
+  onNames: (names: string[]) => void;
+  basemap: Fond;
+  dark: boolean;
+};
+
+function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark }: MapProps) {
+  const elRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const tileRef = useRef<L.TileLayer | null>(null);
+  const layersRef = useRef(new Map<string, L.Polygon>());
   const regionRef = useRef(region);
-  const coordsRef = useRef(null);
-  const labelRef = useRef(null);
+  const coordsRef = useRef<HTMLOutputElement>(null);
+  const labelRef = useRef<L.Tooltip | null>(null);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   regionRef.current = region;
   const darkRef = useRef(dark);
   darkRef.current = dark;
 
-  const styleFor = (name) => {
+  const styleFor = (name: string): L.PathOptions => {
     const selected = name === regionRef.current;
     const fill = darkRef.current ? "#60a5fa" : "#2563eb";
     return {
@@ -76,7 +112,9 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
   };
 
   useEffect(() => {
-    const map = L.map(elRef.current, { zoomControl: false, minZoom: 5, maxZoom: 12, zoomSnap: 0.25 });
+    const el = elRef.current;
+    if (!el) return;
+    const map = L.map(el, { zoomControl: false, minZoom: 5, maxZoom: 12, zoomSnap: 0.25 });
     map.fitBounds(MADAGASCAR, fitOptions());
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
@@ -89,7 +127,7 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
     });
 
     const ro = new ResizeObserver(() => map.invalidateSize());
-    ro.observe(elRef.current);
+    ro.observe(el);
     let cancelled = false;
 
     fetch(REGION_GEOJSON)
@@ -99,11 +137,12 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
       })
       .then((data) => {
         if (cancelled) return;
-        const features = (data.features || []).filter((f) => isRegion(f.properties));
+        const features = ((data.features || []) as Feature[]).filter((f) => isRegion(f.properties ?? {}));
         if (!features.length) throw new Error("aucune région après le filtre (vérifiez admin_type)");
         L.geoJSON(features, {
           style: (f) => styleFor(regionName(f)),
-          onEachFeature: (f, layer) => {
+          onEachFeature: (f, couche) => {
+            const layer = couche as L.Polygon;
             const name = regionName(f);
             layersRef.current.set(name, layer);
             layer.bindTooltip(name, { sticky: true, className: "region-tip" });
@@ -117,7 +156,7 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
         onNames([...layersRef.current.keys()].sort((a, b) => a.localeCompare(b, "fr")));
         setReady(true);
       })
-      .catch((err) => !cancelled && setError(err.message));
+      .catch((err: Error) => !cancelled && setError(err.message));
 
     return () => {
       cancelled = true;
@@ -131,24 +170,26 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map) return;
     tileRef.current?.remove();
     tileRef.current = L.tileLayer(BASEMAPS[basemap], { attribution: "Tiles © Esri", maxZoom: 18 }).addTo(map);
   }, [basemap]);
 
   useEffect(() => {
-    if (!ready) return;
+    const map = mapRef.current;
+    if (!ready || !map) return;
     layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
-    const selected = layersRef.current.get(region);
+    const selected = region ? layersRef.current.get(region) : undefined;
     // Nom de la région choisie, affiché en permanence sur la carte
     labelRef.current?.remove();
-    labelRef.current = selected
+    labelRef.current = selected && region
       ? L.tooltip({ permanent: true, direction: "center", className: "region-label" })
           .setLatLng(selected.getBounds().getCenter())
           .setContent(region)
-          .addTo(mapRef.current)
+          .addTo(map)
       : null;
-    mapRef.current.fitBounds(selected ? selected.getBounds() : MADAGASCAR, { ...fitOptions(), maxZoom: 8 });
-  }, [region, ready, dark]);
+    map.fitBounds(selected ? selected.getBounds() : MADAGASCAR, { ...fitOptions(), maxZoom: 8 });
+  }, [region, ready, dark, recadrage]);
 
   return (
     <>
@@ -161,17 +202,25 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
 
 export default function Home() {
   const { lang, setLang } = useLanguage();
-  const t = text[lang];
-  const ui = UI[lang] ?? UI.fr;
+  const t = text[lang as keyof typeof text];
+  const ui = UI[lang as keyof typeof UI] ?? UI.fr;
   const { theme } = useTheme();
   const dark = theme === "dark";
   const navigate = useNavigate();
-  const [region, setRegion] = useState(lireRegion);
+  const [region, setRegion] = useState<string | null>(lireRegion);
   useEffect(() => {
     memoriserRegion(region);
   }, [region]);
-  const [names, setNames] = useState([]);
-  const [basemap, setBasemap] = useState(dark ? "sat" : "topo");
+  const [names, setNames] = useState<string[]>([]);
+  const [recadrage, setRecadrage] = useState(0);
+  const [basemap, setBasemap] = useState<Fond>(dark ? "sat" : "topo");
+  const contenu = contenuPour(t, region, lang);
+
+  // Retour à Madagascar entier, même après un zoom manuel
+  const reinitialiser = () => {
+    setRegion(null);
+    setRecadrage((n) => n + 1);
+  };
 
   // Le fond suit le thème : clair = topographie, sombre = satellite
   useEffect(() => {
@@ -179,7 +228,7 @@ export default function Home() {
   }, [dark]);
 
   // La région choisie accompagne chaque module ouvert
-  const open = (key) => {
+  const open = (key: string) => {
     const module = key in ROUTES ? key : "paddi";
     navigate(ROUTES[module], { state: region ? { module, region } : { module } });
   };
@@ -199,13 +248,13 @@ export default function Home() {
         <h1>{t.title1} {t.title2}</h1>
         <div className="actions">
           <ThemeToggle compact />
-        <div className="segmented lang" role="group" aria-label="Langue">
-          {LANGS.map((code) => (
-            <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>
-              {code.toUpperCase()}
-            </button>
-          ))}
-        </div>
+          <div className="segmented lang" role="group" aria-label="Langue">
+            {LANGS.map((code) => (
+              <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -213,7 +262,7 @@ export default function Home() {
         <h2>{ui.modules}</h2>
         <div className="modules">
           {modules.map(({ key, Icon, label, color }) => (
-            <button key={key} type="button" className="module" style={{ "--c": color }} onClick={() => open(key)}>
+            <button key={key} type="button" className="module" style={{ "--c": color } as CSSProperties} onClick={() => open(key)}>
               <Icon aria-hidden="true" />
               <span>{label}</span>
             </button>
@@ -234,8 +283,11 @@ export default function Home() {
               {names.map((n) => <option key={n}>{n}</option>)}
             </select>
           </label>
+          <button type="button" className="reset" onClick={reinitialiser}>
+            <RotateCcw aria-hidden="true" />{ui.reset}
+          </button>
           <div className="segmented" role="group">
-            {Object.keys(BASEMAPS).map((key) => (
+            {(Object.keys(BASEMAPS) as Fond[]).map((key) => (
               <button key={key} type="button" aria-pressed={basemap === key} onClick={() => setBasemap(key)}>
                 {ui[key]}
               </button>
@@ -243,22 +295,20 @@ export default function Home() {
           </div>
         </div>
         <div className={`map-wrap ${basemap}`}>
-          <MadagascarMap region={region} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} />
+          <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} />
         </div>
       </main>
 
       <aside className="panel">
-        <article>
-          <h3>{t.presentation}</h3>
-          <p>{t.p1}</p>
-          <p>{t.p2}</p>
-          <ul>{t.territories.map((item) => <li key={item}>{item}</li>)}</ul>
-          <p>{t.p3}</p>
-          <p>{t.p4}</p>
-          <ul>{t.features.map((item) => <li key={item}>{item}</li>)}</ul>
-          <p>{t.p5}</p>
-          <p>{t.p6}</p>
-          <p className="closing">{t.p7}</p>
+        {/* key : le texte revient en haut à chaque changement de région */}
+        <article key={region ?? "tout"}>
+          <h3>{contenu.titre}</h3>
+          {contenu.blocs.map((bloc, i) =>
+            Array.isArray(bloc)
+              ? <ul key={i}>{bloc.map((item) => <li key={item}>{item}</li>)}</ul>
+              : <p key={i}>{bloc}</p>
+          )}
+          <p className="closing">{contenu.conclusion}</p>
         </article>
         <div className="selection" aria-live="polite">
           <h2>{region ?? "Madagascar"}</h2>
