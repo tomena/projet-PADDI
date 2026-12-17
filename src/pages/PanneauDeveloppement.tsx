@@ -1,14 +1,14 @@
 /**
- * PanneauDeveloppement.tsx (v14) — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Nouveautés par rapport à v13 :
- * - Suivi des projets : Statut, Début et Fin en trois colonnes ; Secteurs juste en dessous.
- * - Libellés sur la carte selon le niveau sélectionné :
- *     région  → noms des districts d'intervention ;
- *     district → noms des communes d'intervention (pas le nom du district) ;
- *     commune → nom de la commune.
- * - Les noms affichés sont ceux des données (ex. « Marosakoa »), même si le fichier officiel
- *   garde l'ancien nom (ex. « Marovoay »). La correspondance se règle dans lib/alias.ts.
+ * Nouveautés par rapport à v14 :
+ * - Surbrillance sur la carte :
+ *     région sélectionnée  → les districts d'intervention sont soulignés (contour et teinte du projet) ;
+ *     district sélectionné → les communes d'intervention sont soulignées.
+ *   La couleur est celle du projet ; rouge si plusieurs projets se superposent.
+ * - Suivi des projets : colonne « Communes » ajoutée (Statut, Début, Fin, Communes).
+ * - Cartes « District » et « Commune » : chacune divisée en deux, Administratif | Intervention,
+ *   avec séparation verticale. Les compteurs administratifs à part sont supprimés.
  *
  * Champs lus dans chaque ligne de données (optionnels) : debut, fin (AAAA-MM-JJ ou AAAA-MM),
  * statut (« en cours », « terminé », « suspendu »…).
@@ -208,9 +208,8 @@ function infosDe(ls: Ligne[]): { debut: string | null; fin: string | null; statu
 /* ===================== TEXTES ===================== */
 
 const TXT_FR: Record<string, string> = {
-  titre: "Projets de développement", projets: "Projets", districtsI: "Districts d'intervention",
-  communesI: "Communes d'intervention", secteurs: "Secteurs", districtsA: "Districts (administratif)",
-  communesA: "Communes (administratif)", dont: "dont", interv: "d'intervention",
+  titre: "Projets de développement", projets: "Projets", secteurs: "Secteurs",
+  cDistrict: "District", cCommune: "Commune", adminL: "Administratif", intervL: "Intervention",
   aucun: "Aucun projet d'intervention dans cette zone.",
   chargement: "Chargement des données…", erreur: "Impossible de charger les données.",
   erreurCommunes: "Communes administratives indisponibles (réseau).",
@@ -220,7 +219,7 @@ const TXT_FR: Record<string, string> = {
   cEconomie: "Économie", cEnvironnement: "Environnement", cSocial: "Social", cAutres: "Autres",
   graphTitre: "Communes d'intervention par projet", graphNote: "Nombre de communes distinctes où chaque projet intervient.",
   suiviTitre: "Suivi des projets", apparait: "Secteurs :", periodeNA: "Dates non renseignées",
-  debutL: "Début", finL: "Fin", statutL: "Statut",
+  debutL: "Début", finL: "Fin", statutL: "Statut", communesL: "Communes",
   st_cours: "En cours", st_termine: "Terminé", st_suspendu: "Suspendu", st_na: "Non renseigné",
   couvTitre: "Couverture des communes", sur: "sur",
   legTitre: "Comprendre la carte et les chiffres",
@@ -236,13 +235,14 @@ const TXT_FR: Record<string, string> = {
   legVide: "Elle appartient au découpage mais n'a aucun projet renseigné.",
   legStatutT: "Statut et dates",
   legStatut: "Le statut et les dates viennent de la base de suivi. « Non renseigné » signifie que l'information manque, pas que le projet n'existe pas.",
+  legSurbrillT: "Surbrillance sur la carte",
+  legSurbrill: "Région sélectionnée : les districts d'intervention sont soulignés. District sélectionné : les communes d'intervention sont soulignées. Leur couleur suit celle du projet.",
   legOuvrir: "Aide à la lecture",
 };
 
 const TXT_EN: Record<string, string> = {
-  titre: "Development projects", projets: "Projects", districtsI: "Districts with projects",
-  communesI: "Communes with projects", secteurs: "Sectors", districtsA: "Districts (administrative)",
-  communesA: "Communes (administrative)", dont: "of which", interv: "with projects",
+  titre: "Development projects", projets: "Projects", secteurs: "Sectors",
+  cDistrict: "District", cCommune: "Commune", adminL: "Administrative", intervL: "Intervention",
   aucun: "No intervention project in this area.",
   chargement: "Loading data…", erreur: "Unable to load the data.",
   erreurCommunes: "Administrative communes unavailable (network).",
@@ -252,7 +252,7 @@ const TXT_EN: Record<string, string> = {
   cEconomie: "Economy", cEnvironnement: "Environment", cSocial: "Social", cAutres: "Other",
   graphTitre: "Communes with intervention, by project", graphNote: "Number of distinct communes where each project operates.",
   suiviTitre: "Project follow-up", apparait: "Sectors:", periodeNA: "Dates not recorded",
-  debutL: "Start", finL: "End", statutL: "Status",
+  debutL: "Start", finL: "End", statutL: "Status", communesL: "Communes",
   st_cours: "Ongoing", st_termine: "Completed", st_suspendu: "Suspended", st_na: "Not recorded",
   couvTitre: "Commune coverage", sur: "of",
   legTitre: "How to read the map and figures",
@@ -268,6 +268,8 @@ const TXT_EN: Record<string, string> = {
   legVide: "It belongs to the division but has no recorded project.",
   legStatutT: "Status and dates",
   legStatut: "Status and dates come from the follow-up database. \"Not recorded\" means the information is missing, not that the project does not exist.",
+  legSurbrillT: "Map highlighting",
+  legSurbrill: "Region selected: intervention districts are outlined. District selected: intervention communes are outlined. Their colour follows the project's.",
   legOuvrir: "Reading guide",
 };
 
@@ -336,7 +338,7 @@ function construireLieux(ls: Ligne[]): Groupe[] {
     }));
 }
 
-/* ===================== SUIVI DES PROJETS : Statut, Début, Fin en colonnes ; secteurs dessous ===================== */
+/* ===================== SUIVI DES PROJETS : Statut, Début, Fin, Communes ; secteurs dessous ===================== */
 
 const secteurDe = (s: string) => {
   const k = cle(s);
@@ -356,6 +358,7 @@ function SuiviProjets({ lignes, t }: { lignes: Ligne[]; t: Record<string, string
         id: p.id,
         nom: p.nom,
         ...infosDe(p.ls),
+        nbCommunes: new Set(p.ls.filter((l) => l.commune).map((l) => cleCommune(l))).size,
         secteurs: [...new Set(p.ls.flatMap((l) => l.secteurs).map(secteurDe))],
       }));
   }, [lignes]);
@@ -376,7 +379,7 @@ function SuiviProjets({ lignes, t }: { lignes: Ligne[]; t: Record<string, string
             <article key={p.id} className="pd-suivi" style={{ borderLeftColor: couleurProjet(p.id) }}>
               <b className="pd-suivi-nom" style={{ color: couleurProjet(p.id) }}>{p.nom}</b>
 
-              <div className="pd-trio">
+              <div className="pd-quad">
                 <div>
                   <span className="pd-cle">{t.statutL}</span>
                   <span className={`pd-statut ${p.statut ?? "na"}`}>{statutTxt}</span>
@@ -388,6 +391,10 @@ function SuiviProjets({ lignes, t }: { lignes: Ligne[]; t: Record<string, string
                 <div>
                   <span className="pd-cle">{t.finL}</span>
                   <span className="pd-val">{d2 ?? "…"}</span>
+                </div>
+                <div>
+                  <span className="pd-cle">{t.communesL}</span>
+                  <span className="pd-val">{p.nbCommunes}</span>
                 </div>
               </div>
 
@@ -489,6 +496,9 @@ function LegendeExpliquee({
           </>
         )}
 
+        <dt>{t.legSurbrillT}</dt>
+        <dd>{t.legSurbrill}</dd>
+
         <dt>{t.legSecteursT}</dt>
         <dd>{t.legSecteurs}</dd>
 
@@ -574,80 +584,96 @@ export default function PanneauDeveloppement({
   const lignesCarte = (id: string) =>
     lignes.filter((l) => l.secteurs.some((s) => secteurDe(s) === id));
 
-  /* Compteurs administratifs : calculés à partir des données, sans valeur fixe */
+  /* Compteurs administratifs et d'intervention, pour les cartes District et Commune */
   const admin = useMemo(() => {
     const parent = zone.districtFeat ?? zone.regionFeat ?? null;
-    const vide = { total: null as number | null, dont: null as number | null };
+    const vide = { total: null as number | null };
     if (!parent) return { districts: vide, communes: vide };
-
-    const nomsDistricts = new Set(lignes.filter((l) => l.district).map((l) => cle(l.district!)));
-    const nomsCommunes = new Set(lignes.filter((l) => l.commune).map((l) => cle(l.commune!)));
 
     const dAdm = districts == null ? null : districts.filter((f) => appartient(f, parent));
     const cAdm = communes == null ? null : communes.filter((f) => appartient(f, parent));
 
-    const districtsDont = zone.districtFeat
-      ? nomsDistricts.has(cle(nomFeat(zone.districtFeat))) ? 1 : 0
-      : dAdm ? dAdm.filter((f) => nomsDistricts.has(cle(nomFeat(f)))).length : null;
-
     return {
-      districts: {
-        total: zone.districtFeat ? 1 : dAdm?.length ?? null,
-        dont: districtsDont,
-      },
-      communes: {
-        total: cAdm?.length ?? null,
-        dont: cAdm ? cAdm.filter((f) => nomsCommunes.has(cle(nomFeat(f)))).length : null,
-      },
+      districts: { total: zone.districtFeat ? 1 : dAdm?.length ?? null },
+      communes: { total: cAdm?.length ?? null },
     };
-  }, [zone.regionFeat, zone.districtFeat, lignes, districts, communes]);
+  }, [zone.regionFeat, zone.districtFeat, districts, communes]);
+
+  const nbProjets = new Set(lignes.map((l) => l.projetId)).size;
+  const nbDistrictsI = new Set(lignes.filter((l) => l.district).map((l) => `${cle(l.region)}|${cle(l.district!)}`)).size;
+  const nbCommunesI = new Set(
+    lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
+  ).size;
 
   /* Couverture : part des communes administratives qui ont un projet */
-  const couv = admin.communes;
-  const couvPct = couv.total && couv.dont != null ? Math.round((couv.dont / couv.total) * 100) : null;
+  const coutCommunesAdm = admin.communes.total;
+  const couvPct = coutCommunesAdm && !erreurCommunes ? Math.round((nbCommunesI / coutCommunesAdm) * 100) : null;
 
-  /* Libellés sur la carte selon le niveau sélectionné :
-     région → districts d'intervention ; district → communes d'intervention ; commune → la commune.
-     Le nom affiché est celui des données (ex. « Marosakoa »), pas celui du fichier officiel. */
+  /* Surbrillance et libellés sur la carte :
+     région  → districts d'intervention soulignés, avec leur nom ;
+     district (ou commune) → communes d'intervention soulignées, avec leur nom. */
   useEffect(() => {
     const m = mapRef?.current;
     if (!m || !lignes.length) return;
 
-    const groupe = L.layerGroup();
-    const ajouter = (f: Feat, nom: string) => {
-      const [cx, cy] = centreF(f);
-      groupe.addLayer(
-        L.tooltip({ permanent: true, direction: "center", className: "pd-map-label" })
-          .setLatLng([cy, cx])
-          .setContent(nom)
-      );
-    };
+    type Unite = { f: Feat; nomAff: string; projets: Set<string> };
+    const unites: Unite[] = [];
 
     if (zone.commune || zone.district) {
       if (!communes) return;
       const parent = zone.districtFeat ?? zone.regionFeat ?? null;
-      const noms = new Map<string, string>();
+      const par = new Map<string, { nomAff: string; projets: Set<string> }>();
       lignes.forEach((l) => {
-        if (l.commune && !noms.has(cle(l.commune))) noms.set(cle(l.commune), l.commune);
+        if (!l.commune) return;
+        const k = cle(l.commune);
+        if (!par.has(k)) par.set(k, { nomAff: l.commune, projets: new Set() });
+        par.get(k)!.projets.add(l.projetId);
       });
-      noms.forEach((nomAff, k) => {
+      par.forEach((v, k) => {
         const f = communes.find((x) => cle(nomFeat(x)) === k && (!parent || appartient(x, parent)));
-        if (f) ajouter(f, nomAff);
+        if (f) unites.push({ f, nomAff: v.nomAff, projets: v.projets });
       });
     } else if (zone.region) {
       if (!districts) return;
       const parent = zone.regionFeat ?? null;
-      const noms = new Map<string, string>();
+      const par = new Map<string, { nomAff: string; projets: Set<string> }>();
       lignes.forEach((l) => {
-        if (l.district && !noms.has(cle(l.district))) noms.set(cle(l.district), l.district);
+        if (!l.district) return;
+        const k = cle(l.district);
+        if (!par.has(k)) par.set(k, { nomAff: l.district, projets: new Set() });
+        par.get(k)!.projets.add(l.projetId);
       });
-      noms.forEach((nomAff, k) => {
+      par.forEach((v, k) => {
         const f = districts.find((x) => cle(nomFeat(x)) === k && (!parent || appartient(x, parent)));
-        if (f) ajouter(f, nomAff);
+        if (f) unites.push({ f, nomAff: v.nomAff, projets: v.projets });
       });
     } else {
       return;
     }
+
+    /* Panneau dédié, au-dessus des tracés de la carte et sans interaction (les clics passent) */
+    let panneau = m.getPane("surbrillance");
+    if (!panneau) {
+      panneau = m.createPane("surbrillance");
+      panneau.style.zIndex = "485";
+    }
+
+    const groupe = L.layerGroup();
+    unites.forEach((u) => {
+      const couleur = u.projets.size > 1 ? COULEUR_MULTI : couleurProjet([...u.projets][0]);
+      L.geoJSON(u.f as any, {
+        pane: "surbrillance",
+        interactive: false,
+        style: { color: couleur, weight: 3, fillColor: couleur, fillOpacity: 0.18 },
+      }).addTo(groupe);
+
+      const [cx, cy] = centreF(u.f);
+      groupe.addLayer(
+        L.tooltip({ permanent: true, direction: "center", className: "pd-map-label" })
+          .setLatLng([cy, cx])
+          .setContent(u.nomAff)
+      );
+    });
 
     groupe.addTo(m);
     return () => { groupe.remove(); };
@@ -686,11 +712,6 @@ export default function PanneauDeveloppement({
     zoomDistrict(d.nom);
   };
 
-  const nbProjets = new Set(lignes.map((l) => l.projetId)).size;
-  const nbDistrictsI = new Set(lignes.filter((l) => l.district).map((l) => `${cle(l.region)}|${cle(l.district!)}`)).size;
-  const nbCommunesI = new Set(
-    lignes.filter((l) => l.commune).map((l) => `${cle(l.region)}|${cle(l.district ?? "")}|${cle(l.commune!)}`)
-  ).size;
   const fmt = (n: number | null) => (n == null ? "…" : String(n));
 
   if (erreur) return <div className="pd-alert" role="alert">{t.erreur}</div>;
@@ -704,41 +725,53 @@ export default function PanneauDeveloppement({
         <span className="pd-kicker">{t.titre}</span>
         <h2>{zone.nom || t.pays}</h2>
 
-        <div className="pd-stats">
+        <div className="pd-stats2">
           <div><b>{nbProjets}</b><span>{t.projets}</span></div>
-          <div><b>{nbDistrictsI}</b><span>{t.districtsI}</span></div>
-          <div><b>{nbCommunesI}</b><span>{t.communesI}</span></div>
           <div><b>{CARTES.length}</b><span>{t.secteurs}</span></div>
         </div>
 
-        {(zone.regionFeat || zone.districtFeat) && (
-          <>
-            <div className="pd-stats pd-admin">
+        <div className="pd-cmp-grid">
+          <section className="pd-cmp">
+            <h4>{t.cDistrict}</h4>
+            <div className="pd-cmp-row">
               <div>
                 <b>{fmt(admin.districts.total)}</b>
-                <span>{t.districtsA}</span>
-                <small>{t.dont} {fmt(admin.districts.dont)} {t.interv}</small>
+                <span>{t.adminL}</span>
               </div>
               <div>
+                <b>{nbDistrictsI}</b>
+                <span>{t.intervL}</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="pd-cmp">
+            <h4>{t.cCommune}</h4>
+            <div className="pd-cmp-row">
+              <div>
                 <b>{erreurCommunes ? "—" : fmt(admin.communes.total)}</b>
-                <span>{t.communesA}</span>
-                <small>{t.dont} {erreurCommunes ? "—" : fmt(admin.communes.dont)} {t.interv}</small>
+                <span>{t.adminL}</span>
+              </div>
+              <div>
+                <b>{nbCommunesI}</b>
+                <span>{t.intervL}</span>
               </div>
             </div>
 
-            {couvPct != null && !erreurCommunes && (
+            {couvPct != null && (
               <div className="pd-cov">
                 <div className="pd-cov-h">
                   <span>{t.couvTitre}</span>
-                  <b>{couv.dont} {t.sur} {couv.total} ({couvPct} %)</b>
+                  <b>{nbCommunesI} {t.sur} {coutCommunesAdm} ({couvPct} %)</b>
                 </div>
-                <div className="pd-cov-bar" role="img" aria-label={`${couv.dont} ${t.sur} ${couv.total}`}>
+                <div className="pd-cov-bar" role="img" aria-label={`${nbCommunesI} ${t.sur} ${coutCommunesAdm}`}>
                   <i style={{ width: `${couvPct}%` }} />
                 </div>
               </div>
             )}
-          </>
-        )}
+          </section>
+        </div>
+
         {erreurCommunes && <p className="pd-alert pd-alert-sm" role="alert">{t.erreurCommunes}</p>}
 
         {projetsZone.length > 0 && (
@@ -867,14 +900,21 @@ const CSS = `
 .pd-hero{background:linear-gradient(135deg,var(--surface,#fff),color-mix(in srgb,var(--accent,#1f6f50) 14%,var(--surface,#fff)))}
 .pd-kicker{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1f6f50)}
 .pd-hero h2{font-family:Georgia,serif;font-weight:500;font-size:26px;line-height:1.1;margin:4px 0 12px}
-.pd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.pd-admin{margin-top:8px;grid-template-columns:repeat(2,1fr)}
-.pd-stats div{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}
-.pd-stats b{font-family:Georgia,serif;font-weight:500;font-size:22px;color:var(--accent,#1f6f50)}
-.pd-stats span{font-size:12px;color:var(--text-3,#7a867f)}
-.pd-stats small{font-size:11px;color:var(--text-3,#7a867f);margin-top:2px}
 
-.pd-cov{margin-top:10px}
+.pd-stats2,.pd-cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pd-stats2 > div{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pd-stats2 b{font-family:Georgia,serif;font-weight:500;font-size:22px;color:var(--accent,#1f6f50)}
+.pd-stats2 span{font-size:12px;color:var(--text-3,#7a867f)}
+.pd-cmp-grid{margin-top:8px}
+.pd-cmp{background:var(--surface,#fff);border:1px solid var(--border,#d8d4c8);border-radius:12px;padding:10px 12px;min-width:0}
+.pd-cmp h4{margin:0 0 6px;text-align:center;font-family:Georgia,serif;font-weight:500;font-size:16px}
+.pd-cmp-row{display:grid;grid-template-columns:1fr 1fr}
+.pd-cmp-row > div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:4px 6px;min-width:0}
+.pd-cmp-row > div + div{border-left:1px solid var(--border,#d8d4c8)}
+.pd-cmp-row b{font-family:Georgia,serif;font-weight:500;font-size:24px;color:var(--accent,#1f6f50);font-variant-numeric:tabular-nums}
+.pd-cmp-row span{font-size:12px;color:var(--text-3,#7a867f)}
+
+.pd-cov{margin-top:8px}
 .pd-cov-h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-3,#7a867f);margin-bottom:5px}
 .pd-cov-h b{color:var(--text,#1c2822);font-variant-numeric:tabular-nums}
 .pd-cov-bar{height:10px;background:var(--surface-2,#f1efe8);border-radius:5px;overflow:hidden}
@@ -896,8 +936,8 @@ const CSS = `
 .pd-suivi-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pd-suivi{border:1px solid var(--border,#d8d4c8);border-left:3px solid var(--border,#d8d4c8);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--surface,#fff)}
 .pd-suivi-nom{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
-.pd-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pd-trio > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pd-quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pd-quad > div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pd-cle{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3,#7a867f)}
 .pd-val{font-size:12.5px;color:var(--text-2,#4a5850);font-variant-numeric:tabular-nums}
 .pd-statut{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
@@ -953,6 +993,7 @@ const CSS = `
 .leaflet-tooltip.pd-map-label{background:none;border:0;box-shadow:none;padding:0;margin:0;color:#14231c;font:600 12px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none}
 .leaflet-tooltip.pd-map-label::before{display:none}
 
-@media (max-width:640px){.pd-stats{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
-@media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}.pd-suivi-grille{grid-template-columns:1fr}}
+@media (max-width:700px){.pd-quad{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.pd-grid{grid-template-columns:1fr}}
+@media (max-width:460px){.pd-deux{grid-template-columns:1fr}.pd-col{border-left:0;padding-left:0}.pd-suivi-grille{grid-template-columns:1fr}.pd-stats2,.pd-cmp-grid{grid-template-columns:1fr}}
 `;
