@@ -1,40 +1,79 @@
 /* =====================================================
-   PRINCIPE : tout l'accueil tient dans l'écran (100dvh) sur tablette et grand écran.
-   - Téléphone (portrait) : titre / arbre / texte / boutons empilés, la page défile,
-     l'arbre est zoomé et recadré pour centrer le groupe de feuilles.
-   - Tablette et petit paysage : texte à gauche, arbre à droite.
-   - Grand écran : l'arbre remplit l'écran, texte et boutons par-dessus.
+   Accueil PADDI : carte de Madagascar interactive.
+   - Aucun défilement de la page : tout tient dans l'écran (100dvh).
+   - Les couleurs suivent le thème clair/sombre (variables CSS).
    ===================================================== */
+
 :root {
   --blue: #0b46ad;
   --navy: #15335f;
   --c-proj: #00838a;
+
+  --bg-top: #eaf5ff;
+  --bg-bottom: #cfe6fb;
+  --surface: rgba(255, 255, 255, 0.8);
+  --surface-border: rgba(255, 255, 255, 0.9);
+  --text: #15335f;
+  --shadow: rgba(11, 70, 173, 0.25);
+
+  --region-fill: #0b46ad;
+  --region-fill-sel: #ffb400;
+  --region-stroke: #ffffff;
+  --sel-stroke: #ffb400;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --blue: #5b9cff;
+    --navy: #dbe8ff;
+    --c-proj: #3fd0d6;
+    --bg-top: #0d1b2e;
+    --bg-bottom: #13263f;
+    --surface: rgba(20, 36, 60, 0.85);
+    --surface-border: rgba(120, 160, 220, 0.25);
+    --text: #dbe8ff;
+    --shadow: rgba(0, 0, 0, 0.5);
+    --region-fill: #5b9cff;
+    --region-stroke: #0d1b2e;
+  }
+}
+:root[data-theme="dark"] {
+  --blue: #5b9cff;
+  --navy: #dbe8ff;
+  --c-proj: #3fd0d6;
+  --bg-top: #0d1b2e;
+  --bg-bottom: #13263f;
+  --surface: rgba(20, 36, 60, 0.85);
+  --surface-border: rgba(120, 160, 220, 0.25);
+  --text: #dbe8ff;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --region-fill: #5b9cff;
+  --region-stroke: #0d1b2e;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
+/* ---------- Page : pas de défilement ---------- */
 .home-page {
-  position: relative;
   height: 100vh;
   height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;               /* la page peut toujours défiler */
-  -webkit-overflow-scrolling: touch;
-  background: linear-gradient(#eaf5ff, #cfe6fb);
+  overflow: hidden;
+  background: linear-gradient(var(--bg-top), var(--bg-bottom));
+  color: var(--text);
 }
 
 .stage {
-  position: relative;
-  min-height: 100%;
+  height: 100%;
   display: grid;
-  gap: clamp(0.4rem, 1.2dvh, 0.9rem);
+  gap: clamp(0.4rem, 1.2dvh, 0.8rem);
   padding:
     max(0.6rem, env(safe-area-inset-top))
     max(0.8rem, env(safe-area-inset-right))
     max(0.6rem, env(safe-area-inset-bottom))
     max(0.8rem, env(safe-area-inset-left));
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto;
-  grid-template-areas: "header" "tree" "card" "footer";
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "header" "card" "map" "footer";
 }
 
 /* ---------- Titre + langues ---------- */
@@ -60,9 +99,9 @@
   padding: 4px;
   gap: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 6px 18px rgba(11, 70, 173, 0.22);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: 0 6px 18px var(--shadow);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -73,130 +112,31 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: #123b86;
+  color: var(--text);
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
-.lang button:hover:not(.active) {
-  background: rgba(255, 255, 255, 0.9);
-}
+.lang button:hover:not(.active) { background: rgba(255, 255, 255, 0.25); }
 .lang button:active { transform: scale(0.95); }
 .lang .active {
-  background: linear-gradient(180deg, #1a56bd 0%, var(--blue) 100%);
+  background: linear-gradient(180deg, #1a56bd 0%, #0b46ad 100%);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(11, 70, 173, 0.45);
-}
-
-/* ---------- Arbre : la zone utile de l'image, dans l'espace restant ---------- */
-.tree-viewport {
-  grid-area: tree;
-  position: relative;
-  overflow: hidden;
-  min-height: 0;
-  width: 100%;
-  border-radius: 1.1rem;
-  box-shadow: 0 12px 34px rgba(11, 70, 173, 0.25);
-  container-type: size;
-}
-/* L'image couvre la zone et se cale sur le groupe de feuilles (centre vers 62 %) */
-.tree-canvas {
-  --w: max(100cqw, calc(100cqh * var(--ratio)));
-  --h: calc(var(--w) / var(--ratio));
-  position: absolute;
-  width: var(--w);
-  height: var(--h);
-  left: min(0px, max(calc(100cqw - var(--w)), calc(50cqw - var(--w) * 0.62)));
-  top: calc((100cqh - var(--h)) * 0.5);
-  container-type: inline-size;
-}
-.home-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 0;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* ---------- Feuilles : zones cliquables transparentes ---------- */
-.leaf {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3em;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #fff;
-  text-align: center;
-  cursor: pointer;
-  z-index: 20;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.25s ease, filter 0.25s ease;
-}
-.leaf:active {
-  transform: scale(1.06);
-  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.8));
-}
-@media (hover: hover) {
-  .leaf:hover {
-    transform: scale(1.08);
-    filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.8));
-  }
-}
-.leaf svg {
-  width: clamp(20px, 3.1cqw, 110px);
-  height: auto;
-  aspect-ratio: 1;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
-}
-.leaf span {
-  font-size: clamp(10px, 1cqw, 28px);
-  font-weight: 700;
-  line-height: 1.15;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
-}
-
-.env   { left: 50.5%; top: 22.5%; width: 12%; height: 18%; }
-.eco   { left: 67.5%; top: 9%;    width: 11%; height: 16%; }
-.soc   { left: 81%;   top: 27%;   width: 11%; height: 17%; }
-.cadre { left: 46%;   top: 46%;   width: 18%; height: 17%; }
-.proj  { left: 78%;   top: 48%;   width: 18%; height: 18%; }
-
-.paddi-btn {
-  position: absolute;
-  left: 71%;
-  top: 76%;
-  transform: translate(-50%, -50%);
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #fff;
-  font-size: clamp(14px, 2.1cqw, 72px);
-  font-weight: 900;
-  letter-spacing: 1px;
-  cursor: pointer;
-  z-index: 25;
-  -webkit-tap-highlight-color: transparent;
-  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.85), 0 0 15px rgba(0, 0, 0, 0.45);
 }
 
 /* ---------- Texte ---------- */
 .info-card {
   grid-area: card;
+  min-height: 0;
   width: 100%;
   padding: 0.6rem 0.9rem;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.75);
-  color: var(--navy);
-  font-size: clamp(0.72rem, 0.62rem + 0.35vw, 0.95rem);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  color: var(--text);
+  font-size: clamp(0.7rem, 0.6rem + 0.3vw, 0.92rem);
   line-height: 1.35;
   font-weight: 500;
   overflow: hidden;
@@ -211,7 +151,6 @@
   border-radius: 50%;
   background: var(--blue);
   color: #fff;
-  font-size: 1em;
   font-weight: bold;
 }
 .info-card h2 {
@@ -226,247 +165,225 @@
 .info-list li { margin-bottom: 0.1em; }
 .info-card .bold { color: var(--blue); font-weight: 700; margin-bottom: 0; }
 
-/* ---------- Boutons Guide / Contact ---------- */
+/* ---------- Carte ---------- */
+.map-wrap {
+  grid-area: map;
+  position: relative;
+  min-height: 0;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow: 0 12px 34px var(--shadow);
+  border: 1px solid var(--surface-border);
+}
+.map-el {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-bottom);
+}
+.map-el .leaflet-interactive { cursor: pointer; }
+.region-tip {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  font-weight: 700;
+  box-shadow: none;
+}
+.region-tip::before { display: none; }
+
+/* Libellé central : « PADDI » ou le nom de la région cliquée */
+.paddi-wrap {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+}
+.paddi-badge {
+  padding: 0.45em 1.4em;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--blue);
+  font-size: clamp(16px, 2.2cqw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px var(--shadow);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.paddi-badge.is-region {
+  background: var(--blue);
+  color: #fff;
+}
+.region-clear {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+/* Fonds de carte */
+.basemaps {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 500;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: 0 6px 18px var(--shadow);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.basemaps button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.basemaps .active {
+  background: var(--blue);
+  color: #fff;
+}
+
+/* ---------- Pied : modules + Guide / Contact ---------- */
 .home-footer {
   grid-area: footer;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.module-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px var(--shadow);
+  transition: transform 0.2s ease;
+}
+.module-btn:hover { transform: translateY(-2px); }
+.module-btn:active { transform: scale(0.97); }
+.module-btn svg {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--blue);
+}
+.module-btn.env svg { background: #2e8b57; }
+.module-btn.eco svg { background: #b97f00; }
+.module-btn.soc svg { background: #b5487a; }
+.module-btn.cadre svg { background: #6a4fb3; }
+.module-btn.proj svg { background: var(--c-proj); }
+
+.bottoms {
+  display: flex;
+  gap: 0.6rem;
 }
 .bottom {
-  flex: 1 1 150px;
-  max-width: 250px;
-  height: clamp(46px, 6.5dvh, 58px);
+  height: 48px;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.6rem;
-  padding: 0 1rem 0 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 18px;
-  background: linear-gradient(180deg, #ffffff 0%, #eef5fd 100%);
-  color: var(--navy);
+  padding: 0 1rem 0 0.4rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(11, 70, 173, 0.25), inset 0 1px 0 #fff;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 16px var(--shadow);
+  transition: transform 0.2s ease;
 }
-.bottom:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(11, 70, 173, 0.32), inset 0 1px 0 #fff;
-}
-.bottom:active {
-  transform: translateY(0) scale(0.98);
-}
-/* Pastille colorée qui porte l'icône */
+.bottom:hover { transform: translateY(-2px); }
+.bottom:active { transform: scale(0.98); }
 .bottom svg {
-  width: 34px;
-  height: 34px;
-  padding: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
   flex-shrink: 0;
-  box-sizing: border-box;
   border-radius: 50%;
-  background: var(--blue);
   color: #fff;
-  box-shadow: 0 4px 10px rgba(11, 70, 173, 0.35);
+  background: var(--blue);
 }
-.bottom.contact svg { background: var(--c-proj); box-shadow: 0 4px 10px rgba(0, 131, 138, 0.35); }
-.bottom strong {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
+.bottom.contact svg { background: var(--c-proj); }
+.bottom strong { font-size: 14px; font-weight: 700; }
 
 button:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* =====================================================
-   TÉLÉPHONE (portrait) :
-   - l'arbre est zoomé (--zoom) et décalé à droite : la partie gauche vide
-     de l'image sort de l'écran et le groupe de feuilles se retrouve centré ;
-   - la zone de l'arbre suit la hauteur de l'image (pas de hauteur figée) ;
-   - feuilles, icônes et libellés sont proportionnels à l'image (cqw sans
-     minimum écrasant) et les zones sont centrées sur leur point.
-   ===================================================== */
-@media (max-width: 819px) {
+/* ---------- Tablette / ordinateur : texte à gauche, carte à droite ---------- */
+@media (min-width: 900px) {
   .stage {
-    grid-template-rows: auto auto auto auto;
-  }
-  .tree-viewport {
-    height: auto;
-    min-height: 0;
-    container-type: normal;   /* la hauteur vient de l'image, pas de cqh */
-  }
-  .tree-canvas {
-    --zoom: 1.72;             /* 1.72 = largeur de l'image pour que le groupe soit centré */
-    position: relative;
-    left: calc(100% - var(--zoom) * 100%);
-    top: 0;
-    width: calc(var(--zoom) * 100%);
-    height: auto;
-    aspect-ratio: var(--ratio);
-  }
-
-  /* Feuilles : zones plus larges, centrées sur (left, top).
-     Toutes les tailles sont en cqw (proportionnelles à l'image), sans minimum
-     trop grand, pour que le texte reste dans la feuille sur tous les écrans. */
-  .leaf {
-    width: 26%;
-    height: auto;
-    translate: -50% -50%;
-    gap: 0.2em;
-  }
-  .leaf svg {
-    width: clamp(14px, 3.6cqw, 56px);
-  }
-  .leaf span {
-    font-size: clamp(8px, 1.9cqw, 22px);
-    line-height: 1.1;
-    max-width: 60%;           /* force la mise à la ligne des libellés de deux mots */
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-  }
-  .env   { left: 56.5%; top: 31.5%; height: auto; width: 26%; }
-  .eco   { left: 73%;   top: 17%;   height: auto; width: 26%; }
-  .soc   { left: 86.5%; top: 35.5%; height: auto; width: 26%; }
-  .cadre { left: 55%;   top: 54.5%; height: auto; width: 26%; }
-  .proj  { left: 87%;   top: 57%;   height: auto; width: 26%; }
-
-  /* Ces deux feuilles ont des titres sur deux lignes : on remonte tout le bloc
-     (icône + titre) pour que le second mot reste dans la feuille, sans écarter
-     l'icône de son titre. */
-  .cadre,
-  .proj {
-    translate: -50% calc(-50% - 2cqw);
-  }
-
-  .paddi-btn {
-    font-size: clamp(10px, 2.8cqw, 40px);
-    white-space: nowrap;
-  }
-
-  .info-card {
-    overflow: visible;
-    font-size: 0.9rem;
-  }
-}
-
-/* =====================================================
-   TABLETTE / PAYSAGE : texte à gauche, arbre à droite, même écran
-   ===================================================== */
-@media (min-width: 820px) {
-  .stage {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.6fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "header header" "card tree" "footer footer";
+    grid-template-areas:
+      "header header"
+      "card map"
+      "footer footer";
   }
-  .home-page { overflow: hidden; }
-  .stage { height: 100%; min-height: 0; }
-  .info-card { align-self: stretch; font-size: clamp(0.8rem, 0.6rem + 0.5vw, 1.05rem); }
+  .info-card {
+    align-self: stretch;
+    font-size: clamp(0.8rem, 0.6rem + 0.4vw, 1rem);
+    padding: 0.9rem 1.1rem;
+  }
+  .map-wrap { container-type: inline-size; }
+  .paddi-badge { font-size: clamp(16px, 2.2cqw, 30px); }
 }
 
-/* =====================================================
-   GRAND ÉCRAN : l'arbre remplit tout l'écran, texte et boutons par-dessus
-   ===================================================== */
-@media (min-width: 1024px) and (min-aspect-ratio: 6/5) and (min-height: 600px) {
-  .home-page { container-type: inline-size; }
-
-  .stage {
-    display: block;
-    padding: 0;
-    gap: 0;
-  }
-
-  .tree-viewport {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    border-radius: 0;
-    box-shadow: none;
-    container-type: size;
-  }
-  .tree-canvas {
-    position: absolute;
-    --w: min(max(100cqw, calc(100dvh * var(--ratio))), calc(130dvh * var(--ratio)));
-    --h: calc(var(--w) / var(--ratio));
-    width: var(--w);
-    height: var(--h);
-    left: calc((100% - var(--w)) / 2);
-    top: calc((100% - var(--h)) * 0.4);
-  }
-
-  .home-header { display: contents; }
-  .home-title {
-    position: absolute;
-    top: 3.5%;
-    left: 2.5%;
-    z-index: 10;
-    font-size: clamp(22px, 1.9cqw, 56px);
-    line-height: 1.05;
-  }
-  .lang {
-    position: absolute;
-    top: 3%;
-    right: 2.5%;
-    z-index: 20;
-  }
-  .lang button {
-    min-height: clamp(40px, 2.4cqw, 64px);
-    padding: 0 clamp(14px, 1.2cqw, 30px);
-    font-size: clamp(14px, 0.8cqw, 22px);
-  }
-
+/* ---------- Téléphone : tout empilé, sans défilement ---------- */
+@media (max-width: 899px) {
+  .home-title { font-size: clamp(1rem, 4.5vw, 1.4rem); }
   .info-card {
-    position: absolute;
-    top: 15%;
-    left: 2.5%;
-    width: 41%;
-    max-height: 80%;
-    padding: 6px 14px;
-    overflow: hidden;
-    background: transparent;
-    font-size: clamp(11px, min(0.72cqw, 1.3dvh), 22px);
+    max-height: 34dvh;
+    font-size: 0.68rem;
     line-height: 1.3;
-    z-index: 10;
   }
-  .info-card h2 { font-size: 1.3em; }
-  .info-icon { width: 2em; height: 2em; font-size: 1em; }
-
-  .home-footer {
-    position: absolute;
-    right: 1.5%;
-    bottom: 2%;
-    flex-wrap: nowrap;
-    gap: 0.6cqw;
-    z-index: 30;
-  }
-  .bottom {
-    flex: none;
-    max-width: none;
-    width: clamp(120px, 8.3cqw, 260px);
-    height: clamp(44px, 2.9cqw, 80px);
-  }
-  .bottom svg { width: clamp(22px, 1.4cqw, 36px); height: auto; aspect-ratio: 1; }
-  .bottom strong { font-size: clamp(14px, 0.9cqw, 24px); }
-}
-
-/* Écrans ultra-larges : les bords de l'image se fondent dans le fond */
-@media (min-width: 1024px) and (min-aspect-ratio: 39/20) and (min-height: 600px) {
-  .home-bg {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-  }
-}
-
-/* =====================================================
-   PAYSAGE COURT / TABLETTE (820 à 1023 px, ou écran bas) :
-   le texte défile dans sa carte au lieu d'être coupé
-   ===================================================== */
-@media (min-width: 820px) and (max-width: 1023px),
-       (min-width: 820px) and (max-height: 599px) {
-  .info-card {
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+  .info-card h2 { font-size: 0.95em; }
+  .module-btn { font-size: 0.72rem; min-height: 38px; padding-right: 0.6rem; }
+  .module-btn svg { width: 26px; height: 26px; padding: 6px; }
+  .bottom { height: 42px; }
+  .basemaps button { padding: 0 9px; font-size: 12px; }
 }
