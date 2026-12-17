@@ -24,10 +24,10 @@ const ROUTES = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite" },
-  en: { modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite" },
-  de: { modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit" },
-  mg: { modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana" },
+  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite" },
+  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite" },
+  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit" },
+  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana" },
 };
 
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
@@ -44,7 +44,7 @@ const MADAGASCAR = [[-25.8, 43], [-11.8, 50.7]];
 // Marges pour que l'île reste visible entre les panneaux flottants
 const fitOptions = () =>
   window.innerWidth > 1100
-    ? { paddingTopLeft: [270, 140], paddingBottomRight: [390, 30] }
+    ? { paddingTopLeft: [270, 140], paddingBottomRight: [470, 30] }
     : { padding: [20, 20] };
 
 function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
@@ -232,7 +232,7 @@ export default function Home() {
           <h2>{region ?? "Madagascar"}</h2>
           <p>{ui.hint}</p>
           <button type="button" className="primary" onClick={() => open("paddi")}>
-            <LayoutDashboard aria-hidden="true" />PADDI
+            <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
           </button>
         </div>
         <article>
