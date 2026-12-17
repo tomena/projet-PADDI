@@ -1,6 +1,7 @@
 /* =====================================================
    Accueil PADDI : texte à gauche (2/3), carte de Madagascar à droite (1/3).
-   Les 5 modules sont placés en mer, autour de l'île, sur la carte.
+   Fond environnemental derrière les textes (voile léger pour la lisibilité).
+   Aucune bordure. Les 5 modules sont sur la carte, toujours visibles.
    - Aucun défilement : la page tient dans l'écran (100dvh).
    - Les couleurs suivent le thème clair/sombre (variables CSS).
    ===================================================== */
@@ -10,12 +11,12 @@
   --navy: #15335f;
   --c-proj: #00838a;
 
-  --bg-top: #eaf5ff;
   --bg-bottom: #cfe6fb;
-  --surface: rgba(255, 255, 255, 0.8);
-  --surface-border: rgba(255, 255, 255, 0.9);
+  --veil-top: rgba(234, 245, 255, 0.8);
+  --veil-bottom: rgba(207, 230, 251, 0.9);
+  --surface: rgba(255, 255, 255, 0.82);
   --text: #15335f;
-  --shadow: rgba(11, 70, 173, 0.25);
+  --shadow: rgba(11, 70, 173, 0.22);
 
   --region-fill: #0b46ad;
   --region-fill-sel: #ffb400;
@@ -28,10 +29,10 @@
     --blue: #5b9cff;
     --navy: #dbe8ff;
     --c-proj: #3fd0d6;
-    --bg-top: #0d1b2e;
     --bg-bottom: #13263f;
-    --surface: rgba(20, 36, 60, 0.85);
-    --surface-border: rgba(120, 160, 220, 0.25);
+    --veil-top: rgba(13, 27, 46, 0.84);
+    --veil-bottom: rgba(19, 38, 63, 0.92);
+    --surface: rgba(20, 36, 60, 0.86);
     --text: #dbe8ff;
     --shadow: rgba(0, 0, 0, 0.5);
     --region-fill: #5b9cff;
@@ -42,10 +43,10 @@
   --blue: #5b9cff;
   --navy: #dbe8ff;
   --c-proj: #3fd0d6;
-  --bg-top: #0d1b2e;
   --bg-bottom: #13263f;
-  --surface: rgba(20, 36, 60, 0.85);
-  --surface-border: rgba(120, 160, 220, 0.25);
+  --veil-top: rgba(13, 27, 46, 0.84);
+  --veil-bottom: rgba(19, 38, 63, 0.92);
+  --surface: rgba(20, 36, 60, 0.86);
   --text: #dbe8ff;
   --shadow: rgba(0, 0, 0, 0.5);
   --region-fill: #5b9cff;
@@ -54,12 +55,15 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-/* ---------- Page : pas de défilement ---------- */
+/* ---------- Page : fond environnemental, pas de défilement ---------- */
 .home-page {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: linear-gradient(var(--bg-top), var(--bg-bottom));
+  background-color: var(--bg-bottom);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   color: var(--text);
 }
 
@@ -104,7 +108,6 @@
   gap: 4px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid var(--surface-border);
   box-shadow: 0 6px 18px var(--shadow);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -138,7 +141,6 @@
   padding: 0.6rem 0.9rem;
   border-radius: 16px;
   background: var(--surface);
-  border: 1px solid var(--surface-border);
   color: var(--text);
   font-size: clamp(0.7rem, 0.6rem + 0.3vw, 0.92rem);
   line-height: 1.35;
@@ -177,7 +179,6 @@
   border-radius: 1.1rem;
   overflow: hidden;
   box-shadow: 0 12px 34px var(--shadow);
-  border: 1px solid var(--surface-border);
 }
 .map-el {
   position: absolute;
@@ -188,7 +189,7 @@
 .region-tip {
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--surface-border);
+  border: none;
   border-radius: 8px;
   font-weight: 700;
   box-shadow: none;
@@ -223,7 +224,7 @@
 }
 .paddi-badge {
   padding: 0.4em 1.1em;
-  border: 1px solid var(--surface-border);
+  border: none;
   border-radius: 999px;
   background: var(--surface);
   color: var(--blue);
@@ -257,7 +258,7 @@
   box-shadow: 0 4px 12px var(--shadow);
 }
 
-/* Fonds de carte : en bas à droite */
+/* Fonds de carte : Topographie et Satellite, en bas à droite */
 .basemaps {
   position: absolute;
   right: 10px;
@@ -271,7 +272,6 @@
   padding: 3px;
   border-radius: 14px;
   background: var(--surface);
-  border: 1px solid var(--surface-border);
   box-shadow: 0 6px 18px var(--shadow);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -318,7 +318,6 @@
   border-radius: 50%;
   color: #fff;
   background: var(--blue);
-  border: 2px solid #fff;
   box-shadow: 0 4px 12px var(--shadow);
 }
 .island.env svg { background: #2e8b57; }
@@ -331,7 +330,6 @@
   padding: 1px 7px;
   border-radius: 6px;
   background: var(--surface);
-  border: 1px solid var(--surface-border);
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.3;
@@ -356,7 +354,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0 1rem 0 0.4rem;
-  border: 1px solid var(--surface-border);
+  border: none;
   border-radius: 16px;
   background: var(--surface);
   color: var(--text);
