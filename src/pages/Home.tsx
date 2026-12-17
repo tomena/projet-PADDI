@@ -46,7 +46,7 @@ const MADAGASCAR = [[-25.9, 43.0], [-11.8, 50.7]];
 const fitOptions = () => {
   const w = window.innerWidth;
   return w > 1100
-    ? { paddingTopLeft: [Math.max(400, w * 0.36) + 20, 70], paddingBottomRight: [270, 10] }
+    ? { paddingTopLeft: [250 + Math.min(420, Math.max(340, w * 0.28)), 70], paddingBottomRight: [20, 10] }
     : { padding: [10, 10] };
 };
 
@@ -57,6 +57,7 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
   const layersRef = useRef(new Map());
   const regionRef = useRef(region);
   const coordsRef = useRef(null);
+  const labelRef = useRef(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   regionRef.current = region;
@@ -138,6 +139,14 @@ function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
     if (!ready) return;
     layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
     const selected = layersRef.current.get(region);
+    // Nom de la région choisie, affiché en permanence sur la carte
+    labelRef.current?.remove();
+    labelRef.current = selected
+      ? L.tooltip({ permanent: true, direction: "center", className: "region-label" })
+          .setLatLng(selected.getBounds().getCenter())
+          .setContent(region)
+          .addTo(mapRef.current)
+      : null;
     mapRef.current.fitBounds(selected ? selected.getBounds() : MADAGASCAR, { ...fitOptions(), maxZoom: 8 });
   }, [region, ready, dark]);
 
