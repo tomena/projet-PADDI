@@ -1,13 +1,13 @@
 /**
- * PanneauDeveloppement.tsx — panneau de gauche de l'onglet « Projet de développement ».
+ * PanneauDeveloppement.tsx (v19) — panneau de gauche de l'onglet « Projet de développement ».
  *
- * Nouveautés par rapport à v17 :
- * - Suivi des projets : 4 cartes visibles à la fois (2 par ligne) ; les autres se trouvent
- *   en faisant défiler la zone.
- * - Tri du suivi : projets en cours d'abord, puis par date de début la plus récente,
- *   puis par durée d'exécution la plus longue.
- * - Clic sur une commune ou un district dans les cartes Économie, Environnement, Social, Autres :
- *   la limite correspondante est mise en surbrillance sur la carte (un second clic l'enlève).
+ * Nouveautés par rapport à v18 :
+ * - Le nom du district ou de la commune choisie dans les cartes secteur s'affiche sur la carte,
+ *   à côté de la surbrillance. Pas de doublon : si le nom est déjà affiché par la zone de recherche,
+ *   il n'est pas répété.
+ *
+ * Autres points (inchangés) : 4 cartes de suivi visibles avec défilement ; tri du suivi
+ * (en cours, début le plus récent, durée la plus longue) ; surbrillance au clic dans les cartes secteur.
  *
  * Champs lus dans chaque ligne de données (optionnels) : debut, fin (AAAA-MM-JJ ou AAAA-MM),
  * statut (« en cours », « terminé », « suspendu »…).
@@ -273,7 +273,7 @@ const TXT_FR: Record<string, string> = {
   legStatutT: "Statut et dates",
   legStatut: "Le statut et les dates viennent de la base de suivi. « Non renseigné » signifie que l'information manque, pas que le projet n'existe pas.",
   legSurbrillT: "Surbrillance sur la carte",
-  legSurbrill: "Région sélectionnée : les districts d'intervention sont soulignés. District sélectionné : les communes d'intervention sont soulignées. Un clic sur un district ou une commune dans les cartes secteur le souligne aussi.",
+  legSurbrill: "Région sélectionnée : les districts d'intervention sont soulignés. District sélectionné : les communes d'intervention sont soulignées. Un clic sur un district ou une commune dans les cartes secteur le souligne et affiche son nom.",
   legTriT: "Ordre du suivi",
   legTri: "Projets en cours en premier, puis par date de début la plus récente, puis par durée d'exécution la plus longue. Quatre projets sont visibles ; faites défiler pour voir les autres.",
   legOuvrir: "Aide à la lecture",
@@ -308,7 +308,7 @@ const TXT_EN: Record<string, string> = {
   legStatutT: "Status and dates",
   legStatut: "Status and dates come from the follow-up database. \"Not recorded\" means the information is missing, not that the project does not exist.",
   legSurbrillT: "Map highlighting",
-  legSurbrill: "Region selected: intervention districts are outlined. District selected: intervention communes are outlined. Clicking a district or commune in the sector cards outlines it too.",
+  legSurbrill: "Region selected: intervention districts are outlined. District selected: intervention communes are outlined. Clicking a district or commune in the sector cards outlines it and shows its name.",
   legTriT: "Follow-up order",
   legTri: "Ongoing projects first, then by most recent start date, then by longest duration. Four projects are visible; scroll to see the others.",
   legOuvrir: "Reading guide",
@@ -705,22 +705,42 @@ export default function PanneauDeveloppement({
     );
   }, [focus, regions, districts, communes]);
 
-  /* Surbrillance de la limite choisie, et cadrage dessus */
+  /* Surbrillance, nom et cadrage de la limite choisie.
+     Le nom n'est pas répété si la zone de recherche l'affiche déjà. */
   useEffect(() => {
     const m = mapRef?.current;
-    if (!m || !focusFeat) return;
+    if (!m || !focusFeat || !focus) return;
     const pane = panneauSurbrillance(m);
+
     const couche = L.geoJSON(focusFeat as any, {
       pane,
       interactive: false,
       style: { color: COULEUR_FOCUS, weight: 3.5, fillColor: COULEUR_FOCUS, fillOpacity: 0.12 },
     }).addTo(m);
+
+    /* Étiquette déjà affichée par la zone de recherche ? */
+    const dejaEtiquete =
+      (focus.niveau === "district" && !!zone.region && !zone.district && !zone.commune) ||
+      (focus.niveau === "commune" && !!(zone.district || zone.commune));
+
+    let etiquette: L.Tooltip | null = null;
+    if (!dejaEtiquete) {
+      const nom = focus.niveau === "commune" ? focus.commune ?? "" : focus.district ?? "";
+      const [cx, cy] = centreF(focusFeat);
+      etiquette = L.tooltip({ permanent: true, direction: "center", className: "pd-map-label" })
+        .setLatLng([cy, cx])
+        .setContent(nom)
+        .addTo(m);
+    }
+
     const bounds = couche.getBounds();
     if (bounds.isValid()) m.flyToBounds(bounds, { padding: [40, 40], maxZoom: 12, duration: 0.9 });
+
     return () => {
       couche.remove();
+      etiquette?.remove();
     };
-  }, [focusFeat, mapRef]);
+  }, [focusFeat, focus, mapRef, zone.region, zone.district, zone.commune]);
 
   /* Surbrillance et libellés sur la carte selon la zone de recherche :
      région  → districts d'intervention soulignés, avec leur nom ;
@@ -1099,6 +1119,7 @@ const CSS = `
 .pd-alert{font-size:13px;border-left:4px solid #b23a2e;background:rgba(178,58,46,.08);padding:8px 10px;border-radius:0 8px 8px 0}
 .pd-alert-sm{font-size:12px;margin:8px 0 0}
 
+/* Libellés de la carte : texte seul, sans fond ni contour */
 .leaflet-tooltip.pd-map-label{background:none;border:0;box-shadow:none;padding:0;margin:0;color:#14231c;font:600 12px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none}
 .leaflet-tooltip.pd-map-label::before{display:none}
 
