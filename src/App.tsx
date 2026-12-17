@@ -57,7 +57,6 @@ export default function App() {
           </FireAlertProvider>
         }
       >
-
         {/* Tableau de bord */}
         <Route index element={<Dashboard data={data} />} />
 
@@ -88,32 +87,32 @@ export default function App() {
         />
         <Route
           path="budget-programme"
-          element={<BudgetProgramme />}
+          element={<ProtectionCouts><BudgetProgramme /></ProtectionCouts>}
         />
         <Route
           path="budget-antenne"
-          element={<BudgetAntenne />}
+          element={<ProtectionCouts><BudgetAntenne /></ProtectionCouts>}
         />
         <Route
           path="revenus-producteurs"
           element={<RevenusProducteurs />}
         />
-        <Route path="suivi-couts" element={<ProtectionCouts><SuiviCouts /></ProtectionCouts>} />
+        <Route
+          path="suivi-couts"
+          element={<ProtectionCouts><SuiviCouts /></ProtectionCouts>}
+        />
         <Route
           path="suivi-activites-annuelles"
           element={<SuiviActivitesAnnuelles />}
         />
 
-        {/* Économie */}
+        {/* Économie : analyses */}
         <Route path="analyse-economie" element={<EconomieDiagnostic />} />
         <Route path="analyse-economie/simulateur" element={<EconomieSimulateur />} />
 
         {/* Société */}
         <Route path="analyse-social" element={<SocialDiagnostic />} />
         <Route path="analyse-social/priorites" element={<SocialPriorites />} />
-
-        <Route path="budget-communal" element={<BudgetCommunaux />} />
-        {/* ... le reste de vos routes Économie existantes ... */}
 
         {/* Environnement */}
         <Route
