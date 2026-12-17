@@ -4,23 +4,14 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useLanguage } from "../context/LanguageContext";
 import {
-  BookOpen,
-  Phone,
-  Leaf,
-  Wallet,
-  HeartHandshake,
-  Landmark,
-  Rocket,
-  X,
+  BookOpen, Phone, Leaf, Wallet, HeartHandshake, Landmark, Rocket,
+  ChevronRight, LayoutDashboard,
 } from "lucide-react";
-
-import { text } from "./homeText"; // ton objet `text`, inchangé
+import { text } from "./homeText";
 import "./Home.css";
-import bgImg from "../assets/home-bg.png"; // fond environnemental derrière les textes
 
 const LANGS = ["mg", "fr", "en", "de"];
 
-// Chaque module ouvre une page existante du menu latéral.
 const ROUTES = {
   paddi: "/dashboard",
   environnement: "/dashboard/analyse-feux",
@@ -30,127 +21,66 @@ const ROUTES = {
   projets: "/dashboard/zones-brulees",
 };
 
-// Fichier GeoJSON (dans public/data/, servi à /data/)
+// Libellés propres à cette interface (à faire relire pour le malgache)
+const UI = {
+  fr: { modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", open: "Ouvrir le tableau de bord", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite" },
+  en: { modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", open: "Open the dashboard", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite" },
+  de: { modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", open: "Dashboard öffnen", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit" },
+  mg: { modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", open: "Sokafy ny tabilao", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana" },
+};
+
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
-// Ne garder que les régions : admin_type = « région » (insensible à la casse et aux accents)
-const REGION_FILTER = (p) =>
-  String(p.admin_type ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase() === "region";
-// Propriété affichée comme nom de région (jamais @id)
-const REGION_NAME_PROP = "name";
+const isRegion = (p = {}) =>
+  String(p.admin_type ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "region";
+const regionName = (f) => f.properties?.name ?? "Région";
 
-// Fonds de carte (comme sur les autres pages, sans CartoCDN)
-const BASEMAPS = {
-  topo: {
-    label: "Topographie",
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Tiles © Esri",
-    maxZoom: 18,
-  },
-  satellite: {
-    label: "Satellite",
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Tiles © Esri",
-    maxZoom: 18,
-  },
-};
+const esri = (layer) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/${layer}/MapServer/tile/{z}/{y}/{x}`;
+const BASEMAPS = { topo: esri("World_Topo_Map"), sat: esri("World_Imagery") };
 
-// Emprise de la carte [[sud, ouest], [nord, est]] : Madagascar + mer autour
-const MAP_BOUNDS = [
-  [-26.5, 38.8],
-  [-10.8, 55.5],
-];
+const MADAGASCAR = [[-25.8, 43], [-11.8, 50.7]];
 
-// Position géographique de chaque module, en pleine mer, autour de l'île [lat, lng]
-const ANCHORS = {
-  environnement: [-13.2, 43.4], // nord-ouest, canal du Mozambique (nord)
-  societe: [-18.4, 40.4], // canal du Mozambique
-  economie: [-24.9, 42.4], // sud-ouest
-  cadre: [-16.6, 52.8], // océan Indien (est)
-  projets: [-22.6, 52.4], // océan Indien (sud-est)
-};
+const cssVar = (name) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-// Lit une variable CSS du thème (les couleurs de la carte suivent le thème)
-function cssVar(name, fallback) {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v || fallback;
-}
-
-// Nom affiché : uniquement la propriété name (jamais @id)
-function regionName(feature) {
-  const p = feature.properties || {};
-  return p[REGION_NAME_PROP] ?? "Région";
-}
-
-function MadagascarMap({ region, onSelect, basemap, islands, onOpen }) {
+function MadagascarMap({ region, onSelect, onNames, basemap }) {
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const tileRef = useRef(null);
-  const geoRef = useRef(null);
-  const [loadError, setLoadError] = useState(null);
-  const [pos, setPos] = useState({});
-
-  // Refs pour que les callbacks Leaflet voient toujours la dernière valeur
-  const selectRef = useRef(onSelect);
+  const layersRef = useRef(new Map());
   const regionRef = useRef(region);
-  selectRef.current = onSelect;
+  const coordsRef = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState(null);
   regionRef.current = region;
 
-  const styleFor = (feature) => {
-    const selected = regionName(feature) === regionRef.current;
-    return selected
-      ? {
-          color: cssVar("--sel-stroke", "#ffb400"),
-          weight: 3,
-          fillColor: cssVar("--region-fill-sel", "#ffb400"),
-          fillOpacity: 0.55,
-        }
-      : {
-          color: cssVar("--region-stroke", "#ffffff"),
-          weight: 1.2,
-          fillColor: cssVar("--region-fill", "#0b46ad"),
-          fillOpacity: 0.3,
-        };
+  const styleFor = (name) => {
+    const selected = name === regionRef.current;
+    return {
+      color: cssVar(selected ? "--sel" : "--region-line"),
+      weight: selected ? 3 : 1,
+      fillColor: cssVar(selected ? "--sel" : "--accent"),
+      fillOpacity: selected ? 0.5 : 0.18,
+    };
   };
 
-  // Initialisation de la carte et des régions
   useEffect(() => {
-    const map = L.map(elRef.current, {
-      zoomControl: false,
-      attributionControl: true,
-      minZoom: 5,
-      maxZoom: 10,
-      maxBounds: L.latLngBounds(MAP_BOUNDS).pad(0.2),
-    });
-    map.fitBounds(MAP_BOUNDS, { padding: [8, 8] });
+    const map = L.map(elRef.current, { zoomControl: false, minZoom: 5, maxZoom: 12, zoomSnap: 0.25 });
+    map.fitBounds(MADAGASCAR);
     L.control.zoom({ position: "topright" }).addTo(map);
+    L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
     mapRef.current = map;
 
-    // Place chaque module à sa position géographique (recalculée à chaque déplacement)
-    const project = () => {
-      const size = map.getSize();
-      const next = {};
-      const m = 28; // marge : le bouton reste entièrement visible
-      for (const [key, [lat, lng]] of Object.entries(ANCHORS)) {
-        const p = map.latLngToContainerPoint([lat, lng]);
-        next[key] = {
-          x: Math.min(Math.max(p.x, m), size.x - m),
-          y: Math.min(Math.max(p.y, m), size.y - m),
-        };
+    map.on("mousemove", ({ latlng }) => {
+      if (coordsRef.current) {
+        coordsRef.current.textContent = `Lat ${latlng.lat.toFixed(4)}°  Lon ${latlng.lng.toFixed(4)}°`;
       }
-      setPos(next);
-    };
-    map.on("move zoom resize", project);
-    project();
+    });
 
-    // Le conteneur change de taille (layout, rotation) : Leaflet doit recalculer
     const ro = new ResizeObserver(() => map.invalidateSize());
     ro.observe(elRef.current);
-
     let cancelled = false;
+
     fetch(REGION_GEOJSON)
       .then((r) => {
         if (!r.ok) throw new Error(`fichier introuvable (HTTP ${r.status})`);
@@ -158,93 +88,54 @@ function MadagascarMap({ region, onSelect, basemap, islands, onOpen }) {
       })
       .then((data) => {
         if (cancelled) return;
-        const regions = {
-          ...data,
-          features: (data.features || []).filter((f) => REGION_FILTER(f.properties || {})),
-        };
-        if (regions.features.length === 0) {
-          throw new Error("aucune région après le filtre (vérifie admin_type)");
-        }
-        const layer = L.geoJSON(regions, {
-          style: styleFor,
-          onEachFeature: (feature, lyr) => {
-            const name = regionName(feature);
-            lyr.bindTooltip(name, { sticky: true, className: "region-tip" });
-            lyr.on({
-              mouseover: () => lyr.setStyle({ fillOpacity: 0.55 }),
-              mouseout: () => layer.resetStyle(lyr),
-              click: () => {
-                selectRef.current(name);
-                map.fitBounds(lyr.getBounds(), { padding: [30, 30], maxZoom: 8 });
-              },
+        const features = (data.features || []).filter((f) => isRegion(f.properties));
+        if (!features.length) throw new Error("aucune région après le filtre (vérifiez admin_type)");
+        L.geoJSON(features, {
+          style: (f) => styleFor(regionName(f)),
+          onEachFeature: (f, layer) => {
+            const name = regionName(f);
+            layersRef.current.set(name, layer);
+            layer.bindTooltip(name, { sticky: true, className: "region-tip" });
+            layer.on({
+              mouseover: () => layer.setStyle({ fillOpacity: 0.55 }),
+              mouseout: () => layer.setStyle(styleFor(name)),
+              click: () => onSelect(name),
             });
           },
         }).addTo(map);
-        geoRef.current = layer;
-        map.invalidateSize();
+        onNames([...layersRef.current.keys()].sort((a, b) => a.localeCompare(b, "fr")));
+        setReady(true);
       })
-      .catch((err) => {
-        console.error("Carte des régions :", err);
-        if (!cancelled) setLoadError(err.message);
-      });
+      .catch((err) => !cancelled && setError(err.message));
 
     return () => {
       cancelled = true;
       ro.disconnect();
-      map.off("move zoom resize", project);
       map.remove();
       mapRef.current = null;
       tileRef.current = null;
-      geoRef.current = null;
+      layersRef.current.clear();
     };
   }, []);
 
-  // Changement du fond de carte
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    if (tileRef.current) map.removeLayer(tileRef.current);
-    const b = BASEMAPS[basemap];
-    tileRef.current = L.tileLayer(b.url, {
-      attribution: b.attribution,
-      maxZoom: b.maxZoom,
-    }).addTo(map);
+    tileRef.current?.remove();
+    tileRef.current = L.tileLayer(BASEMAPS[basemap], { attribution: "Tiles © Esri", maxZoom: 18 }).addTo(map);
   }, [basemap]);
 
-  // Mise en évidence de la région sélectionnée
   useEffect(() => {
-    regionRef.current = region;
-    geoRef.current?.setStyle(styleFor);
-  }, [region]);
+    if (!ready) return;
+    layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
+    const selected = layersRef.current.get(region);
+    mapRef.current.fitBounds(selected ? selected.getBounds() : MADAGASCAR, { padding: [30, 30], maxZoom: 8 });
+  }, [region, ready]);
 
   return (
     <>
       <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />
-
-      {islands.map(({ key, cls, Icon, label }) => {
-        const p = pos[key];
-        if (!p) return null;
-        return (
-          <button
-            key={key}
-            type="button"
-            className={`island ${cls}`}
-            style={{ left: p.x, top: p.y }}
-            onClick={() => onOpen(key)}
-          >
-            <Icon strokeWidth={2.2} aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        );
-      })}
-
-      {loadError && (
-        <div className="map-error" role="alert">
-          Carte des régions indisponible : {loadError}.
-          <br />
-          Vérifie le fichier <code>public/data/24_Region_114_district_Mada.geojson</code>.
-        </div>
-      )}
+      <output ref={coordsRef} className="coords" />
+      {error && <div className="map-error" role="alert">Carte des régions indisponible : {error}.</div>}
     </>
   );
 }
@@ -252,145 +143,100 @@ function MadagascarMap({ region, onSelect, basemap, islands, onOpen }) {
 export default function Home() {
   const { lang, setLang } = useLanguage();
   const t = text[lang];
+  const ui = UI[lang] ?? UI.fr;
   const navigate = useNavigate();
-
   const [region, setRegion] = useState(null);
+  const [names, setNames] = useState([]);
   const [basemap, setBasemap] = useState("topo");
 
-  const open = (module) => {
-    const known = module in ROUTES;
-    navigate(known ? ROUTES[module] : "/dashboard", {
-      state: { module: known ? module : "paddi" },
-    });
+  // La région choisie accompagne chaque module ouvert
+  const open = (key) => {
+    const module = key in ROUTES ? key : "paddi";
+    navigate(ROUTES[module], { state: region ? { module, region } : { module } });
   };
 
-  // Le libellé central ouvre le tableau de bord PADDI, pour la région choisie le cas échéant
-  const openPaddi = () => {
-    navigate(ROUTES.paddi, {
-      state: region ? { module: "paddi", region } : { module: "paddi" },
-    });
-  };
-
-  // Les 5 modules, placés en mer autour de Madagascar (voir ANCHORS)
-  const islands = [
-    { key: "cadre", cls: "cadre", Icon: Landmark, label: t.cadre },
-    { key: "projets", cls: "proj", Icon: Rocket, label: t.projet },
-    { key: "societe", cls: "soc", Icon: HeartHandshake, label: t.soc },
-    { key: "economie", cls: "eco", Icon: Wallet, label: t.eco },
-    { key: "environnement", cls: "env", Icon: Leaf, label: t.env },
+  const modules = [
+    { key: "environnement", Icon: Leaf, label: t.env, color: "#3f9b63" },
+    { key: "societe", Icon: HeartHandshake, label: t.soc, color: "#c0568a" },
+    { key: "economie", Icon: Wallet, label: t.eco, color: "#c98d12" },
+    { key: "cadre", Icon: Landmark, label: t.cadre, color: "#7c67c7" },
+    { key: "projets", Icon: Rocket, label: t.projet, color: "#1b9aa6" },
   ];
 
   return (
-    <div
-      className="home-page"
-      style={{
-        backgroundImage: `linear-gradient(var(--veil-top), var(--veil-bottom)), url(${bgImg})`,
-      }}
-    >
-      <div className="stage">
-        <header className="home-header">
-          <h1 className="home-title">
-            <span>{t.title1}</span> <span>{t.title2}</span>
-          </h1>
+    <div className="home">
+      <header className="topbar">
+        <strong className="brand">PADDI</strong>
+        <h1>{t.title1} {t.title2}</h1>
+        <div className="segmented lang" role="group" aria-label="Langue">
+          {LANGS.map((code) => (
+            <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </header>
 
-          <div className="lang" role="group" aria-label="Langue">
-            {LANGS.map((code) => (
-              <button
-                key={code}
-                type="button"
-                className={lang === code ? "active" : ""}
-                aria-pressed={lang === code}
-                onClick={() => setLang(code)}
-              >
-                {code.toUpperCase()}
+      <nav className="rail" aria-label={ui.modules}>
+        <h2>{ui.modules}</h2>
+        <div className="modules">
+          {modules.map(({ key, Icon, label, color }) => (
+            <button key={key} type="button" className="module" style={{ "--c": color }} onClick={() => open(key)}>
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+              <ChevronRight className="chevron" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <div className="help">
+          <button type="button" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
+          <button type="button" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
+        </div>
+      </nav>
+
+      <main className="workspace">
+        <div className="toolbar">
+          <label>
+            {ui.area}
+            <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
+              <option value="">{ui.all}</option>
+              {names.map((n) => <option key={n}>{n}</option>)}
+            </select>
+          </label>
+          <div className="segmented" role="group">
+            {Object.keys(BASEMAPS).map((key) => (
+              <button key={key} type="button" aria-pressed={basemap === key} onClick={() => setBasemap(key)}>
+                {ui[key]}
               </button>
             ))}
           </div>
-        </header>
+        </div>
+        <div className="map-wrap">
+          <MadagascarMap region={region} onSelect={setRegion} onNames={setNames} basemap={basemap} />
+        </div>
+      </main>
 
-        <article className="info-card">
-          <div className="info-header">
-            <div className="info-icon" aria-hidden="true">i</div>
-            <h2>{t.presentation}</h2>
-          </div>
-
+      <aside className="panel">
+        <div className="selection" aria-live="polite">
+          <h2>{region ?? "Madagascar"}</h2>
+          <p>{ui.hint}</p>
+          <button type="button" className="primary" onClick={() => open("paddi")}>
+            <LayoutDashboard aria-hidden="true" />{ui.open}
+          </button>
+        </div>
+        <article>
+          <h3>{t.presentation}</h3>
           <p>{t.p1}</p>
           <p>{t.p2}</p>
-          <ul className="info-list">
-            {t.territories.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
+          <ul>{t.territories.map((item) => <li key={item}>{item}</li>)}</ul>
           <p>{t.p3}</p>
           <p>{t.p4}</p>
-          <ul className="info-list">
-            {t.features.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
+          <ul>{t.features.map((item) => <li key={item}>{item}</li>)}</ul>
           <p>{t.p5}</p>
           <p>{t.p6}</p>
-          <p className="bold">{t.p7}</p>
+          <p className="closing">{t.p7}</p>
         </article>
-
-        <section className="map-wrap">
-          <MadagascarMap
-            region={region}
-            onSelect={setRegion}
-            basemap={basemap}
-            islands={islands}
-            onOpen={open}
-          />
-
-          <div className="paddi-wrap">
-            <button
-              type="button"
-              className={`paddi-badge ${region ? "is-region" : ""}`}
-              onClick={openPaddi}
-              aria-live="polite"
-            >
-              {region ?? "PADDI"}
-            </button>
-            {region && (
-              <button
-                type="button"
-                className="region-clear"
-                onClick={() => setRegion(null)}
-                aria-label="Retour à PADDI"
-              >
-                <X aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="basemaps" role="group" aria-label="Fond de carte">
-            {Object.entries(BASEMAPS).map(([key, b]) => (
-              <button
-                key={key}
-                type="button"
-                className={basemap === key ? "active" : ""}
-                aria-pressed={basemap === key}
-                onClick={() => setBasemap(key)}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <footer className="home-footer">
-          <div className="bottoms">
-            <button type="button" className="bottom guide" onClick={() => open("guide")}>
-              <BookOpen aria-hidden="true" />
-              <strong>{t.guide}</strong>
-            </button>
-            <button type="button" className="bottom contact" onClick={() => open("contact")}>
-              <Phone aria-hidden="true" />
-              <strong>{t.contact}</strong>
-            </button>
-          </div>
-        </footer>
-      </div>
+      </aside>
     </div>
   );
 }
