@@ -13,6 +13,7 @@ import LegendeEco from "./LegendeEco";
 import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
 import PanneauDeveloppement from "./PanneauDeveloppement";
+import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
 
 /* ===================== CONFIGURATION ===================== */
 
@@ -853,11 +854,21 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   };
   const startDraw = () => { setParcel(null); pts.current = []; draft.current?.clearLayers(); setNPts(0); setDrawing(true); };
 
-  const onRegion = (v: string) => { setRi(v); setDi(""); setCi(""); setParcel(null); };
+  const onRegion = (v: string) => {
+      setRi(v); setDi(""); setCi(""); setParcel(null);
+      memoriserRegion(v !== "" ? nameOf(regs[+v]) : null);
+    };
   const onDistrict = (v: string) => { setDi(v); setCi(""); setParcel(null); };
   const onCommune = (v: string) => { setCi(v); setParcel(null); };
   pickRef.current = (l, i) => (l === "ADM1" ? onRegion : l === "ADM2" ? onDistrict : onCommune)(String(i));
   const reset = () => { onRegion(""); cancelDraw(); };
+
+  // Reprend la région choisie sur l'accueil, une fois les limites chargées
+    useEffect(() => {
+      const nom = lireRegion();
+      const i = regs.findIndex((f) => f.properties?.name === nom || nameOf(f) === nom);
+      if (nom && i >= 0) setRi(String(i));
+    }, [regs]);
 
   // Hors Environnement, un tracé en cours est annulé.
   useEffect(() => { if (!env && drawing) cancelDraw(); if (!env) setParcel(null); }, [env]);
