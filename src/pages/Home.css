@@ -1,6 +1,6 @@
 /* =====================================================
-   Accueil PADDI : carte de Madagascar interactive.
-   - Aucun défilement de la page : tout tient dans l'écran (100dvh).
+   Accueil PADDI : texte à gauche (2/3), carte de Madagascar à droite (1/3).
+   - Aucun défilement : la page tient dans l'écran (100dvh).
    - Les couleurs suivent le thème clair/sombre (variables CSS).
    ===================================================== */
 
@@ -76,25 +76,29 @@
   grid-template-areas: "header" "card" "map" "footer";
 }
 
-/* ---------- Titre + langues ---------- */
+/* ---------- Titre (une seule ligne) + langues ---------- */
 .home-header {
   grid-area: header;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem 1rem;
+  position: relative;
+  min-width: 0;
 }
 .home-title {
   margin: 0;
-  font-size: clamp(1.1rem, 0.9rem + 1.2vw, 2rem);
-  line-height: 1.1;
   font-weight: 700;
   color: var(--blue);
+  line-height: 1.2;
+  font-size: clamp(0.95rem, 1.9vw, 2rem);
+  white-space: nowrap;           /* une seule ligne : le titre prend toute sa longueur */
 }
-.home-title span { display: block; }
+.home-title span { display: inline; }
 
+/* Sélecteur de langue : posé sur la droite du titre, il peut le toucher */
 .lang {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 2;
   display: inline-flex;
   padding: 4px;
   gap: 4px;
@@ -126,7 +130,7 @@
   color: #fff;
 }
 
-/* ---------- Texte ---------- */
+/* ---------- Texte (2/3 de la largeur sur ordinateur) ---------- */
 .info-card {
   grid-area: card;
   min-height: 0;
@@ -165,7 +169,7 @@
 .info-list li { margin-bottom: 0.1em; }
 .info-card .bold { color: var(--blue); font-weight: 700; margin-bottom: 0; }
 
-/* ---------- Carte ---------- */
+/* ---------- Carte (1/3 de la largeur sur ordinateur) ---------- */
 .map-wrap {
   grid-area: map;
   position: relative;
@@ -174,6 +178,7 @@
   overflow: hidden;
   box-shadow: 0 12px 34px var(--shadow);
   border: 1px solid var(--surface-border);
+  container-type: inline-size;
 }
 .map-el {
   position: absolute;
@@ -191,25 +196,39 @@
 }
 .region-tip::before { display: none; }
 
+.map-error {
+  position: absolute;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  text-align: center;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.map-error code { font-size: 0.8em; }
+
 /* Libellé central : « PADDI » ou le nom de la région cliquée */
 .paddi-wrap {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 500;
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - 20px);
 }
 .paddi-badge {
-  padding: 0.45em 1.4em;
+  padding: 0.4em 1.1em;
   border: 1px solid var(--surface-border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--blue);
-  font-size: clamp(16px, 2.2cqw, 30px);
+  font-size: clamp(13px, 6cqw, 26px);
   font-weight: 900;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -226,8 +245,8 @@
   color: #fff;
 }
 .region-clear {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -242,13 +261,15 @@
 /* Fonds de carte */
 .basemaps {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  left: 10px;
+  bottom: 10px;
   z-index: 500;
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: calc(100% - 20px);
+  padding: 3px;
+  border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--surface-border);
   box-shadow: 0 6px 18px var(--shadow);
@@ -256,13 +277,13 @@
   -webkit-backdrop-filter: blur(8px);
 }
 .basemaps button {
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 30px;
+  padding: 0 10px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--text);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -354,10 +375,10 @@
 button:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* ---------- Tablette / ordinateur : texte à gauche, carte à droite ---------- */
+/* ---------- Ordinateur / tablette : 2/3 texte, 1/3 carte ---------- */
 @media (min-width: 900px) {
   .stage {
-    grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
       "header header"
@@ -367,15 +388,27 @@ button:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; }
   .info-card {
     align-self: stretch;
     font-size: clamp(0.8rem, 0.6rem + 0.4vw, 1rem);
-    padding: 0.9rem 1.1rem;
+    padding: 0.9rem 1.2rem;
   }
-  .map-wrap { container-type: inline-size; }
-  .paddi-badge { font-size: clamp(16px, 2.2cqw, 30px); }
 }
 
 /* ---------- Téléphone : tout empilé, sans défilement ---------- */
 @media (max-width: 899px) {
-  .home-title { font-size: clamp(1rem, 4.5vw, 1.4rem); }
+  .home-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .home-title {
+    white-space: normal;          /* sur très petit écran, le titre passe à la ligne */
+    font-size: clamp(0.95rem, 4.6vw, 1.3rem);
+  }
+  .lang {
+    position: static;
+    transform: none;
+  }
   .info-card {
     max-height: 34dvh;
     font-size: 0.68rem;
@@ -385,5 +418,5 @@ button:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; }
   .module-btn { font-size: 0.72rem; min-height: 38px; padding-right: 0.6rem; }
   .module-btn svg { width: 26px; height: 26px; padding: 6px; }
   .bottom { height: 42px; }
-  .basemaps button { padding: 0 9px; font-size: 12px; }
+  .basemaps button { padding: 0 8px; font-size: 11px; }
 }
