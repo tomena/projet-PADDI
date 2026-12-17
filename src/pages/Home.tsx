@@ -3,9 +3,10 @@ import { useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useLanguage } from "../context/LanguageContext";
+import { useTheme, ThemeToggle } from "../context/ThemeContext";
 import {
   BookOpen, Phone, Leaf, Wallet, HeartHandshake, Landmark, Rocket,
-  ChevronRight, LayoutDashboard,
+  LayoutDashboard,
 } from "lucide-react";
 import { text } from "./homeText";
 import "./Home.css";
@@ -23,10 +24,10 @@ const ROUTES = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", open: "Ouvrir le tableau de bord", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite" },
-  en: { modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", open: "Open the dashboard", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite" },
-  de: { modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", open: "Dashboard öffnen", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit" },
-  mg: { modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", open: "Sokafy ny tabilao", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana" },
+  fr: { modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite" },
+  en: { modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite" },
+  de: { modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit" },
+  mg: { modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana" },
 };
 
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
@@ -40,10 +41,13 @@ const BASEMAPS = { topo: esri("World_Topo_Map"), sat: esri("World_Imagery") };
 
 const MADAGASCAR = [[-25.8, 43], [-11.8, 50.7]];
 
-const cssVar = (name) =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// Marges pour que l'île reste visible entre les panneaux flottants
+const fitOptions = () =>
+  window.innerWidth > 1100
+    ? { paddingTopLeft: [270, 140], paddingBottomRight: [390, 30] }
+    : { padding: [20, 20] };
 
-function MadagascarMap({ region, onSelect, onNames, basemap }) {
+function MadagascarMap({ region, onSelect, onNames, basemap, dark }) {
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const tileRef = useRef(null);
@@ -53,21 +57,24 @@ function MadagascarMap({ region, onSelect, onNames, basemap }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   regionRef.current = region;
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
 
   const styleFor = (name) => {
     const selected = name === regionRef.current;
+    const fill = darkRef.current ? "#60a5fa" : "#2563eb";
     return {
-      color: cssVar(selected ? "--sel" : "--region-line"),
+      color: selected ? "#e8a317" : "#ffffff",
       weight: selected ? 3 : 1,
-      fillColor: cssVar(selected ? "--sel" : "--accent"),
-      fillOpacity: selected ? 0.5 : 0.18,
+      fillColor: selected ? "#e8a317" : fill,
+      fillOpacity: selected ? 0.5 : 0.2,
     };
   };
 
   useEffect(() => {
     const map = L.map(elRef.current, { zoomControl: false, minZoom: 5, maxZoom: 12, zoomSnap: 0.25 });
-    map.fitBounds(MADAGASCAR);
-    L.control.zoom({ position: "topright" }).addTo(map);
+    map.fitBounds(MADAGASCAR, fitOptions());
+    L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
     mapRef.current = map;
 
@@ -128,8 +135,8 @@ function MadagascarMap({ region, onSelect, onNames, basemap }) {
     if (!ready) return;
     layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
     const selected = layersRef.current.get(region);
-    mapRef.current.fitBounds(selected ? selected.getBounds() : MADAGASCAR, { padding: [30, 30], maxZoom: 8 });
-  }, [region, ready]);
+    mapRef.current.fitBounds(selected ? selected.getBounds() : MADAGASCAR, { ...fitOptions(), maxZoom: 8 });
+  }, [region, ready, dark]);
 
   return (
     <>
@@ -144,6 +151,8 @@ export default function Home() {
   const { lang, setLang } = useLanguage();
   const t = text[lang];
   const ui = UI[lang] ?? UI.fr;
+  const { theme } = useTheme();
+  const dark = theme === "dark";
   const navigate = useNavigate();
   const [region, setRegion] = useState(null);
   const [names, setNames] = useState([]);
@@ -164,16 +173,19 @@ export default function Home() {
   ];
 
   return (
-    <div className="home">
+    <div className={`home ${dark ? "dark" : ""}`}>
       <header className="topbar">
-        <strong className="brand">PADDI</strong>
+        <img className="logo" src={dark ? "/logo-paddi-sombre.svg" : "/logo-paddi.svg"} alt="SI.DDI" />
         <h1>{t.title1} {t.title2}</h1>
+        <div className="actions">
+          <ThemeToggle compact />
         <div className="segmented lang" role="group" aria-label="Langue">
           {LANGS.map((code) => (
             <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>
               {code.toUpperCase()}
             </button>
           ))}
+        </div>
         </div>
       </header>
 
@@ -184,7 +196,6 @@ export default function Home() {
             <button key={key} type="button" className="module" style={{ "--c": color }} onClick={() => open(key)}>
               <Icon aria-hidden="true" />
               <span>{label}</span>
-              <ChevronRight className="chevron" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -211,8 +222,8 @@ export default function Home() {
             ))}
           </div>
         </div>
-        <div className="map-wrap">
-          <MadagascarMap region={region} onSelect={setRegion} onNames={setNames} basemap={basemap} />
+        <div className={`map-wrap ${basemap}`}>
+          <MadagascarMap region={region} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} />
         </div>
       </main>
 
@@ -221,7 +232,7 @@ export default function Home() {
           <h2>{region ?? "Madagascar"}</h2>
           <p>{ui.hint}</p>
           <button type="button" className="primary" onClick={() => open("paddi")}>
-            <LayoutDashboard aria-hidden="true" />{ui.open}
+            <LayoutDashboard aria-hidden="true" />PADDI
           </button>
         </div>
         <article>
