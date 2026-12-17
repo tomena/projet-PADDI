@@ -31,8 +31,11 @@ const ROUTES = {
 
 // Fichier GeoJSON des régions (dans public/data/, servi à /data/)
 const REGION_GEOJSON = "/data/24_Region_114_district_Mada.geojson";
-// Propriété contenant le nom de la région : à adapter à ton fichier
-const REGION_PROP = "NAME_1";
+// Filtre : ne garder que les régions, pas les 114 districts.
+// Hypothèse (convention OpenStreetMap) : admin_level 4 = région. À adapter si ton fichier diffère.
+const REGION_FILTER = (p) => String(p.admin_level) === "4";
+// Propriété affichée comme nom de région (jamais @id)
+const REGION_NAME_PROP = "name";
 
 // Fonds de carte (comme sur les autres pages, sans CartoCDN)
 const BASEMAPS = {
@@ -68,10 +71,10 @@ function cssVar(name, fallback) {
   return v || fallback;
 }
 
-// Nom d'une région : propriété REGION_PROP, sinon première valeur texte disponible
+// Nom affiché : uniquement la propriété name (jamais @id)
 function regionName(feature) {
   const p = feature.properties || {};
-  return p[REGION_PROP] ?? Object.values(p).find((v) => typeof v === "string") ?? "Région";
+  return p[REGION_NAME_PROP] ?? "Région";
 }
 
 function MadagascarMap({ region, onSelect, basemap }) {
@@ -129,10 +132,14 @@ function MadagascarMap({ region, onSelect, basemap }) {
       })
       .then((data) => {
         if (cancelled) return;
-        if (!data.features || data.features.length === 0) {
-          throw new Error("le GeoJSON ne contient aucune entité");
+        const regions = {
+          ...data,
+          features: (data.features || []).filter((f) => REGION_FILTER(f.properties || {})),
+        };
+        if (regions.features.length === 0) {
+          throw new Error("aucune région après le filtre (vérifie REGION_FILTER / admin_level)");
         }
-        const layer = L.geoJSON(data, {
+        const layer = L.geoJSON(regions, {
           style: styleFor,
           onEachFeature: (feature, lyr) => {
             const name = regionName(feature);
