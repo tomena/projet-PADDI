@@ -333,12 +333,24 @@
 
 /* ===== Tablette et téléphone : une colonne qui défile ===== */
 @media (max-width: 1279px) {
+  /* L'accueil couvre l'écran et défile lui-même : il n'est plus coupé par le conteneur parent */
   .home {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
-    padding: 10px;
+    padding: 10px 10px calc(24px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  /* Glisser sur la carte fait défiler la page verticalement, au lieu d'être bloqué par Leaflet */
+  .home .leaflet-container {
+    touch-action: pan-y !important;
   }
   .topbar { order: 0; width: 100%; }
   .map-wrap { order: 1; width: 100%; height: 60dvh; min-height: 340px; }
