@@ -296,6 +296,108 @@ const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg:
 const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
 type WikiPage = { title: string; extract?: string };
 
+/* ===================== PAUVRETÉ ET CROISSANCE (INSTAT) ===================== */
+
+type Couche = "aucune" | "pauvrete" | "croissance";
+type EntreePauvrete = {
+  nom: string;
+  pauvrete: number | null;
+  urbain: number | null;
+  rural: number | null;
+  rang: number | null;
+  egalite: boolean;
+  croissance: number | null;
+};
+type DonneesPauvrete = { moyenneNationale: number; nbRangs: number; regions: EntreePauvrete[] };
+type IndexPauvrete = { index: Map<string, EntreePauvrete>; liste: EntreePauvrete[]; moyenne: number; nbRangs: number };
+
+/** Clé de jointure : sans accents, sans apostrophes, tirets ni espaces. « Atsimo-Atsinanana » = « Atsimo Atsinanana ». */
+const cleRegion = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z]/g, "").toLowerCase();
+
+function indexerPauvrete(d: DonneesPauvrete): IndexPauvrete {
+  const index = new Map<string, EntreePauvrete>();
+  d.regions.forEach((r) => index.set(cleRegion(r.nom), r));
+  const liste = d.regions.filter((r) => r.pauvrete != null).sort((a, b) => (b.pauvrete ?? 0) - (a.pauvrete ?? 0));
+  return { index, liste, moyenne: d.moyenneNationale, nbRangs: d.nbRangs };
+}
+
+const PALETTE: Record<Exclude<Couche, "aucune">, { seuils: number[]; couleurs: string[]; unite: string; titre: string }> = {
+  pauvrete: {
+    seuils: [60, 75, 85, 92],
+    couleurs: ["#fde68a", "#fdba74", "#f97316", "#dc2626", "#7f1d1d"],
+    unite: "% de pauvres",
+    titre: "Taux de pauvreté (EPM 2021-2022)",
+  },
+  croissance: {
+    seuils: [2.5, 3, 3.5, 4],
+    couleurs: ["#e0f2fe", "#7dd3fc", "#38bdf8", "#0284c7", "#075985"],
+    unite: "% par an",
+    titre: "Croissance démographique (TCAM 1993-2018)",
+  },
+};
+
+/** Couleur d'une région selon la couche choisie ; gris si la donnée manque. */
+function couleurCouche(couche: Couche, e: EntreePauvrete | undefined): string | null {
+  if (couche === "aucune") return null;
+  const valeur = !e ? null : couche === "pauvrete" ? e.pauvrete : e.croissance;
+  if (valeur == null) return "#9ca3af";
+  const p = PALETTE[couche];
+  const k = p.seuils.findIndex((s) => valeur < s);
+  return p.couleurs[k === -1 ? p.seuils.length : k];
+}
+
+function LegendeCouche({ couche }: { couche: Exclude<Couche, "aucune"> }) {
+  const p = PALETTE[couche];
+  const libelles = [`< ${p.seuils[0]}`, ...p.seuils.slice(1).map((s, i) => `${p.seuils[i]}–${s}`), `≥ ${p.seuils[p.seuils.length - 1]}`];
+  return (
+    <div className="legende-couche" aria-label={p.titre}>
+      <strong>{p.titre}</strong>
+      <div className="legende-barre">
+        {p.couleurs.map((c, i) => <i key={i} style={{ background: c }} title={libelles[i]} />)}
+      </div>
+      <div className="legende-labels">
+        <span>{libelles[0]}</span>
+        <span>{libelles[libelles.length - 1]}</span>
+      </div>
+      <span className="legende-unite">{p.unite} · gris : non disponible</span>
+    </div>
+  );
+}
+
+/** Liste des régions classées par taux de pauvreté, affichée quand aucune région n'est choisie. */
+function ClassementPauvrete({ data, onSelect }: { data: IndexPauvrete | null; onSelect: (nom: string) => void }) {
+  if (!data) return <p className="muted">Données de pauvreté en cours de chargement…</p>;
+  const max = Math.max(...data.liste.map((e) => e.pauvrete ?? 0), 1);
+  return (
+    <>
+      <h3>Pauvreté par région</h3>
+      <p className="decoupage">
+        Environ {Math.round(data.moyenne)} % de la population vit sous le seuil de pauvreté à l'échelle nationale
+        (moyenne pondérée par la population, EPM 2021-2022).
+      </p>
+      <ol className="classement">
+        {data.liste.map((e) => (
+          <li key={e.nom}>
+            <button type="button" onClick={() => onSelect(e.nom)}>
+              <span className="classement-nom">{e.rang}. {e.nom}</span>
+              <span className="classement-barre"><i style={{ width: `${((e.pauvrete ?? 0) / max) * 100}%` }} /></span>
+              <b>{e.pauvrete?.toLocaleString("fr-FR")} %</b>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="muted">Les rangs « ex æquo » partagent le même numéro. Les régions sans donnée ne sont pas classées.</p>
+    </>
+  );
+}
+
+const COUCHES: { key: Couche; label: string }[] = [
+  { key: "aucune", label: "Aucune" },
+  { key: "pauvrete", label: "Pauvreté" },
+  { key: "croissance", label: "Croissance" },
+];
+
 const UNITE_SOUS: Record<string, string> = {
   region: "région",
   district: "district",
@@ -314,7 +416,8 @@ function phrasePopulation(region: string, s: Stat | null): string | null {
   return `${region} compte ${total} habitants d'après le recensement RGPH3 de 2018, soit en moyenne ${moyenne} habitants par ${UNITE_SOUS[s.sous] ?? "district"}.`;
 }
 
-function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: { source: string } }) {
+function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: string; ui: { source: string }; pauvrete: IndexPauvrete | null }) {
+  const pv = pauvrete?.index.get(cleRegion(region));
   const [stats, setStats] = useState<Stats | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
   const [etatDesc, setEtatDesc] = useState<"chargement" | "ok" | "erreur">("chargement");
@@ -383,6 +486,27 @@ function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: 
       {pop.chargement && <p className="muted">…</p>}
       {pop.erreur && <p className="muted">Population indisponible pour le moment.</p>}
       {phrasePopulation(region, pop.stat) && <p className="decoupage">{phrasePopulation(region, pop.stat)}</p>}
+      {pv && pv.pauvrete != null && pauvrete && (
+        <p className="decoupage">
+          {region} se situe au {pv.rang}{pv.rang === 1 ? "er" : "e"} rang{pv.egalite ? " (ex æquo)" : ""} sur {pauvrete.nbRangs} régions
+          pour la pauvreté : {pv.pauvrete.toLocaleString("fr-FR")} % de sa population vit sous le seuil de pauvreté,
+          contre {Math.round(pauvrete.moyenne)} % en moyenne nationale (EPM 2021-2022).
+        </p>
+      )}
+      {pv && (
+        <div className="region-stats-grid region-stats-2">
+          <div className="region-stat">
+            <span>Taux de pauvreté</span>
+            <b>{pv.pauvrete != null ? `${pv.pauvrete.toLocaleString("fr-FR")} %` : "Non disponible"}</b>
+            <small className="src-texte">EPM 2021-2022</small>
+          </div>
+          <div className="region-stat">
+            <span>Croissance démographique</span>
+            <b>{pv.croissance != null ? `${pv.croissance.toLocaleString("fr-FR")} %/an` : "Non disponible"}</b>
+            <small className="src-texte">TCAM 1993-2018</small>
+          </div>
+        </div>
+      )}
 
       <h3>{T.titre}</h3>
       {!stats && <p className="muted">…</p>}
@@ -448,9 +572,11 @@ type MapProps = {
   basemap: Fond;
   dark: boolean;
   coordsRef: RefObject<HTMLOutputElement>;
+  couche: Couche;
+  pauvrete: IndexPauvrete | null;
 };
 
-function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, coordsRef }: MapProps) {
+function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, coordsRef, couche, pauvrete }: MapProps) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
@@ -463,14 +589,20 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   const darkRef = useRef(dark);
   darkRef.current = dark;
 
+  const coucheRef = useRef(couche);
+  coucheRef.current = couche;
+  const pauvreteRef = useRef(pauvrete);
+  pauvreteRef.current = pauvrete;
+
   const styleFor = (name: string): L.PathOptions => {
     const selected = name === regionRef.current;
-    const fill = darkRef.current ? "#60a5fa" : "#2563eb";
+    const couleur = couleurCouche(coucheRef.current, pauvreteRef.current?.index.get(cleRegion(name)));
+    const fill = couleur ?? (darkRef.current ? "#60a5fa" : "#2563eb");
     return {
       color: selected ? "#e8a317" : "#ffffff",
       weight: selected ? 3 : 1,
       fillColor: selected ? "#e8a317" : fill,
-      fillOpacity: selected ? 0.5 : 0.2,
+      fillOpacity: selected ? 0.5 : couleur ? 0.75 : 0.2,
     };
   };
 
@@ -539,6 +671,10 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   }, [basemap]);
 
   useEffect(() => {
+    layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
+  }, [couche, pauvrete, dark]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
@@ -572,6 +708,14 @@ export default function Home() {
   const dark = theme === "dark";
   const navigate = useNavigate();
   const coordsRef = useRef<HTMLOutputElement>(null);
+  const [pauvrete, setPauvrete] = useState<IndexPauvrete | null>(null);
+  const [couche, setCouche] = useState<Couche>("aucune");
+  useEffect(() => {
+    fetch("/data/pauvrete_regions.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: DonneesPauvrete | null) => { if (j) setPauvrete(indexerPauvrete(j)); })
+      .catch(() => setPauvrete(null));
+  }, []);
   const [region, setRegion] = useState<string | null>(lireRegion);
   useEffect(() => {
     memoriserRegion(region);
@@ -664,13 +808,21 @@ export default function Home() {
             </button>
           ))}
         </div>
+          <div className="segmented" role="group" aria-label="Couche de couleur">
+            {COUCHES.map((c) => (
+              <button key={c.key} type="button" aria-pressed={couche === c.key} onClick={() => setCouche(c.key)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
           </div>
           <output ref={coordsRef} className="coords" />
         </div>
       </footer>
 
       <div className={`map-wrap ${basemap}`}>
-        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} coordsRef={coordsRef} />
+        {couche !== "aucune" && <LegendeCouche couche={couche} />}
+        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} coordsRef={coordsRef} couche={couche} pauvrete={pauvrete} />
       </div>
 
       <aside className="panel glass">
@@ -688,7 +840,7 @@ export default function Home() {
                   <p className="closing">{contenu.conclusion}</p>
                 </article>
               )}
-              <RegionDetail key={region} region={region} lang={lang} ui={ui} />
+              <RegionDetail key={region} region={region} lang={lang} ui={ui} pauvrete={pauvrete} />
             </>
           ) : (
             <article>
@@ -700,6 +852,7 @@ export default function Home() {
                   : <p key={i}>{bloc}</p>
               )}
               <p className="closing">{contenu.conclusion}</p>
+              <ClassementPauvrete data={pauvrete} onSelect={setRegion} />
             </article>
           )}
         </div>
