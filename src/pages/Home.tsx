@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Feature } from "geojson";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme, ThemeToggle } from "../context/ThemeContext";
 import {
   BookOpen, Phone, Leaf, Wallet, HeartHandshake, Landmark, Rocket,
-  LayoutDashboard, RotateCcw,
+  LayoutDashboard, RotateCcw, ArrowUpRight,
 } from "lucide-react";
 import { text } from "./homeText";
 import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
@@ -55,10 +55,10 @@ const ROUTES: Record<string, string> = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", reset: "Réinitialiser" },
-  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", reset: "Reset" },
-  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", reset: "Zurücksetzen" },
-  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", reset: "Avereno" },
+  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", osm: "OpenStreetMap", reset: "Réinitialiser", source: "Voir la source" },
+  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", osm: "OpenStreetMap", reset: "Reset", source: "View source" },
+  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", osm: "OpenStreetMap", reset: "Zurücksetzen", source: "Quelle anzeigen" },
+  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", osm: "OpenStreetMap", reset: "Avereno", source: "Jereo ny loharano" },
 };
 
 /* ===================== SOURCES DES CHIFFRES DE LA RÉGION ===================== */
@@ -181,12 +181,6 @@ const fetchJSON = async (url: string): Promise<any> => {
   return r.json();
 };
 
-const nombreOuNull = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-};
-
 /** Calcule les chiffres clés d'une région. Chaque source qui échoue donne « Non disponible ». */
 async function calculerStats(region: string): Promise<Stats> {
   const reg = norm(region);
@@ -246,7 +240,7 @@ async function calculerStats(region: string): Promise<Stats> {
   return { districts, communes, etablissements, marches, projets, sante: santeN, pharmacies, education };
 }
 
-/* ----- Libellés des chiffres ----- */
+/* ----- Libellés des chiffres et chaque carte renvoie vers sa page source ----- */
 
 const STAT_LABELS: Record<string, Record<string, string>> = {
   fr: {
@@ -275,18 +269,40 @@ const STAT_LABELS: Record<string, Record<string, string>> = {
   },
 };
 
-/* ----- Pop-up : chiffres clés + texte d'introduction ----- */
+// Chaque carte renvoie vers la page d'où vient la donnée (clé = module de ROUTES)
+const CARTES: { key: keyof Stats; module: string }[] = [
+  { key: "districts", module: "cadre" },
+  { key: "communes", module: "cadre" },
+  { key: "etablissements", module: "economie" },
+  { key: "marches", module: "economie" },
+  { key: "projets", module: "projets" },
+  { key: "sante", module: "societe" },
+  { key: "pharmacies", module: "societe" },
+  { key: "education", module: "societe" },
+];
+
+// Phrase simple sur le découpage administratif
+const DECOUPAGE: Record<string, (r: string, d: number, c: number) => string> = {
+  fr: (r, d, c) => `${r} compte ${d} districts et ${c} communes.`,
+  en: (r, d, c) => `${r} has ${d} districts and ${c} communes.`,
+  de: (r, d, c) => `${r} hat ${d} Distrikte und ${c} Gemeinden.`,
+};
+
+/* ----- Détail de la région (dans le panneau) : chiffres, population, description ----- */
 
 const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
 const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
-const FERMER_LABEL: Record<string, string> = { fr: "Fermer", en: "Close", de: "Schließen", mg: "Hidio" };
 type WikiPage = { title: string; extract?: string };
 
-function RegionStats({ region, lang }: { region: string; lang: string }) {
+function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: { source: string } }) {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [desc, setDesc] = useState<string | null>(null);
+  const [etatDesc, setEtatDesc] = useState<"chargement" | "ok" | "erreur">("chargement");
   // Population RGPH3 : même hook et même bandeau que le panneau Social
   const pop = usePopulation({ region, district: null, commune: null });
+  const T = STAT_LABELS[lang] ?? STAT_LABELS.fr;
 
+  // Chiffres clés
   useEffect(() => {
     let annule = false;
     setStats(null);
@@ -298,50 +314,11 @@ function RegionStats({ region, lang }: { region: string; lang: string }) {
     };
   }, [region]);
 
-  const L = STAT_LABELS[lang] ?? STAT_LABELS.fr;
-
-  const items: { label: string; value: number | null }[] = stats
-    ? [
-        { label: L.districts, value: stats.districts },
-        { label: L.communes, value: stats.communes },
-        { label: L.etablissements, value: stats.etablissements },
-        { label: L.marches, value: stats.marches },
-        { label: L.projets, value: stats.projets },
-        { label: L.sante, value: stats.sante },
-        { label: L.pharmacies, value: stats.pharmacies },
-        { label: L.education, value: stats.education },
-      ]
-    : [];
-
-  return (
-    <div className="region-stats">
-      <h3>{L.titre}</h3>
-      <div className="region-pop">
-        <PopulationBandeau pop={pop} />
-      </div>
-      {!stats && <p className="region-muted">…</p>}
-      {stats && (
-        <div className="region-stats-grid">
-          {items.map((it) => (
-            <div key={it.label} className={`region-stat${it.value === null ? " region-stat-na" : ""}`}>
-              <span>{it.label}</span>
-              <b>{it.value === null ? L.na : it.value.toLocaleString("fr-FR")}</b>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function RegionPopup({ region, lang, onClose }: { region: string; lang: string; onClose: () => void }) {
-  const [page, setPage] = useState<WikiPage | null>(null);
-  const [etat, setEtat] = useState<"chargement" | "ok" | "erreur">("chargement");
-
+  // Description de la région (Wikipédia)
   useEffect(() => {
     let annule = false;
-    setEtat("chargement");
-    setPage(null);
+    setEtatDesc("chargement");
+    setDesc(null);
     const params = new URLSearchParams({
       action: "query",
       generator: "search",
@@ -364,39 +341,59 @@ function RegionPopup({ region, lang, onClose }: { region: string; lang: string; 
         if (annule) return;
         const trouvee = Object.values(data?.query?.pages ?? {})[0] as WikiPage | undefined;
         if (!trouvee?.extract) throw new Error("article introuvable");
-        setPage(trouvee);
-        setEtat("ok");
+        setDesc(trouvee.extract);
+        setEtatDesc("ok");
       })
       .catch(() => {
-        if (!annule) setEtat("erreur");
+        if (!annule) setEtatDesc("erreur");
       });
     return () => {
       annule = true;
     };
   }, [region, lang]);
 
-  // Fermeture avec la touche Échap
-  useEffect(() => {
-    const surToucheEchap = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", surToucheEchap);
-    return () => window.removeEventListener("keydown", surToucheEchap);
-  }, [onClose]);
+  const phrase = stats && stats.districts !== null && stats.communes !== null
+    ? (DECOUPAGE[lang] ?? DECOUPAGE.fr)(region, stats.districts, stats.communes)
+    : null;
 
   return (
-    <div className="region-overlay" onClick={onClose}>
-      <div className="region-popup" role="dialog" aria-modal="true" aria-label={region} onClick={(e) => e.stopPropagation()}>
-        <div className="region-popup-head">
-          <h2>{region}</h2>
-          <button type="button" className="region-close" onClick={onClose} aria-label={FERMER_LABEL[lang] ?? FERMER_LABEL.fr}>×</button>
-        </div>
-        <RegionStats region={region} lang={lang} />
-        {etat === "chargement" && <p className="region-muted">…</p>}
-        {etat === "erreur" && <p className="region-muted">Informations indisponibles pour le moment.</p>}
-        {etat === "ok" && page && <p>{page.extract}</p>}
+    <>
+      <h2>{region}</h2>
+      {phrase && <p className="decoupage">{phrase}</p>}
+
+      <div className="region-pop">
+        <PopulationBandeau pop={pop} />
       </div>
-    </div>
+
+      <h3>{T.titre}</h3>
+      {!stats && <p className="muted">…</p>}
+      {stats && (
+        <div className="region-stats-grid">
+          {CARTES.map(({ key, module }) => {
+            const valeur = stats[key];
+            const label = T[key];
+            return (
+              <Link
+                key={key}
+                to={ROUTES[module]}
+                state={{ module, region }}
+                className={`region-stat${valeur === null ? " region-stat-na" : ""}`}
+                aria-label={`${label} : ${ui.source}`}
+              >
+                <span>{label}</span>
+                <b>{valeur === null ? T.na : valeur.toLocaleString("fr-FR")}</b>
+                <small>{ui.source} <ArrowUpRight aria-hidden="true" /></small>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
+      <h3>{INFO_LABEL[lang] ?? INFO_LABEL.fr}</h3>
+      {etatDesc === "chargement" && <p className="muted">…</p>}
+      {etatDesc === "erreur" && <p className="muted">Informations indisponibles pour le moment.</p>}
+      {etatDesc === "ok" && desc && <p>{desc}</p>}
+    </>
   );
 }
 
@@ -405,21 +402,21 @@ function RegionPopup({ region, lang, onClose }: { region: string; lang: string; 
 const BASEMAPS = {
   topo: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
   sat: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`,
+  osm: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`,
 };
 const ATTRIBUTIONS: Record<keyof typeof BASEMAPS, string> = {
   topo: "Tiles © Esri",
   sat: "Tiles © Esri",
+  osm: "© OpenStreetMap contributors",
 };
 
 const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
 
-// Marges pour que l'île reste visible à droite des panneaux flottants
-const fitOptions = (): L.FitBoundsOptions => {
-  const w = window.innerWidth;
-  return w > 1100
-    ? { paddingTopLeft: [270 + Math.min(520, Math.max(400, w * 0.34)), 70], paddingBottomRight: [20, 10] }
+// Marges pour que l'île reste visible entre le menu (gauche) et le panneau (droite)
+const fitOptions = (): L.FitBoundsOptions =>
+  window.innerWidth > 1100
+    ? { paddingTopLeft: [260, 80], paddingBottomRight: [380, 70] }
     : { padding: [10, 10] };
-};
 
 type Fond = keyof typeof BASEMAPS;
 
@@ -564,18 +561,6 @@ export default function Home() {
   const [basemap, setBasemap] = useState<Fond>(dark ? "sat" : "topo");
   const contenu = contenuPour(t, region, lang);
 
-  // La pop-up d'information s'ouvre à chaque nouvelle région choisie (pas au premier affichage)
-  const [popupOuvert, setPopupOuvert] = useState(false);
-  const premierRendu = useRef(true);
-  useEffect(() => {
-    if (premierRendu.current) {
-      premierRendu.current = false;
-      return;
-    }
-    setPopupOuvert(region !== null);
-  }, [region]);
-  const fermerPopup = useCallback(() => setPopupOuvert(false), []);
-
   // Retour à Madagascar entier, même après un zoom manuel
   const reinitialiser = () => {
     setRegion(null);
@@ -603,7 +588,7 @@ export default function Home() {
 
   return (
     <div className={`home ${dark ? "dark" : ""}`}>
-      <header className="topbar">
+      <header className="topbar glass">
         <img className="logo" src={dark ? "/logo-paddi-sombre.svg" : "/logo-paddi.svg"} alt="SI.DDI" />
         <h1>{t.title1} {t.title2}</h1>
         <div className="actions">
@@ -618,7 +603,7 @@ export default function Home() {
         </div>
       </header>
 
-      <nav className="rail" aria-label={ui.modules}>
+      <nav className="rail glass" aria-label={ui.modules}>
         <h2>{ui.modules}</h2>
         <div className="modules">
           {modules.map(({ key, Icon, label, color }) => (
@@ -634,56 +619,66 @@ export default function Home() {
         </div>
       </nav>
 
-      <main className="workspace">
-        <div className="toolbar">
-          <label>
-            {ui.area}
-            <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
-              <option value="">{ui.all}</option>
-              {names.map((n) => <option key={n}>{n}</option>)}
-            </select>
-          </label>
-          <button type="button" className="reset" onClick={reinitialiser}>
-            <RotateCcw aria-hidden="true" />{ui.reset}
-          </button>
-          <div className="segmented" role="group">
-            {(Object.keys(BASEMAPS) as Fond[]).map((key) => (
-              <button key={key} type="button" aria-pressed={basemap === key} onClick={() => setBasemap(key)}>
-                {ui[key]}
-              </button>
-            ))}
-          </div>
+      <div className="toolbar glass">
+        <label>
+          {ui.area}
+          <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
+            <option value="">{ui.all}</option>
+            {names.map((n) => <option key={n}>{n}</option>)}
+          </select>
+        </label>
+        <button type="button" className="reset" onClick={reinitialiser}>
+          <RotateCcw aria-hidden="true" />{ui.reset}
+        </button>
+        <div className="segmented" role="group">
+          {(Object.keys(BASEMAPS) as Fond[]).map((key) => (
+            <button key={key} type="button" aria-pressed={basemap === key} onClick={() => setBasemap(key)}>
+              {ui[key]}
+            </button>
+          ))}
         </div>
-        <div className={`map-wrap ${basemap}`}>
-          <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} />
-        </div>
-      </main>
+      </div>
 
-      <aside className="panel">
-        {(!region || REGIONS[region]?.[lang]) && (
-          <article key={region ?? "tout"}>
-            <h3>{contenu.titre}</h3>
-            {contenu.blocs.map((bloc, i) =>
-              Array.isArray(bloc)
-                ? <ul key={i}>{bloc.map((item) => <li key={item}>{item}</li>)}</ul>
-                : <p key={i}>{bloc}</p>
-            )}
-            <p className="closing">{contenu.conclusion}</p>
-          </article>
-        )}
-        <div className="selection" aria-live="polite">
-          <h2>{region ?? "Madagascar"}</h2>
-          <p>{ui.hint}</p>
-          <button type="button" className="secondary" disabled={!region} onClick={() => setPopupOuvert(true)}>
-            {INFO_LABEL[lang] ?? INFO_LABEL.fr}
-          </button>
+      <div className={`map-wrap ${basemap}`}>
+        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} />
+      </div>
+
+      <aside className="panel glass">
+        <div className="panel-body">
+          {region ? (
+            <>
+              {REGIONS[region]?.[lang] && (
+                <article>
+                  <h3>{contenu.titre}</h3>
+                  {contenu.blocs.map((bloc, i) =>
+                    Array.isArray(bloc)
+                      ? <ul key={i}>{bloc.map((item) => <li key={item}>{item}</li>)}</ul>
+                      : <p key={i}>{bloc}</p>
+                  )}
+                  <p className="closing">{contenu.conclusion}</p>
+                </article>
+              )}
+              <RegionDetail key={region} region={region} lang={lang} ui={ui} />
+            </>
+          ) : (
+            <article>
+              <h2>Madagascar</h2>
+              <p className="muted">{ui.hint}</p>
+              {contenu.blocs.map((bloc, i) =>
+                Array.isArray(bloc)
+                  ? <ul key={i}>{bloc.map((item) => <li key={item}>{item}</li>)}</ul>
+                  : <p key={i}>{bloc}</p>
+              )}
+              <p className="closing">{contenu.conclusion}</p>
+            </article>
+          )}
+        </div>
+        <div className="panel-foot">
           <button type="button" className="primary" onClick={() => open("paddi")}>
             <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
           </button>
         </div>
       </aside>
-
-      {region && popupOuvert && <RegionPopup region={region} lang={lang} onClose={fermerPopup} />}
     </div>
   );
 }
