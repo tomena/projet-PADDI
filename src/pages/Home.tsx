@@ -413,10 +413,13 @@ const ATTRIBUTIONS: Record<keyof typeof BASEMAPS, string> = {
 const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
 
 // Marges pour que l'île reste visible entre le menu (gauche) et le panneau (droite)
-const fitOptions = (): L.FitBoundsOptions =>
-  window.innerWidth > 1100
-    ? { paddingTopLeft: [260, 80], paddingBottomRight: [380, 70] }
-    : { padding: [10, 10] };
+const fitOptions = (): L.FitBoundsOptions => {
+  const w = window.innerWidth;
+  if (w <= 1100) return { padding: [10, 10] };
+  // Même largeur que --texte dans Home.css
+  const texte = Math.min(520, Math.max(400, w * 0.34));
+  return { paddingTopLeft: [270 + texte, 80], paddingBottomRight: [20, 70] };
+};
 
 type Fond = keyof typeof BASEMAPS;
 
