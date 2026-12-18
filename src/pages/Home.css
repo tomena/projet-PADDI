@@ -17,8 +17,8 @@
   --gap: 10px;
 
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   background: var(--bg);
   color: var(--ink);
   font: 14px/1.5 "IBM Plex Sans", system-ui, sans-serif;
@@ -26,7 +26,7 @@
   /* Ordinateur : trois colonnes (menu, informations, carte) et pied de page sur toute la largeur */
   display: grid;
   grid-template-columns: var(--rail) var(--texte) minmax(0, 1fr);
-  grid-template-rows: auto minmax(620px, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "top top top"
     "rail panel map"
@@ -83,7 +83,7 @@
 
 .segmented {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
@@ -104,6 +104,7 @@
 /* ===== Menu des modules ===== */
 .rail {
   grid-area: rail;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -142,6 +143,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
   background: var(--glass);
 }
 .panel-body { padding: 16px 18px; }
@@ -355,8 +357,8 @@
   .topbar { order: 0; width: 100%; }
   .map-wrap { order: 1; width: 100%; height: 60dvh; min-height: 340px; }
   .footer { order: 2; width: 100%; grid-template-columns: 1fr; }
-  .rail { order: 3; width: 100%; }
-  .panel { order: 4; width: 100%; }
+  .rail { order: 3; width: 100%; overflow: visible; }
+  .panel { order: 4; width: 100%; overflow: visible; }
   .f-left { grid-column: auto; justify-content: space-between; }
   .f-map { grid-column: auto; grid-template-columns: 1fr; justify-items: center; }
   .f-map > span { display: none; }
