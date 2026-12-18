@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Feature } from "geojson";
 import { Link, useNavigate } from "react-router-dom";
 import L from "leaflet";
@@ -15,7 +15,7 @@ import { chargerDonnees, type Donnees } from "../lib/zonesDonnees";
 import { norm } from "../lib/alias";
 import { chargerLocalisation, pointsDansZone, correspond } from "../lib/localisation";
 import { chargerEducation, ecolesDansZone } from "../lib/education";
-import { usePopulation, PopulationBandeau } from "./Population";
+import { usePopulation, type Stat } from "./Population";
 import "./Home.css";
 
 // Contenu du panneau de texte selon la région choisie.
@@ -296,6 +296,24 @@ const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg:
 const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
 type WikiPage = { title: string; extract?: string };
 
+const UNITE_SOUS: Record<string, string> = {
+  region: "région",
+  district: "district",
+  commune: "commune",
+  fokontany: "Fokontany",
+};
+
+/** Phrase sur la population : total RGPH3 2018 et moyenne par sous-division. */
+function phrasePopulation(region: string, s: Stat | null): string | null {
+  if (!s) return null;
+  const total = Math.round(s.total).toLocaleString("fr-FR");
+  if (s.moySous == null) {
+    return `${region} compte ${total} habitants d'après le recensement RGPH3 de 2018.`;
+  }
+  const moyenne = Math.round(s.moySous).toLocaleString("fr-FR");
+  return `${region} compte ${total} habitants d'après le recensement RGPH3 de 2018, soit en moyenne ${moyenne} habitants par ${UNITE_SOUS[s.sous] ?? "district"}.`;
+}
+
 function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: { source: string } }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
@@ -362,10 +380,9 @@ function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: 
     <>
       <h2>{region}</h2>
       {phrase && <p className="decoupage">{phrase}</p>}
-
-      <div className="region-pop">
-        <PopulationBandeau pop={pop} />
-      </div>
+      {pop.chargement && <p className="muted">…</p>}
+      {pop.erreur && <p className="muted">Population indisponible pour le moment.</p>}
+      {phrasePopulation(region, pop.stat) && <p className="decoupage">{phrasePopulation(region, pop.stat)}</p>}
 
       <h3>{T.titre}</h3>
       {!stats && <p className="muted">…</p>}
@@ -430,15 +447,15 @@ type MapProps = {
   onNames: (names: string[]) => void;
   basemap: Fond;
   dark: boolean;
+  coordsRef: RefObject<HTMLOutputElement>;
 };
 
-function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark }: MapProps) {
+function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, coordsRef }: MapProps) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
   const layersRef = useRef(new Map<string, L.Polygon>());
   const regionRef = useRef(region);
-  const coordsRef = useRef<HTMLOutputElement>(null);
   const labelRef = useRef<L.Tooltip | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -540,7 +557,6 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark }: 
   return (
     <>
       <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />
-      <output ref={coordsRef} className="coords" />
       {error && <div className="map-error" role="alert">Carte des régions indisponible : {error}.</div>}
     </>
   );
@@ -555,6 +571,7 @@ export default function Home() {
   const { theme } = useTheme();
   const dark = theme === "dark";
   const navigate = useNavigate();
+  const coordsRef = useRef<HTMLOutputElement>(null);
   const [region, setRegion] = useState<string | null>(lireRegion);
   useEffect(() => {
     memoriserRegion(region);
@@ -621,12 +638,15 @@ export default function Home() {
         </button>
       </nav>
 
-      <div className="footer-left glass">
+      <footer className="footer glass">
+        <div className="f-left">
         <button type="button" className="ghost" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
         <button type="button" className="ghost" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
-      </div>
-
-      <div className="toolbar glass">
+        </div>
+        <div className="f-spacer" aria-hidden="true" />
+        <div className="f-map">
+          <span aria-hidden="true" />
+          <div className="toolbar">
         <label>
           {ui.area}
           <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
@@ -644,10 +664,13 @@ export default function Home() {
             </button>
           ))}
         </div>
-      </div>
+          </div>
+          <output ref={coordsRef} className="coords" />
+        </div>
+      </footer>
 
       <div className={`map-wrap ${basemap}`}>
-        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} />
+        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} coordsRef={coordsRef} />
       </div>
 
       <aside className="panel glass">
