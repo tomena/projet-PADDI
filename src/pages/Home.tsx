@@ -273,8 +273,8 @@ const STAT_LABELS: Record<string, Record<string, string>> = {
 // Chaque carte renvoie vers l'onglet de la page Analyse territoriale où la donnée est affichée
 const BASE_TERRITORIALE = "/dashboard/analyse-territoriale";
 const CARTES: { key: keyof Stats; route: string }[] = [
-  { key: "districts", route: `${BASE_TERRITORIALE}/environnement` },
-  { key: "communes", route: `${BASE_TERRITORIALE}/environnement` },
+  { key: "districts", route: `${BASE_TERRITORIALE}/developpement` },
+  { key: "communes", route: `${BASE_TERRITORIALE}/developpement` },
   { key: "etablissements", route: `${BASE_TERRITORIALE}/economie` },
   { key: "marches", route: `${BASE_TERRITORIALE}/economie` },
   { key: "projets", route: `${BASE_TERRITORIALE}/developpement` },
@@ -616,11 +616,17 @@ export default function Home() {
             </button>
           ))}
         </div>
+        <button type="button" className="primary rail-foot" onClick={() => open("paddi")}>
+          <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
+        </button>
       </nav>
 
-      <div className="toolbar glass">
+      <div className="footer-left glass">
         <button type="button" className="ghost" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
         <button type="button" className="ghost" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
+      </div>
+
+      <div className="toolbar glass">
         <label>
           {ui.area}
           <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
@@ -638,9 +644,6 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <button type="button" className="primary" onClick={() => open("paddi")}>
-          <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
-        </button>
       </div>
 
       <div className={`map-wrap ${basemap}`}>
