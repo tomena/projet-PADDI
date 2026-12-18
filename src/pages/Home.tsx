@@ -481,10 +481,8 @@ const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
 
 // Marges pour que l'île reste à droite de la carte d'informations, sans être collée au pied de page
 const fitOptions = (): L.FitBoundsOptions => {
-  const w = window.innerWidth;
-  if (w <= 1100) return { padding: [10, 10] };
-  const texte = Math.min(600, Math.max(460, w * 0.38));
-  return { paddingTopLeft: [300 + texte + 60, 80], paddingBottomRight: [20, 90] };
+  // Sur ordinateur, la carte occupe la dernière colonne : un petit retrait suffit
+  return window.innerWidth < 1280 ? { padding: [10, 10] } : { padding: [24, 24] };
 };
 
 type Fond = keyof typeof BASEMAPS;
