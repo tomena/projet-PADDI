@@ -402,12 +402,10 @@ function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: 
 const BASEMAPS = {
   topo: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
   sat: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`,
-  osm: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`,
 };
 const ATTRIBUTIONS: Record<keyof typeof BASEMAPS, string> = {
   topo: "Tiles © Esri",
   sat: "Tiles © Esri",
-  osm: "© OpenStreetMap contributors",
 };
 
 const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
@@ -417,8 +415,8 @@ const fitOptions = (): L.FitBoundsOptions => {
   const w = window.innerWidth;
   if (w <= 1100) return { padding: [10, 10] };
   // Même largeur que --texte dans Home.css
-  const texte = Math.min(520, Math.max(400, w * 0.34));
-  return { paddingTopLeft: [270 + texte, 80], paddingBottomRight: [20, 70] };
+  const texte = Math.min(600, Math.max(460, w * 0.38));
+  return { paddingTopLeft: [300 + texte + 60, 80], paddingBottomRight: [20, 90] };
 };
 
 type Fond = keyof typeof BASEMAPS;
@@ -616,13 +614,11 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <div className="help">
-          <button type="button" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
-          <button type="button" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
-        </div>
       </nav>
 
       <div className="toolbar glass">
+        <button type="button" className="ghost" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
+        <button type="button" className="ghost" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
         <label>
           {ui.area}
           <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
@@ -640,6 +636,9 @@ export default function Home() {
             </button>
           ))}
         </div>
+        <button type="button" className="primary" onClick={() => open("paddi")}>
+          <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
+        </button>
       </div>
 
       <div className={`map-wrap ${basemap}`}>
@@ -675,11 +674,6 @@ export default function Home() {
               <p className="closing">{contenu.conclusion}</p>
             </article>
           )}
-        </div>
-        <div className="panel-foot">
-          <button type="button" className="primary" onClick={() => open("paddi")}>
-            <LayoutDashboard aria-hidden="true" />{region ? `${ui.dash} ${region}` : "PADDI"}
-          </button>
         </div>
       </aside>
     </div>
