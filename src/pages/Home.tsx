@@ -16,6 +16,7 @@ import { norm } from "../lib/alias";
 import { chargerLocalisation, pointsDansZone, correspond } from "../lib/localisation";
 import { chargerEducation, ecolesDansZone } from "../lib/education";
 import { usePopulation, type Stat } from "./Population";
+import { cleRegion, indexerPauvrete, URL_PAUVRETE, type DonneesPauvrete, type IndexPauvrete } from "../lib/pauvrete";
 import "./Home.css";
 
 // Contenu du panneau de texte selon la région choisie.
@@ -55,10 +56,10 @@ const ROUTES: Record<string, string> = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", osm: "OpenStreetMap", reset: "Réinitialiser", source: "Plus de détail" },
-  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", osm: "OpenStreetMap", reset: "Reset", source: "More details" },
-  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", osm: "OpenStreetMap", reset: "Zurücksetzen", source: "Mehr Details" },
-  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", osm: "OpenStreetMap", reset: "Avereno", source: "Bebe kokoa" },
+  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", reset: "Réinitialiser", source: "Plus de détail" },
+  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", reset: "Reset", source: "More details" },
+  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", reset: "Zurücksetzen", source: "Mehr Details" },
+  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", reset: "Avereno", source: "Bebe kokoa" },
 };
 
 /* ===================== SOURCES DES CHIFFRES DE LA RÉGION ===================== */
@@ -240,7 +241,7 @@ async function calculerStats(region: string): Promise<Stats> {
   return { districts, communes, etablissements, marches, projets, sante: santeN, pharmacies, education };
 }
 
-/* ----- Libellés des chiffres et chaque carte renvoie vers sa page source ----- */
+/* ----- Libellés des chiffres : chaque carte renvoie vers sa page source ----- */
 
 const STAT_LABELS: Record<string, Record<string, string>> = {
   fr: {
@@ -251,13 +252,13 @@ const STAT_LABELS: Record<string, Record<string, string>> = {
   },
   en: {
     titre: "Key figures", districts: "Districts", communes: "Communes",
-    etablissements: "Businesses & establishments", marches: "Markets recorded", projets: "Intervention projects",
+    etablissements: "Businesses & establishments", marches: "Markets recorded", projets: "Projects in intervention",
     sante: "Hospitals & health centres", pharmacies: "Pharmacies", education: "Schools",
     na: "Not available",
   },
   de: {
     titre: "Kennzahlen", districts: "Distrikte", communes: "Gemeinden",
-    etablissements: "Unternehmen & Einrichtungen", marches: "Erfasste Märkte", projets: "Interventionsprojekte",
+    etablissements: "Unternehmen & Einrichtungen", marches: "Erfasste Märkte", projets: "Projekte in Umsetzung",
     sante: "Krankenhäuser & Gesundheitszentren", pharmacies: "Apotheken", education: "Schulen",
     na: "Nicht verfügbar",
   },
@@ -269,7 +270,6 @@ const STAT_LABELS: Record<string, Record<string, string>> = {
   },
 };
 
-// Chaque carte renvoie vers la page d'où vient la donnée (clé = module de ROUTES)
 // Chaque carte renvoie vers l'onglet de la page Analyse territoriale où la donnée est affichée
 const BASE_TERRITORIALE = "/dashboard/analyse-territoriale";
 const CARTES: { key: keyof Stats; route: string }[] = [
@@ -290,114 +290,6 @@ const DECOUPAGE: Record<string, (r: string, d: number, c: number) => string> = {
   de: (r, d, c) => `${r} hat ${d} Distrikte und ${c} Gemeinden.`,
 };
 
-/* ----- Détail de la région (dans le panneau) : chiffres, population, description ----- */
-
-const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
-const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
-type WikiPage = { title: string; extract?: string };
-
-/* ===================== PAUVRETÉ ET CROISSANCE (INSTAT) ===================== */
-
-type Couche = "aucune" | "pauvrete" | "croissance";
-type EntreePauvrete = {
-  nom: string;
-  pauvrete: number | null;
-  urbain: number | null;
-  rural: number | null;
-  rang: number | null;
-  egalite: boolean;
-  croissance: number | null;
-};
-type DonneesPauvrete = { moyenneNationale: number; nbRangs: number; regions: EntreePauvrete[] };
-type IndexPauvrete = { index: Map<string, EntreePauvrete>; liste: EntreePauvrete[]; moyenne: number; nbRangs: number };
-
-/** Clé de jointure : sans accents, sans apostrophes, tirets ni espaces. « Atsimo-Atsinanana » = « Atsimo Atsinanana ». */
-const cleRegion = (s: string) =>
-  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z]/g, "").toLowerCase();
-
-function indexerPauvrete(d: DonneesPauvrete): IndexPauvrete {
-  const index = new Map<string, EntreePauvrete>();
-  d.regions.forEach((r) => index.set(cleRegion(r.nom), r));
-  const liste = d.regions.filter((r) => r.pauvrete != null).sort((a, b) => (b.pauvrete ?? 0) - (a.pauvrete ?? 0));
-  return { index, liste, moyenne: d.moyenneNationale, nbRangs: d.nbRangs };
-}
-
-const PALETTE: Record<Exclude<Couche, "aucune">, { seuils: number[]; couleurs: string[]; unite: string; titre: string }> = {
-  pauvrete: {
-    seuils: [60, 75, 85, 92],
-    couleurs: ["#fde68a", "#fdba74", "#f97316", "#dc2626", "#7f1d1d"],
-    unite: "% de pauvres",
-    titre: "Taux de pauvreté (EPM 2021-2022)",
-  },
-  croissance: {
-    seuils: [2.5, 3, 3.5, 4],
-    couleurs: ["#e0f2fe", "#7dd3fc", "#38bdf8", "#0284c7", "#075985"],
-    unite: "% par an",
-    titre: "Croissance démographique (TCAM 1993-2018)",
-  },
-};
-
-/** Couleur d'une région selon la couche choisie ; gris si la donnée manque. */
-function couleurCouche(couche: Couche, e: EntreePauvrete | undefined): string | null {
-  if (couche === "aucune") return null;
-  const valeur = !e ? null : couche === "pauvrete" ? e.pauvrete : e.croissance;
-  if (valeur == null) return "#9ca3af";
-  const p = PALETTE[couche];
-  const k = p.seuils.findIndex((s) => valeur < s);
-  return p.couleurs[k === -1 ? p.seuils.length : k];
-}
-
-function LegendeCouche({ couche }: { couche: Exclude<Couche, "aucune"> }) {
-  const p = PALETTE[couche];
-  const libelles = [`< ${p.seuils[0]}`, ...p.seuils.slice(1).map((s, i) => `${p.seuils[i]}–${s}`), `≥ ${p.seuils[p.seuils.length - 1]}`];
-  return (
-    <div className="legende-couche" aria-label={p.titre}>
-      <strong>{p.titre}</strong>
-      <div className="legende-barre">
-        {p.couleurs.map((c, i) => <i key={i} style={{ background: c }} title={libelles[i]} />)}
-      </div>
-      <div className="legende-labels">
-        <span>{libelles[0]}</span>
-        <span>{libelles[libelles.length - 1]}</span>
-      </div>
-      <span className="legende-unite">{p.unite} · gris : non disponible</span>
-    </div>
-  );
-}
-
-/** Liste des régions classées par taux de pauvreté, affichée quand aucune région n'est choisie. */
-function ClassementPauvrete({ data, onSelect }: { data: IndexPauvrete | null; onSelect: (nom: string) => void }) {
-  if (!data) return <p className="muted">Données de pauvreté en cours de chargement…</p>;
-  const max = Math.max(...data.liste.map((e) => e.pauvrete ?? 0), 1);
-  return (
-    <>
-      <h3>Pauvreté par région</h3>
-      <p className="decoupage">
-        Environ {Math.round(data.moyenne)} % de la population vit sous le seuil de pauvreté à l'échelle nationale
-        (moyenne pondérée par la population, EPM 2021-2022).
-      </p>
-      <ol className="classement">
-        {data.liste.map((e) => (
-          <li key={e.nom}>
-            <button type="button" onClick={() => onSelect(e.nom)}>
-              <span className="classement-nom">{e.rang}. {e.nom}</span>
-              <span className="classement-barre"><i style={{ width: `${((e.pauvrete ?? 0) / max) * 100}%` }} /></span>
-              <b>{e.pauvrete?.toLocaleString("fr-FR")} %</b>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <p className="muted">Les rangs « ex æquo » partagent le même numéro. Les régions sans donnée ne sont pas classées.</p>
-    </>
-  );
-}
-
-const COUCHES: { key: Couche; label: string }[] = [
-  { key: "aucune", label: "Aucune" },
-  { key: "pauvrete", label: "Pauvreté" },
-  { key: "croissance", label: "Croissance" },
-];
-
 const UNITE_SOUS: Record<string, string> = {
   region: "région",
   district: "district",
@@ -416,12 +308,18 @@ function phrasePopulation(region: string, s: Stat | null): string | null {
   return `${region} compte ${total} habitants d'après le recensement RGPH3 de 2018, soit en moyenne ${moyenne} habitants par ${UNITE_SOUS[s.sous] ?? "district"}.`;
 }
 
+/* ----- Détail de la région (dans le panneau) : chiffres, population, pauvreté, description ----- */
+
+const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg: "mg" };
+const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
+type WikiPage = { title: string; extract?: string };
+
 function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: string; ui: { source: string }; pauvrete: IndexPauvrete | null }) {
   const pv = pauvrete?.index.get(cleRegion(region));
   const [stats, setStats] = useState<Stats | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
   const [etatDesc, setEtatDesc] = useState<"chargement" | "ok" | "erreur">("chargement");
-  // Population RGPH3 : même hook et même bandeau que le panneau Social
+  // Population RGPH3 : même hook que le panneau Social
   const pop = usePopulation({ region, district: null, commune: null });
   const T = STAT_LABELS[lang] ?? STAT_LABELS.fr;
 
@@ -486,11 +384,12 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
       {pop.chargement && <p className="muted">…</p>}
       {pop.erreur && <p className="muted">Population indisponible pour le moment.</p>}
       {phrasePopulation(region, pop.stat) && <p className="decoupage">{phrasePopulation(region, pop.stat)}</p>}
+
       {pv && pv.pauvrete != null && pauvrete && (
         <p className="decoupage">
-          {region} se situe au {pv.rang}{pv.rang === 1 ? "er" : "e"} rang{pv.egalite ? " (ex æquo)" : ""} sur {pauvrete.nbRangs} régions
-          pour la pauvreté : {pv.pauvrete.toLocaleString("fr-FR")} % de sa population vit sous le seuil de pauvreté,
-          contre {Math.round(pauvrete.moyenne)} % en moyenne nationale (EPM 2021-2022).
+          {region} se situe au <b>{pv.rang}{pv.rang === 1 ? "er" : "e"}</b> rang{pv.egalite ? " (ex æquo)" : ""} sur <b>{pauvrete.nbRangs}</b> régions
+          pour la pauvreté : <b>{pv.pauvrete.toLocaleString("fr-FR")} %</b> de sa population vit sous le seuil de pauvreté,
+          contre <b>{Math.round(pauvrete.moyenne)} %</b> en moyenne nationale (EPM 2021-2022).
         </p>
       )}
       {pv && (
@@ -540,6 +439,33 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
   );
 }
 
+/** Liste des régions classées par taux de pauvreté, affichée quand aucune région n'est choisie. */
+function ClassementPauvrete({ data, onSelect }: { data: IndexPauvrete | null; onSelect: (nom: string) => void }) {
+  if (!data) return <p className="muted">Données de pauvreté en cours de chargement…</p>;
+  const max = Math.max(...data.liste.map((e) => e.pauvrete ?? 0), 1);
+  return (
+    <>
+      <h3>Pauvreté par région</h3>
+      <p className="decoupage">
+        Environ {Math.round(data.moyenne)} % de la population vit sous le seuil de pauvreté à l'échelle nationale
+        (moyenne pondérée par la population, EPM 2021-2022).
+      </p>
+      <ol className="classement">
+        {data.liste.map((e) => (
+          <li key={e.nom}>
+            <button type="button" onClick={() => onSelect(e.nom)}>
+              <span className="classement-nom">{e.rang}. {e.nom}</span>
+              <span className="classement-barre"><i style={{ width: `${((e.pauvrete ?? 0) / max) * 100}%` }} /></span>
+              <b>{e.pauvrete?.toLocaleString("fr-FR")} %</b>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="muted">Les rangs « ex æquo » partagent le même numéro. Les régions sans donnée ne sont pas classées.</p>
+    </>
+  );
+}
+
 /* ===================== CARTE ===================== */
 
 const BASEMAPS = {
@@ -553,11 +479,10 @@ const ATTRIBUTIONS: Record<keyof typeof BASEMAPS, string> = {
 
 const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
 
-// Marges pour que l'île reste visible entre le menu (gauche) et le panneau (droite)
+// Marges pour que l'île reste à droite de la carte d'informations, sans être collée au pied de page
 const fitOptions = (): L.FitBoundsOptions => {
   const w = window.innerWidth;
   if (w <= 1100) return { padding: [10, 10] };
-  // Même largeur que --texte dans Home.css
   const texte = Math.min(600, Math.max(460, w * 0.38));
   return { paddingTopLeft: [300 + texte + 60, 80], paddingBottomRight: [20, 90] };
 };
@@ -572,11 +497,9 @@ type MapProps = {
   basemap: Fond;
   dark: boolean;
   coordsRef: RefObject<HTMLOutputElement>;
-  couche: Couche;
-  pauvrete: IndexPauvrete | null;
 };
 
-function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, coordsRef, couche, pauvrete }: MapProps) {
+function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, coordsRef }: MapProps) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
@@ -589,20 +512,14 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   const darkRef = useRef(dark);
   darkRef.current = dark;
 
-  const coucheRef = useRef(couche);
-  coucheRef.current = couche;
-  const pauvreteRef = useRef(pauvrete);
-  pauvreteRef.current = pauvrete;
-
   const styleFor = (name: string): L.PathOptions => {
     const selected = name === regionRef.current;
-    const couleur = couleurCouche(coucheRef.current, pauvreteRef.current?.index.get(cleRegion(name)));
-    const fill = couleur ?? (darkRef.current ? "#60a5fa" : "#2563eb");
+    const fill = darkRef.current ? "#60a5fa" : "#2563eb";
     return {
       color: selected ? "#e8a317" : "#ffffff",
       weight: selected ? 3 : 1,
       fillColor: selected ? "#e8a317" : fill,
-      fillOpacity: selected ? 0.5 : couleur ? 0.75 : 0.2,
+      fillOpacity: selected ? 0.5 : 0.2,
     };
   };
 
@@ -671,10 +588,6 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   }, [basemap]);
 
   useEffect(() => {
-    layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
-  }, [couche, pauvrete, dark]);
-
-  useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     layersRef.current.forEach((layer, name) => layer.setStyle(styleFor(name)));
@@ -708,14 +621,6 @@ export default function Home() {
   const dark = theme === "dark";
   const navigate = useNavigate();
   const coordsRef = useRef<HTMLOutputElement>(null);
-  const [pauvrete, setPauvrete] = useState<IndexPauvrete | null>(null);
-  const [couche, setCouche] = useState<Couche>("aucune");
-  useEffect(() => {
-    fetch("/data/pauvrete_regions.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: DonneesPauvrete | null) => { if (j) setPauvrete(indexerPauvrete(j)); })
-      .catch(() => setPauvrete(null));
-  }, []);
   const [region, setRegion] = useState<string | null>(lireRegion);
   useEffect(() => {
     memoriserRegion(region);
@@ -723,6 +628,13 @@ export default function Home() {
   const [names, setNames] = useState<string[]>([]);
   const [recadrage, setRecadrage] = useState(0);
   const [basemap, setBasemap] = useState<Fond>(dark ? "sat" : "topo");
+  const [pauvrete, setPauvrete] = useState<IndexPauvrete | null>(null);
+  useEffect(() => {
+    fetch(URL_PAUVRETE)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: DonneesPauvrete | null) => { if (j) setPauvrete(indexerPauvrete(j)); })
+      .catch(() => setPauvrete(null));
+  }, []);
   const contenu = contenuPour(t, region, lang);
 
   // Retour à Madagascar entier, même après un zoom manuel
@@ -784,45 +696,37 @@ export default function Home() {
 
       <footer className="footer glass">
         <div className="f-left">
-        <button type="button" className="ghost" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
-        <button type="button" className="ghost" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
+          <button type="button" className="ghost" onClick={() => open("guide")}><BookOpen aria-hidden="true" />{t.guide}</button>
+          <button type="button" className="ghost" onClick={() => open("contact")}><Phone aria-hidden="true" />{t.contact}</button>
         </div>
         <div className="f-spacer" aria-hidden="true" />
         <div className="f-map">
           <span aria-hidden="true" />
           <div className="toolbar">
-        <label>
-          {ui.area}
-          <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
-            <option value="">{ui.all}</option>
-            {names.map((n) => <option key={n}>{n}</option>)}
-          </select>
-        </label>
-        <button type="button" className="reset" onClick={reinitialiser}>
-          <RotateCcw aria-hidden="true" />{ui.reset}
-        </button>
-        <div className="segmented" role="group">
-          {(Object.keys(BASEMAPS) as Fond[]).map((key) => (
-            <button key={key} type="button" aria-pressed={basemap === key} onClick={() => setBasemap(key)}>
-              {ui[key]}
+            <label>
+              {ui.area}
+              <select value={region ?? ""} onChange={(e) => setRegion(e.target.value || null)}>
+                <option value="">{ui.all}</option>
+                {names.map((n) => <option key={n}>{n}</option>)}
+              </select>
+            </label>
+            <button type="button" className="reset" onClick={reinitialiser}>
+              <RotateCcw aria-hidden="true" />{ui.reset}
             </button>
-          ))}
-        </div>
-          <div className="segmented" role="group" aria-label="Couche de couleur">
-            {COUCHES.map((c) => (
-              <button key={c.key} type="button" aria-pressed={couche === c.key} onClick={() => setCouche(c.key)}>
-                {c.label}
-              </button>
-            ))}
-          </div>
+            <div className="segmented" role="group">
+              {(Object.keys(BASEMAPS) as Fond[]).map((key) => (
+                <button key={key} type="button" aria-pressed={basemap === key} onClick={() => setBasemap(key)}>
+                  {ui[key]}
+                </button>
+              ))}
+            </div>
           </div>
           <output ref={coordsRef} className="coords" />
         </div>
       </footer>
 
       <div className={`map-wrap ${basemap}`}>
-        {couche !== "aucune" && <LegendeCouche couche={couche} />}
-        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} coordsRef={coordsRef} couche={couche} pauvrete={pauvrete} />
+        <MadagascarMap region={region} recadrage={recadrage} onSelect={setRegion} onNames={setNames} basemap={basemap} dark={dark} coordsRef={coordsRef} />
       </div>
 
       <aside className="panel glass">
