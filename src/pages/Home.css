@@ -396,3 +396,48 @@
   .region-stats-grid { gap: 6px; }
   .region-stat b { font-size: 16px; }
 }
+
+/* ===== Pauvreté et croissance ===== */
+.legende-couche {
+  position: absolute;
+  top: 80px;
+  right: 12px;
+  z-index: 800;
+  width: 220px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+}
+.legende-couche strong { display: block; margin-bottom: 6px; font-size: 12px; }
+.legende-barre { display: flex; height: 10px; border-radius: 5px; overflow: hidden; }
+.legende-barre i { flex: 1; }
+.legende-labels { display: flex; justify-content: space-between; margin-top: 3px; color: var(--muted); }
+.legende-unite { display: block; margin-top: 4px; color: var(--muted); }
+
+.region-stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+.region-stats-2 .region-stat { min-height: 76px; }
+.src-texte { font-size: 10px; color: var(--muted); margin-top: auto; }
+
+.classement { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.classement button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  text-align: left;
+}
+.classement button:hover { background: var(--bg); }
+.classement-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.classement-barre { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.classement-barre i { display: block; height: 100%; background: #f97316; }
+.classement b { text-align: right; font-variant-numeric: tabular-nums; }
