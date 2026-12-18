@@ -14,6 +14,7 @@ import MiseAJour from "./MiseAJour";
 import DeplacerPoint from "./DeplacerPoint";
 import PanneauDeveloppement from "./PanneauDeveloppement";
 import { lireRegion, memoriserRegion } from "../lib/regionChoisie";
+import { usePauvreteCouche, SelecteurCouche, LegendePauvrete, type Couche } from "../lib/pauvrete";
 
 /* ===================== CONFIGURATION ===================== */
 
@@ -730,6 +731,7 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
   const [showLoss, setShowLoss] = useState(true), [dfFrom, setDfFrom] = useState(2015), [dfTo, setDfTo] = useState(LOSS_LAST);
   const [showFires, setShowFires] = useState(true), [fPeriod, setFPeriod] = useState<24 | 48 | 72>(72), [conf, setConf] = useState<"l" | "n" | "h">("l");
   const [mask, setMask] = useState(true);
+  const [couche, setCouche] = useState<Couche>("aucune");
   const [pointsAff, setPointsAff] = useState<"tous" | "sante" | "educ" | "aucun">("tous");
   const [show, setShow] = useState(false);
   const [themeF, setThemeF] = useState<"Toutes" | Theme>("Toutes");
@@ -947,6 +949,8 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
     base.current = L.tileLayer(FONDS[fondAff], { maxZoom: 19, maxNativeZoom: 18, attribution: ATTRIB[fondAff] }).addTo(map.current);
     base.current.bringToBack();
   }, [fondAff]);
+
+  usePauvreteCouche(map, couche, onglet === "social");
 
   useSanteMap(
     map,
@@ -1436,6 +1440,8 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
                 </>
               )}
               <label className="at-chk"><input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} />{t.carte.estomper}</label>
+
+              {onglet === "social" && <SelecteurCouche couche={couche} onChange={setCouche} />}
               {onglet === "social" && (
                 <label className="at-chk">
                   <span>Points</span>
@@ -1493,6 +1499,7 @@ function Coeur({ lang, t, onglet }: { lang: Lang; t: Dict; onglet: Onglet }) {
                 }}
               />
             )}
+            {onglet === "social" && couche !== "aucune" && <LegendePauvrete couche={couche} />}
             {(occAff || lossAff || firesAff) && (
               <div className="at-ctl at-legend">
                 {occAff && <><strong>{fill(t.legende.lc, { y: lcYear })}</strong>{legendLC.map((k) => <span key={k.k}><i style={{ background: k.col }} />{classeNom(k.k)}</span>)}</>}
