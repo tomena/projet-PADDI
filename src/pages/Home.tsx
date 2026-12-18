@@ -272,16 +272,7 @@ const STAT_LABELS: Record<string, Record<string, string>> = {
 
 // Chaque carte renvoie vers l'onglet de la page Analyse territoriale où la donnée est affichée
 const BASE_TERRITORIALE = "/dashboard/analyse-territoriale";
-const CARTES: { key: keyof Stats; route: string }[] = [
-  { key: "districts", route: `${BASE_TERRITORIALE}/developpement` },
-  { key: "communes", route: `${BASE_TERRITORIALE}/developpement` },
-  { key: "etablissements", route: `${BASE_TERRITORIALE}/economie` },
-  { key: "marches", route: `${BASE_TERRITORIALE}/economie` },
-  { key: "projets", route: `${BASE_TERRITORIALE}/developpement` },
-  { key: "sante", route: `${BASE_TERRITORIALE}/social` },
-  { key: "pharmacies", route: `${BASE_TERRITORIALE}/social` },
-  { key: "education", route: `${BASE_TERRITORIALE}/social` },
-];
+
 
 // Phrase simple sur le découpage administratif
 const DECOUPAGE: Record<string, (r: string, d: number, c: number) => string> = {
@@ -322,6 +313,47 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
   // Population RGPH3 : même hook que le panneau Social
   const pop = usePopulation({ region, district: null, commune: null });
   const T = STAT_LABELS[lang] ?? STAT_LABELS.fr;
+
+  // Environnement : perte de forêt 2015-2025 (Global Forest Watch) et précipitation moyenne 2021-2025
+  const [env, setEnv] = useState<{ perteHa: number | null; pluie: number | null; etat: "chargement" | "ok" | "erreur" }>(
+    { perteHa: null, pluie: null, etat: "chargement" });
+  useEffect(() => {
+    let annule = false;
+    setEnv({ perteHa: null, pluie: null, etat: "chargement" });
+    (async () => {
+      const geo = await lireGeoLocale().catch(() => null);
+      const f = geo?.find((x) => isRegion(x.properties ?? {}) && norm(x.properties?.name) === norm(region));
+      if (!f) {
+        if (!annule) setEnv({ perteHa: null, pluie: null, etat: "erreur" });
+        return;
+      }
+      const [lon, lat] = centre(f);
+      const [perteR, pluieR] = await Promise.all([
+        fetch("/api/gfw-perte", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ geometry: f.geometry }),
+        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=2021-01-01&end_date=2025-12-31&daily=precipitation_sum&timezone=auto`)
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      let perteHa: number | null = null;
+      if (perteR && Array.isArray(perteR.annees)) {
+        perteHa = perteR.annees
+          .filter((a: any) => a.annee >= 2015 && a.annee <= 2025)
+          .reduce((somme: number, a: any) => somme + (Number(a.ha) || 0), 0);
+      }
+      let pluie: number | null = null;
+      const jours = pluieR?.daily?.precipitation_sum;
+      if (Array.isArray(jours) && jours.length) {
+        pluie = Math.round(jours.reduce((somme: number, v: number) => somme + (Number.isFinite(v) ? v : 0), 0) / 5);
+      }
+      if (!annule) setEnv({ perteHa, pluie, etat: "ok" });
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [region]);
 
   // Chiffres clés
   useEffect(() => {
@@ -377,6 +409,27 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
     ? (DECOUPAGE[lang] ?? DECOUPAGE.fr)(region, stats.districts, stats.communes)
     : null;
 
+  const s = stats;
+  const cartes: { key: string; label: string; valeur: number | null; route: string; unite?: string; sous?: string; attente?: boolean }[] = [
+    { key: "districts", label: T.districts, valeur: s?.districts ?? null, route: `${BASE_TERRITORIALE}/developpement` },
+    { key: "communes", label: T.communes, valeur: s?.communes ?? null, route: `${BASE_TERRITORIALE}/developpement` },
+    {
+      key: "etablissements", label: T.etablissements, valeur: s?.etablissements ?? null, route: `${BASE_TERRITORIALE}/economie`,
+      sous: s?.marches != null ? `${s.marches.toLocaleString("fr-FR")} ${T.marches.toLowerCase()}` : undefined,
+    },
+    { key: "projets", label: T.projets, valeur: s?.projets ?? null, route: `${BASE_TERRITORIALE}/developpement` },
+    {
+      key: "sante", label: T.sante, valeur: s?.sante ?? null, route: `${BASE_TERRITORIALE}/social`,
+      sous: s?.pharmacies != null ? `${s.pharmacies.toLocaleString("fr-FR")} ${T.pharmacies.toLowerCase()}` : undefined,
+    },
+    { key: "education", label: T.education, valeur: s?.education ?? null, route: `${BASE_TERRITORIALE}/social` },
+    {
+      key: "perte", label: "Perte de forêt 2015-2025", valeur: env.perteHa == null ? null : Math.round(env.perteHa),
+      route: `${BASE_TERRITORIALE}/environnement`, unite: " ha", sous: "Global Forest Watch",
+      attente: env.etat === "chargement",
+    },
+  ];
+
   return (
     <>
       <h2>{region}</h2>
@@ -390,6 +443,9 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
           {region} se situe au <b>{pv.rang}{pv.rang === 1 ? "er" : "e"}</b> rang{pv.egalite ? " (ex æquo)" : ""} sur <b>{pauvrete.nbRangs}</b> régions
           pour la pauvreté : <b>{pv.pauvrete.toLocaleString("fr-FR")} %</b> de sa population vit sous le seuil de pauvreté,
           contre <b>{Math.round(pauvrete.moyenne)} %</b> en moyenne nationale (EPM 2021-2022).
+          {env.pluie != null && (
+            <> La précipitation moyenne annuelle de {region} est d'environ <b>{env.pluie.toLocaleString("fr-FR")} mm</b> (moyenne 2021-2025).</>
+          )}
         </p>
       )}
       {pv && (
@@ -411,23 +467,20 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
       {!stats && <p className="muted">…</p>}
       {stats && (
         <div className="region-stats-grid">
-          {CARTES.map(({ key, route }) => {
-            const valeur = stats[key];
-            const label = T[key];
-            return (
-              <Link
-                key={key}
-                to={route}
-                state={{ region }}
-                className={`region-stat${valeur === null ? " region-stat-na" : ""}`}
-                aria-label={`${label} : ${ui.source}`}
-              >
-                <span>{label}</span>
-                <b>{valeur === null ? T.na : valeur.toLocaleString("fr-FR")}</b>
-                <small>{ui.source} <ArrowUpRight aria-hidden="true" /></small>
-              </Link>
-            );
-          })}
+          {cartes.map((c) => (
+            <Link
+              key={c.key}
+              to={c.route}
+              state={{ region }}
+              className={`region-stat${c.valeur == null ? " region-stat-na" : ""}`}
+              aria-label={`${c.label} : ${ui.source}`}
+            >
+              <span>{c.label}</span>
+              <b>{c.valeur == null ? (c.attente ? "…" : T.na) : `${c.valeur.toLocaleString("fr-FR")}${c.unite ?? ""}`}</b>
+              {c.sous && <span className="sous">{c.sous}</span>}
+              <small>{ui.source} <ArrowUpRight aria-hidden="true" /></small>
+            </Link>
+          ))}
         </div>
       )}
 
