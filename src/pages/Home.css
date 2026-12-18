@@ -10,6 +10,7 @@
   --line: #d5dee3;
   --accent: #2563eb;
   --sel: #e8a317;
+  --texte: clamp(400px, 34vw, 520px);
 
   position: relative;
   height: 100vh;
@@ -59,7 +60,7 @@
 }
 .coords {
   position: absolute;
-  left: 270px;
+  left: calc(var(--texte) + 270px);
   bottom: 6px;
   z-index: 500;
   padding: 1px 8px;
@@ -175,8 +176,8 @@
 .toolbar {
   position: absolute;
   bottom: 24px;
-  left: 280px;
-  right: 390px;
+  left: calc(var(--texte) + 270px);
+  right: 10px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -210,9 +211,9 @@
 .panel {
   position: absolute;
   top: 80px;
-  right: 10px;
+  left: 260px;
   bottom: 10px;
-  width: 360px;
+  width: var(--texte);
   display: flex;
   flex-direction: column;
   overflow: hidden;
