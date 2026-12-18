@@ -180,11 +180,6 @@
 
 /* ===== Barre d'outils (zone d'étude, réinitialiser, fonds de carte) ===== */
 .toolbar {
-  position: absolute;
-  bottom: 10px;
-  left: calc(var(--texte) + 300px);
-  right: 10px;
-  height: auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -192,16 +187,33 @@
   gap: 8px;
   padding: 8px 12px;
 }
-.footer-left {
+.footer {
   position: absolute;
   left: 10px;
+  right: 10px;
   bottom: 10px;
-  width: var(--rail);
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px;
+  display: grid;
+  grid-template-columns: var(--rail) calc(var(--texte) + 20px) minmax(0, 1fr);
+  align-items: center;
+  padding: 8px 12px;
 }
+.f-left { display: flex; justify-content: center; gap: 8px; }
+.f-map {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.f-map > span { display: block; }
+.footer .coords {
+  position: static;
+  justify-self: end;
+  padding: 2px 8px;
+  background: transparent;
+  white-space: pre;
+}
+.footer .coords:empty { display: block; }
 .rail .rail-foot { margin-top: auto; }
 .ghost {
   display: flex;
@@ -333,7 +345,7 @@
     padding: 10px;
   }
   .topbar,
-  .footer-left,
+  .footer,
   .toolbar,
   .rail,
   .panel {
@@ -346,8 +358,16 @@
     height: auto;
   }
   .topbar { margin: 0; order: 0; }
-  .footer-left { order: 5; }
-  .toolbar { order: 6; left: auto; right: auto; }
+  .footer {
+    order: 5;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .f-spacer { display: none; }
+  .f-map { grid-template-columns: 1fr; }
+  .f-map > span,
+  .footer .coords { display: none; }
+  .f-left { flex-wrap: wrap; }
   .home .leaflet-bottom { bottom: 0; }
   .home .leaflet-bottom.leaflet-left { left: 0; }
   .map-wrap {
