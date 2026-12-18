@@ -55,10 +55,10 @@ const ROUTES: Record<string, string> = {
 
 // Libellés propres à cette interface (à faire relire pour le malgache)
 const UI = {
-  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", osm: "OpenStreetMap", reset: "Réinitialiser", source: "Voir la source" },
-  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", osm: "OpenStreetMap", reset: "Reset", source: "View source" },
-  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", osm: "OpenStreetMap", reset: "Zurücksetzen", source: "Quelle anzeigen" },
-  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", osm: "OpenStreetMap", reset: "Avereno", source: "Jereo ny loharano" },
+  fr: { dash: "Tableau de bord", modules: "Modules d'analyse", area: "Zone d'étude", all: "Madagascar (toutes les régions)", hint: "Choisissez une région sur la carte ou dans la liste.", topo: "Topographie", sat: "Satellite", osm: "OpenStreetMap", reset: "Réinitialiser", source: "Plus de détail" },
+  en: { dash: "Dashboard", modules: "Analysis modules", area: "Study area", all: "Madagascar (all regions)", hint: "Pick a region on the map or in the list.", topo: "Topography", sat: "Satellite", osm: "OpenStreetMap", reset: "Reset", source: "More details" },
+  de: { dash: "Dashboard", modules: "Analysemodule", area: "Untersuchungsgebiet", all: "Madagaskar (alle Regionen)", hint: "Wählen Sie eine Region auf der Karte oder in der Liste.", topo: "Topografie", sat: "Satellit", osm: "OpenStreetMap", reset: "Zurücksetzen", source: "Mehr Details" },
+  mg: { dash: "Tabilao", modules: "Sehatra fandalinana", area: "Faritra dinihina", all: "Madagasikara (faritra rehetra)", hint: "Misafidiana faritra eo amin'ny sarintany na ao amin'ny lisitra.", topo: "Topografia", sat: "Zanabolana", osm: "OpenStreetMap", reset: "Avereno", source: "Bebe kokoa" },
 };
 
 /* ===================== SOURCES DES CHIFFRES DE LA RÉGION ===================== */
@@ -245,7 +245,7 @@ async function calculerStats(region: string): Promise<Stats> {
 const STAT_LABELS: Record<string, Record<string, string>> = {
   fr: {
     titre: "Chiffres clés", districts: "Districts", communes: "Communes",
-    etablissements: "Entreprises & établissements", marches: "Marchés renseignés", projets: "Projets d'intervention",
+    etablissements: "Entreprises & établissements", marches: "Marchés renseignés", projets: "Projet en intervention",
     sante: "Hôpitaux & centres de santé", pharmacies: "Pharmacies", education: "Établissements scolaires",
     na: "Non disponible",
   },
@@ -270,15 +270,17 @@ const STAT_LABELS: Record<string, Record<string, string>> = {
 };
 
 // Chaque carte renvoie vers la page d'où vient la donnée (clé = module de ROUTES)
-const CARTES: { key: keyof Stats; module: string }[] = [
-  { key: "districts", module: "cadre" },
-  { key: "communes", module: "cadre" },
-  { key: "etablissements", module: "economie" },
-  { key: "marches", module: "economie" },
-  { key: "projets", module: "projets" },
-  { key: "sante", module: "societe" },
-  { key: "pharmacies", module: "societe" },
-  { key: "education", module: "societe" },
+// Chaque carte renvoie vers l'onglet de la page Analyse territoriale où la donnée est affichée
+const BASE_TERRITORIALE = "/dashboard/analyse-territoriale";
+const CARTES: { key: keyof Stats; route: string }[] = [
+  { key: "districts", route: `${BASE_TERRITORIALE}/environnement` },
+  { key: "communes", route: `${BASE_TERRITORIALE}/environnement` },
+  { key: "etablissements", route: `${BASE_TERRITORIALE}/economie` },
+  { key: "marches", route: `${BASE_TERRITORIALE}/economie` },
+  { key: "projets", route: `${BASE_TERRITORIALE}/developpement` },
+  { key: "sante", route: `${BASE_TERRITORIALE}/social` },
+  { key: "pharmacies", route: `${BASE_TERRITORIALE}/social` },
+  { key: "education", route: `${BASE_TERRITORIALE}/social` },
 ];
 
 // Phrase simple sur le découpage administratif
@@ -369,14 +371,14 @@ function RegionDetail({ region, lang, ui }: { region: string; lang: string; ui: 
       {!stats && <p className="muted">…</p>}
       {stats && (
         <div className="region-stats-grid">
-          {CARTES.map(({ key, module }) => {
+          {CARTES.map(({ key, route }) => {
             const valeur = stats[key];
             const label = T[key];
             return (
               <Link
                 key={key}
-                to={ROUTES[module]}
-                state={{ module, region }}
+                to={route}
+                state={{ region }}
                 className={`region-stat${valeur === null ? " region-stat-na" : ""}`}
                 aria-label={`${label} : ${ui.source}`}
               >
