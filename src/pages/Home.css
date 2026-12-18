@@ -10,7 +10,8 @@
   --line: #d5dee3;
   --accent: #2563eb;
   --sel: #e8a317;
-  --texte: clamp(400px, 34vw, 520px);
+  --rail: 270px;
+  --texte: clamp(460px, 38vw, 600px);
 
   position: relative;
   height: 100vh;
@@ -60,8 +61,8 @@
 }
 .coords {
   position: absolute;
-  left: calc(var(--texte) + 270px);
-  bottom: 6px;
+  left: calc(var(--texte) + 300px);
+  bottom: 104px;
   z-index: 500;
   padding: 1px 8px;
   border-radius: 4px;
@@ -71,6 +72,8 @@
   white-space: pre;
 }
 .coords:empty { display: none; }
+.home .leaflet-bottom { bottom: 80px; }
+.home .leaflet-bottom.leaflet-left { left: calc(var(--texte) + 300px); }
 .region-tip { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
 .home .region-label {
   background: transparent;
@@ -136,8 +139,11 @@
   position: absolute;
   top: 80px;
   left: 10px;
-  bottom: 10px;
-  width: 240px;
+  bottom: 80px;
+  width: var(--rail);
+  background: color-mix(in srgb, var(--surface) 25%, transparent);
+  backdrop-filter: blur(3px);
+  text-shadow: 0 0 4px var(--surface);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -175,15 +181,28 @@
 /* ===== Barre d'outils (zone d'étude, réinitialiser, fonds de carte) ===== */
 .toolbar {
   position: absolute;
-  bottom: 24px;
-  left: calc(var(--texte) + 270px);
+  bottom: 10px;
+  left: 10px;
   right: 10px;
+  height: auto;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
+}
+.toolbar .primary { width: auto; margin-left: auto; }
+.ghost {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
 }
 .toolbar label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .toolbar select {
@@ -211,9 +230,12 @@
 .panel {
   position: absolute;
   top: 80px;
-  left: 260px;
-  bottom: 10px;
+  left: calc(var(--rail) + 20px);
+  bottom: 80px;
   width: var(--texte);
+  background: color-mix(in srgb, var(--surface) 25%, transparent);
+  backdrop-filter: blur(3px);
+  text-shadow: 0 0 4px var(--surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -313,7 +335,9 @@
     height: auto;
   }
   .topbar { margin: 0; order: 0; }
-  .toolbar { order: 1; left: auto; right: auto; }
+  .toolbar { order: 5; left: auto; right: auto; }
+  .home .leaflet-bottom { bottom: 0; }
+  .home .leaflet-bottom.leaflet-left { left: 0; }
   .map-wrap {
     position: relative;
     order: 2;
