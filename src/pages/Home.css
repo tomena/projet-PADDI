@@ -386,3 +386,5 @@
   .classement button { grid-template-columns: minmax(0, 1fr) 44px; }
   .classement-barre { display: none; }
 }
+
+.region-stat .sous { font-size: 11px; line-height: 1.25; color: var(--muted); }
