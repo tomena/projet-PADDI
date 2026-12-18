@@ -439,33 +439,6 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
   );
 }
 
-/** Liste des régions classées par taux de pauvreté, affichée quand aucune région n'est choisie. */
-function ClassementPauvrete({ data, onSelect }: { data: IndexPauvrete | null; onSelect: (nom: string) => void }) {
-  if (!data) return <p className="muted">Données de pauvreté en cours de chargement…</p>;
-  const max = Math.max(...data.liste.map((e) => e.pauvrete ?? 0), 1);
-  return (
-    <>
-      <h3>Pauvreté par région</h3>
-      <p className="decoupage">
-        Environ {Math.round(data.moyenne)} % de la population vit sous le seuil de pauvreté à l'échelle nationale
-        (moyenne pondérée par la population, EPM 2021-2022).
-      </p>
-      <ol className="classement">
-        {data.liste.map((e) => (
-          <li key={e.nom}>
-            <button type="button" onClick={() => onSelect(e.nom)}>
-              <span className="classement-nom">{e.rang}. {e.nom}</span>
-              <span className="classement-barre"><i style={{ width: `${((e.pauvrete ?? 0) / max) * 100}%` }} /></span>
-              <b>{e.pauvrete?.toLocaleString("fr-FR")} %</b>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <p className="muted">Les rangs « ex æquo » partagent le même numéro. Les régions sans donnée ne sont pas classées.</p>
-    </>
-  );
-}
-
 /* ===================== CARTE ===================== */
 
 const BASEMAPS = {
@@ -754,7 +727,12 @@ export default function Home() {
                   : <p key={i}>{bloc}</p>
               )}
               <p className="closing">{contenu.conclusion}</p>
-              <ClassementPauvrete data={pauvrete} onSelect={setRegion} />
+              {pauvrete && (
+                <p className="decoupage">
+                  Au niveau national, environ {Math.round(pauvrete.moyenne)} % de la population vit sous le seuil de pauvreté
+                  (moyenne pondérée par la population, EPM 2021-2022).
+                </p>
+              )}
             </article>
           )}
         </div>
