@@ -445,6 +445,13 @@
   .titre-sous { font-size: 14px; }
 }
 
+.compteur-visites {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  padding: 0 8px;
+}
 /* En-tête et pied de page au-dessus de la carte */
 .topbar,
 .footer {
