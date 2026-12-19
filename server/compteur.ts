@@ -78,35 +78,128 @@ function cles(d: Date) {
 type Periode = "jour" | "semaine" | "mois" | "annee";
 const PERIODES_VALIDES: Periode[] = ["jour", "semaine", "mois", "annee"];
 
-/** Périodes du graphique : 30 jours, 12 semaines, 12 mois, 5 ans. */
-function periodes(p: Periode, now: Date): { cle: string; label: string }[] {
-  const JOUR = 86400000;
+const JOUR = 86400000;
+const pad = (n: number) => String(n).padStart(2, "0");
+const NOMS_JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const NOMS_MOIS = ["Jan", "Fév", "Mars", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
+
+type Point = { label: string; valeur: number | null };
+type Resume = {
+  totalPeriode: number;
+  moyenne: number;
+  libelleMoyenne: string;
+  pic: { label: string; valeur: number } | null;
+};
+
+/** Jour de la semaine : 0 = lundi ... 6 = dimanche. */
+function indexJourSemaine(d: Date): number {
+  const [y, m, j] = ymd(d).split("-").map(Number);
+  return (new Date(Date.UTC(y, m - 1, j)).getUTCDay() + 6) % 7;
+}
+
+function pic(serie: Point[]): { label: string; valeur: number } | null {
+  let meilleur: { label: string; valeur: number } | null = null;
+  for (const p of serie) {
+    if (p.valeur != null && p.valeur > 0 && (!meilleur || p.valeur > meilleur.valeur)) {
+      meilleur = { label: p.label, valeur: p.valeur };
+    }
+  }
+  return meilleur;
+}
+
+const arrondi = (n: number) => Math.round(n * 10) / 10;
+
+/** Calcule la série du graphique et son résumé statistique pour une période. */
+async function calculer(p: Periode, now: Date): Promise<{ serie: Point[]; resume: Resume }> {
+  const redis = getRedis();
+  const [y, m, j] = ymd(now).split("-").map(Number);
+
   if (p === "jour") {
-    return Array.from({ length: 30 }, (_, k) => {
-      const j = ymd(new Date(now.getTime() - (29 - k) * JOUR));
-      return { cle: `visites:jour:${j}`, label: `${j.slice(8, 10)}/${j.slice(5, 7)}` };
+    // 7 jours de la semaine : moyenne par jour sur les 8 dernières semaines (56 jours)
+    const dates = Array.from({ length: 56 }, (_, k) => new Date(now.getTime() - (55 - k) * JOUR));
+    const vals = await redis.mget<(number | null)[]>(...dates.map((d) => `visites:jour:${ymd(d)}`));
+    const somme = Array(7).fill(0);
+    const nb = Array(7).fill(0);
+    dates.forEach((d, i) => {
+      const w = indexJourSemaine(d);
+      somme[w] += Number(vals[i] ?? 0);
+      nb[w] += 1;
     });
+    const serie = NOMS_JOURS.map((label, w) => ({ label, valeur: nb[w] ? arrondi(somme[w] / nb[w]) : 0 }));
+    const totalPeriode = somme.reduce((a, b) => a + b, 0);
+    return {
+      serie,
+      resume: {
+        totalPeriode,
+        moyenne: arrondi(totalPeriode / 56),
+        libelleMoyenne: "visites par jour en moyenne",
+        pic: pic(serie),
+      },
+    };
   }
+
   if (p === "semaine") {
-    return Array.from({ length: 12 }, (_, k) => {
-      const s = semaineKey(new Date(now.getTime() - (11 - k) * 7 * JOUR));
-      return { cle: `visites:semaine:${s}`, label: s.split("-")[1] };
+    // Semaines du mois en cours : S1 à S4, S5 si le mois dépasse 28 jours
+    const dernierJour = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const cles = Array.from({ length: dernierJour }, (_, k) => `visites:jour:${y}-${pad(m)}-${pad(k + 1)}`);
+    const vals = await redis.mget<(number | null)[]>(...cles);
+    const nbSemaines = dernierJour > 28 ? 5 : 4;
+    const somme = Array(nbSemaines).fill(0);
+    vals.forEach((v, k) => {
+      somme[Math.min(Math.floor(k / 7), nbSemaines - 1)] += Number(v ?? 0);
     });
+    const semaineActuelle = Math.min(Math.floor((j - 1) / 7), nbSemaines - 1);
+    const serie: Point[] = somme.map((v, i) => ({
+      label: `S${i + 1}`,
+      valeur: i > semaineActuelle ? null : v,
+    }));
+    const totalPeriode = somme.reduce((a, b) => a + b, 0);
+    return {
+      serie,
+      resume: {
+        totalPeriode,
+        moyenne: arrondi(totalPeriode / (semaineActuelle + 1)),
+        libelleMoyenne: "visites par semaine en moyenne",
+        pic: pic(serie),
+      },
+    };
   }
+
   if (p === "mois") {
-    const [y, m] = ymd(now).split("-").map(Number);
-    return Array.from({ length: 12 }, (_, k) => {
-      const idx = y * 12 + (m - 1) - (11 - k);
-      const yy = Math.floor(idx / 12);
-      const mm = String((idx % 12) + 1).padStart(2, "0");
-      return { cle: `visites:mois:${yy}-${mm}`, label: `${mm}/${String(yy).slice(2)}` };
-    });
+    // Janvier à décembre de l'année en cours ; les mois à venir ne sont pas tracés
+    const vals = await redis.mget<(number | null)[]>(
+      ...Array.from({ length: 12 }, (_, i) => `visites:mois:${y}-${pad(i + 1)}`)
+    );
+    const serie: Point[] = NOMS_MOIS.map((label, i) => ({
+      label,
+      valeur: i + 1 > m ? null : Number(vals[i] ?? 0),
+    }));
+    const totalPeriode = serie.reduce((a, p) => a + (p.valeur ?? 0), 0);
+    return {
+      serie,
+      resume: {
+        totalPeriode,
+        moyenne: arrondi(totalPeriode / m),
+        libelleMoyenne: "visites par mois en moyenne",
+        pic: pic(serie),
+      },
+    };
   }
-  const y = Number(ymd(now).slice(0, 4));
-  return Array.from({ length: 5 }, (_, k) => ({
-    cle: `visites:annee:${y - (4 - k)}`,
-    label: String(y - (4 - k)),
-  }));
+
+  // Années : les 5 dernières années
+  const annees = Array.from({ length: 5 }, (_, k) => y - (4 - k));
+  const vals = await redis.mget<(number | null)[]>(...annees.map((a) => `visites:annee:${a}`));
+  const serie: Point[] = annees.map((a, i) => ({ label: String(a), valeur: Number(vals[i] ?? 0) }));
+  const totalPeriode = serie.reduce((a, p) => a + (p.valeur ?? 0), 0);
+  return {
+    serie,
+    resume: {
+      totalPeriode,
+      moyenne: arrondi(totalPeriode / 5),
+      libelleMoyenne: "visites par an en moyenne",
+      pic: pic(serie),
+    },
+  };
 }
 
 /* ===================== ACTIONS ===================== */
@@ -136,13 +229,11 @@ async function stats(req: any, res: any) {
 
   const demandee = String(req.query?.periode ?? "jour") as Periode;
   const periode: Periode = PERIODES_VALIDES.includes(demandee) ? demandee : "jour";
-  const liste = periodes(periode, new Date());
 
-  const valeurs = await getRedis().mget<(number | null)[]>("visites:total", ...liste.map((x) => x.cle));
-  const total = Number(valeurs[0] ?? 0);
-  const serie = liste.map((x, i) => ({ label: x.label, valeur: Number(valeurs[i + 1] ?? 0) }));
+  const total = Number((await getRedis().get<number>("visites:total")) ?? 0);
+  const { serie, resume } = await calculer(periode, new Date());
 
-  return res.status(200).json({ total, serie });
+  return res.status(200).json({ total, periode, serie, resume });
 }
 
 /* ===================== POINT D'ENTRÉE ===================== */
