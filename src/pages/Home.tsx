@@ -17,6 +17,7 @@ import { chargerLocalisation, pointsDansZone, correspond } from "../lib/localisa
 import { chargerEducation, ecolesDansZone } from "../lib/education";
 import { usePopulation, type Stat } from "./Population";
 import { cleRegion, indexerPauvrete, URL_PAUVRETE, type DonneesPauvrete, type IndexPauvrete } from "../lib/pauvrete";
+import CompteurVisites from "../components/CompteurVisites";
 import "./Home.css";
 
 // Contenu du panneau de texte selon la région choisie.
@@ -711,6 +712,7 @@ export default function Home() {
         </h1>
         <div className="actions">
           <ThemeToggle compact />
+          <CompteurVisites />
           <div className="segmented lang" role="group" aria-label="Langue">
             {LANGS.map((code) => (
               <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>
