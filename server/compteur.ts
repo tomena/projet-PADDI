@@ -1,12 +1,23 @@
-// Fichier : server/compteur.ts
-// Appelé par le routeur : /api/<routeur>?type=compteur&action=visites | connexion | stats
+// Fichier : server/compteur.ts  (version corrigée)
+// Appelé par le routeur : /api/import?type=compteur&action=visites | connexion | stats
 import { Redis } from "@upstash/redis";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-});
+/* ===================== REDIS (créé seulement au besoin) ===================== */
+
+let _redis: Redis | null = null;
+/** Crée la connexion Redis à la première utilisation, et signale clairement une configuration manquante. */
+function getRedis(): Redis {
+  if (!_redis) {
+    const url = process.env.KV_REST_API_URL;
+    const token = process.env.KV_REST_API_TOKEN;
+    if (!url || !token) {
+      throw new Error("Base Redis non reliée au projet : variables KV_REST_API_URL / KV_REST_API_TOKEN manquantes.");
+    }
+    _redis = new Redis({ url, token });
+  }
+  return _redis;
+}
 
 /* ===================== DATES (heure de Madagascar) ===================== */
 
@@ -74,12 +85,15 @@ function periodes(p: Periode, now: Date): { cle: string; label: string }[] {
 
 /** Lit ADMIN_ACCOUNTS : {"email":"empreinte SHA-256 du mot de passe"} */
 function comptesAdmin(): Record<string, string> {
+  const brut = process.env.ADMIN_ACCOUNTS;
+  if (!brut) throw new Error("Variable ADMIN_ACCOUNTS manquante dans Vercel.");
+  let o: Record<string, unknown>;
   try {
-    const o = JSON.parse(process.env.ADMIN_ACCOUNTS || "{}");
-    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k.trim().toLowerCase(), String(v)]));
+    o = JSON.parse(brut);
   } catch {
-    return {};
+    throw new Error("Variable ADMIN_ACCOUNTS invalide : le JSON n'est pas correct.");
   }
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k.trim().toLowerCase(), String(v)]));
 }
 
 /* ===================== ACTIONS ===================== */
@@ -88,7 +102,7 @@ function comptesAdmin(): Record<string, string> {
 async function visite(req: any, res: any) {
   if (req.method !== "POST") return res.status(405).end();
   const c = cles(new Date());
-  const p = redis.pipeline();
+  const p = getRedis().pipeline();
   p.incr("visites:total");
   p.incr(c.jour);
   p.incr(c.semaine);
@@ -113,7 +127,7 @@ async function connexion(req: any, res: any) {
   if (!ok) return res.status(401).json({ error: "non autorisé" });
 
   const token = randomBytes(32).toString("hex");
-  await redis.set(`session:${token}`, email, { ex: 60 * 60 * 12 });
+  await getRedis().set(`session:${token}`, email, { ex: 60 * 60 * 12 });
   return res.status(200).json({ token });
 }
 
@@ -121,6 +135,7 @@ async function connexion(req: any, res: any) {
 async function stats(req: any, res: any) {
   if (req.method !== "GET") return res.status(405).end();
   const jeton = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+  const redis = getRedis();
   const email = jeton ? await redis.get<string>(`session:${jeton}`) : null;
   if (!email || !comptesAdmin()[email]) {
     return res.status(401).json({ error: "session" });
@@ -152,7 +167,9 @@ export default async function handler(req: any, res: any) {
       default:
         return res.status(404).json({ error: "Action inconnue." });
     }
-  } catch {
-    return res.status(500).json({ error: "erreur" });
+  } catch (e: any) {
+    // Le message est écrit dans les journaux Vercel et renvoyé pour diagnostiquer la configuration
+    console.error("[compteur]", e);
+    return res.status(500).json({ error: e?.message ?? "erreur serveur" });
   }
 }
