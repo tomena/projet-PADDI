@@ -409,3 +409,45 @@
   padding-top: 4px;
   border-top: 1px solid var(--line);
 }
+
+/* ===== Fond Afrique : derrière le menu et la carte d'informations ===== */
+.home { isolation: isolate; }
+.fond-afrique {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fond-afrique .leaflet-control-container { display: none; }
+
+/* Menu et carte d'informations presque transparents : l'Afrique se voit à travers */
+.rail,
+.panel {
+  background: color-mix(in srgb, var(--surface) 22%, transparent);
+  backdrop-filter: none;
+  text-shadow: 0 0 4px var(--surface), 0 0 2px var(--surface);
+}
+.rail > *,
+.panel > * { position: relative; }
+
+/* ===== Titre sur une seule ligne, en grand ===== */
+.titre-app {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+}
+.titre-sigle { font-size: 30px; letter-spacing: 0.12em; }
+.titre-sous {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--muted);
+  border-top: 0;
+  padding-top: 0;
+}
+@media (max-width: 700px) {
+  .titre-sigle { font-size: 22px; }
+  .titre-sous { font-size: 14px; }
+}
