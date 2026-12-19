@@ -340,6 +340,38 @@ const getVille = (nom?: string) => (nom ? nom.replace("Bureau à", "").trim() : 
 const filterByAntenne = (features: any[], antenne: string) =>
   antenne ? features.filter((f) => f.properties?.antenne === antenne) : features;
 
+const polygonesDe = (f: any): number[][][][] =>
+  f.geometry?.type === "Polygon" ? [f.geometry.coordinates]
+  : f.geometry?.type === "MultiPolygon" ? f.geometry.coordinates : [];
+
+const dansAnneau = (x: number, y: number, r: number[][]) => {
+  let d = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d;
+  }
+  return d;
+};
+
+const dansZone = (x: number, y: number, f: any) =>
+  polygonesDe(f).some((p) => dansAnneau(x, y, p[0]) && !p.slice(1).some((h) => dansAnneau(x, y, h)));
+
+const centreZone = (f: any): [number, number] | null => {
+  const r = polygonesDe(f)[0]?.[0];
+  if (!r?.length) return null;
+  return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+};
+
+/** Vrai si le bureau (point) ou l'aire (centre) est dans l'une des zones affichées. */
+const estDansZones = (f: any, zones: any[]) => {
+  if (f.geometry?.type === "Point") {
+    const [x, y] = f.geometry.coordinates;
+    return zones.some((z) => dansZone(x, y, z));
+  }
+  const c = centreZone(f);
+  return !!c && zones.some((z) => dansZone(c[0], c[1], z));
+};
+
 /* ================= CSS RESPONSIVE =================
    - media queries pour la structure de la page
    - container queries pour les grilles : elles s'adaptent à la largeur réelle
@@ -459,8 +491,13 @@ function AutoZoom({ geoData }: { geoData: any }) {
   return null;
 }
 
-function LegendControl({ antennes, legendText, officeText, protectedAreaText }: {
-  antennes: string[]; legendText: string; officeText: string; protectedAreaText: string;
+function LegendControl({ items, showOffice, showAire, legendText, officeText, protectedAreaText }: {
+  items: { label: string; color: string }[];
+  showOffice: boolean;
+  showAire: boolean;
+  legendText: string;
+  officeText: string;
+  protectedAreaText: string;
 }) {
   const map = useMap();
 
@@ -470,36 +507,35 @@ function LegendControl({ antennes, legendText, officeText, protectedAreaText }: 
     legend.onAdd = () => {
       const div = L.DomUtil.create("div", "info legend");
       L.DomEvent.disableClickPropagation(div);
-
-      div.style.background = "white";
-      div.style.color = "#111";
-      div.style.padding = "8px 10px";
-      div.style.borderRadius = "8px";
-      div.style.boxShadow = "0 1px 5px rgba(0,0,0,0.2)";
-      div.style.fontSize = "12px";
-      div.style.maxWidth = "60vw";
+      div.style.cssText =
+        "background:white;color:#111;padding:8px 10px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,0.2);font-size:12px;max-width:60vw;";
 
       const row = (inner: string) =>
         `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;">${inner}</div>`;
 
-      let html = `<strong>${legendText}:</strong>`;
-      html += row(`${pinSVG}${officeText}`);
-      antennes.forEach((a) => {
-        html += row(`<span style="width:12px;height:12px;background:${getColorByAntenne(a)};display:inline-block;border-radius:3px;flex-shrink:0;"></span>${a}`);
-      });
-      html += row(`
-        <svg width="18" height="18" viewBox="0 0 24 24" style="flex-shrink:0;">
-          <path d="M3 18 L6 5 L14 3 L21 8 L18 20 L8 21 Z" fill="rgba(34,197,94,0.30)" stroke="#16a34a" stroke-width="1"/>
-        </svg>${protectedAreaText}`);
+      let html = "";
+      if (items.length) {
+        html += `<strong>${legendText}:</strong>`;
+        items.forEach((it) => {
+          html += row(`<span style="width:12px;height:12px;background:${it.color};display:inline-block;border-radius:3px;flex-shrink:0;"></span>${it.label}`);
+        });
+      }
+      if (showOffice) html += row(`${pinSVG}${officeText}`);
+      if (showAire) {
+        html += row(`
+          <svg width="18" height="18" viewBox="0 0 24 24" style="flex-shrink:0;">
+            <path d="M3 18 L6 5 L14 3 L21 8 L18 20 L8 21 Z" fill="rgba(34,197,94,0.30)" stroke="#16a34a" stroke-width="1"/>
+          </svg>${protectedAreaText}`);
+      }
 
+      if (!html) div.style.display = "none"; // rien à légender : pas de cadre vide
       div.innerHTML = html;
       return div;
     };
 
     legend.addTo(map);
     return () => { legend.remove(); };
-    // Les textes sont maintenant dans les dépendances : la légende suit le changement de langue.
-  }, [map, antennes, legendText, officeText, protectedAreaText]);
+  }, [map, items, showOffice, showAire, legendText, officeText, protectedAreaText]);
 
   return null;
 }
@@ -660,15 +696,25 @@ const regionsData = useMemo(() => {
     };
   }, [regionCible, geoFiltered, selectedAntenne]);
 
-  const bureauFiltered = useMemo(() => {
-    if (!bureauData?.features) return null;
-    return { type: "FeatureCollection", features: filterByAntenne(bureauData.features, selectedAntenne) };
-  }, [bureauData, selectedAntenne]);
+  const legendeItems = useMemo(
+      () => (regionAffichee?.features ?? []).map((f: any) => ({
+        label: f.properties?.name ?? "",
+        color: getColorByAntenne(f.properties?.antenne),
+      })),
+      [regionAffichee]
+    );
 
-  const aireProtegeeFiltered = useMemo(() => {
-    if (!aireProtegeeData?.features) return null;
-    return { type: "FeatureCollection", features: filterByAntenne(aireProtegeeData.features, selectedAntenne) };
-  }, [aireProtegeeData, selectedAntenne]);
+  const bureauFiltered = useMemo(() => {
+  if (!bureauData?.features) return null;
+  const zones = regionAffichee?.features ?? [];
+  return { type: "FeatureCollection", features: bureauData.features.filter((f: any) => estDansZones(f, zones)) };
+}, [bureauData, regionAffichee]);
+
+const aireProtegeeFiltered = useMemo(() => {
+  if (!aireProtegeeData?.features) return null;
+  const zones = regionAffichee?.features ?? [];
+  return { type: "FeatureCollection", features: aireProtegeeData.features.filter((f: any) => estDansZones(f, zones)) };
+}, [aireProtegeeData, regionAffichee]);
 
   const dateAffichee = (() => {
     if (!dateMaj) return "—";
@@ -952,7 +998,7 @@ const regionsData = useMemo(() => {
                     <AireProtegeeLayer
                       key={`${selectedAntenne}-ap`}
                       data={aireProtegeeFiltered}
-                      selectedAntenne={selectedAntenne}
+                      selectedAntenne={selectedAntenne || regionAccueil}
                     />
                   )}
                   {(bureauFiltered?.features?.length ?? 0) > 0 && (
@@ -962,7 +1008,9 @@ const regionsData = useMemo(() => {
               )}
               <AutoZoom geoData={regionAffichee} />
               <LegendControl
-                antennes={antennes}
+                items={legendeItems}
+                showOffice={(bureauFiltered?.features?.length ?? 0) > 0}
+                showAire={(aireProtegeeFiltered?.features?.length ?? 0) > 0}
                 legendText={t.legend}
                 officeText={t.office}
                 protectedAreaText={t.protectedArea}
