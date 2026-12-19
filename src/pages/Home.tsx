@@ -518,8 +518,12 @@ const MADAGASCAR: L.LatLngBoundsLiteral = [[-25.9, 43.0], [-11.8, 50.7]];
 
 // Marges pour que l'île reste à droite de la carte d'informations, sans être collée au pied de page
 const fitOptions = (): L.FitBoundsOptions => {
-  // Sur ordinateur, la carte occupe la dernière colonne : un petit retrait suffit
-  return window.innerWidth < 1280 ? { padding: [10, 10] } : { padding: [24, 24] };
+  const w = window.innerWidth;
+  if (w < 1280) return { padding: [10, 10] };
+  // Sur ordinateur, la carte passe sous le menu et les informations : Madagascar est cadré à droite de ces colonnes
+  const rail = Math.min(270, Math.max(220, w * 0.18));
+  const texte = Math.min(560, Math.max(300, w * 0.34));
+  return { paddingTopLeft: [rail + texte + 40, 24], paddingBottomRight: [24, 24] };
 };
 
 type Fond = keyof typeof BASEMAPS;
@@ -646,35 +650,6 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   );
 }
 
-/* ===================== FOND AFRIQUE ===================== */
-
-/** Carte de l'Afrique en arrière-plan, non interactive. Le fond suit le thème (topographie clair, satellite sombre). */
-function FondAfrique({ dark }: { dark: boolean }) {
-  const elRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = elRef.current;
-    if (!el) return;
-    const AFRIQUE: L.LatLngBoundsLiteral = [[-36, -18], [38, 53]];
-    const m = L.map(el, {
-      zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false,
-      doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, tap: false,
-    });
-    L.tileLayer(dark ? BASEMAPS.sat : BASEMAPS.topo, { maxZoom: 6 }).addTo(m);
-    const cadrer = () => {
-      m.invalidateSize();
-      m.fitBounds(AFRIQUE, { maxZoom: 5 });
-    };
-    cadrer();
-    const ro = new ResizeObserver(cadrer);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      m.remove();
-    };
-  }, [dark]);
-  return <div ref={elRef} className="fond-afrique" aria-hidden="true" />;
-}
-
 /* ===================== PAGE D'ACCUEIL ===================== */
 
 export default function Home() {
@@ -728,7 +703,6 @@ export default function Home() {
 
   return (
     <div className={`home ${dark ? "dark" : ""}`}>
-      <FondAfrique dark={dark} />
       <header className="topbar glass">
         <img className="logo" src={dark ? "/logo-paddi-sombre.svg" : "/logo-paddi.svg"} alt="SI.DDI" />
         <h1 className="titre-app">
