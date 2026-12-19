@@ -16,7 +16,7 @@ const PERIODES: { key: Periode; label: string }[] = [
 const CLE_SESSION = "paddi-session";
 // Adresse de votre routeur (celui qui contient la liste types).
 // Remplacez /api/import par l'adresse réelle de ce fichier.
-const API = "/api/import";
+const API = "/api/imports";
 const url = (action: string, extra = "") => `${API}?type=compteur&action=${action}${extra}`;
 
 export default function CompteurVisites() {
