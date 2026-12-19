@@ -306,6 +306,20 @@ const ANTENNE_PAR_REGION: Record<string, string> = {
   anosy: "Anosy",
 };
 
+/** Antenne d'un bureau : le fichier donne parfois le nom de la ville ou de l'antenne sous une autre forme. */
+const ANTENNE_PAR_NOM_BUREAU: Record<string, string> = {
+  ambositra: "Amoron'i Mania",
+  farafangana: "Atsimo-Atsinanana",
+  fortdauphin: "Anosy",
+};
+
+const antenneDuBureau = (f: any): string => {
+  const brute = f.properties?.antenne ?? "";
+  const cle = normaliserNom(brute);
+  const connue = VALID_ANTENNES.find((a) => normaliserNom(a) === cle);
+  return connue ?? ANTENNE_PAR_NOM_BUREAU[cle] ?? "";
+};
+
 const normaliserNom = (s?: string) =>
   (s ?? "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -660,14 +674,16 @@ const regionsData = useMemo(() => {
       [regionsData]
     );
 
-// Chaque bureau reçoit son antenne : celle du fichier, sinon celle de la région qui le contient
 const bureauAvecAntenne = useMemo(() => {
   if (!bureauData?.features) return null;
   const features = bureauData.features.map((f: any) => {
-    if (f.properties?.antenne) return f;
-    const pt = f.geometry?.type === "Point" ? f.geometry.coordinates : null;
-    const r = pt ? regionsActivesFeat.find((z: any) => dansZone(pt[0], pt[1], z)) : null;
-    return { ...f, properties: { ...f.properties, antenne: r?.properties?.antenne ?? "" } };
+    let antenne = antenneDuBureau(f);
+    // Sans antenne reconnue : on prend celle de la région qui contient le point
+    if (!antenne && f.geometry?.type === "Point") {
+      const [x, y] = f.geometry.coordinates;
+      antenne = regionsActivesFeat.find((z: any) => dansZone(x, y, z))?.properties?.antenne ?? "";
+    }
+    return { ...f, properties: { ...f.properties, antenne } };
   });
   return { type: "FeatureCollection", features };
 }, [bureauData, regionsActivesFeat]);
