@@ -288,15 +288,19 @@ const UNITE_SOUS: Record<string, string> = {
   fokontany: "Fokontany",
 };
 
-/** Phrase sur la population : total RGPH3 2018 et moyenne par sous-division. */
-function phrasePopulation(region: string, s: Stat | null): string | null {
+/** Phrase sur la population : total RGPH3 2018 et moyenne par sous-division, nombres en gras. */
+function phrasePopulation(region: string, s: Stat | null) {
   if (!s) return null;
-  const total = Math.round(s.total).toLocaleString("fr-FR");
+  const total = <b>{Math.round(s.total).toLocaleString("fr-FR")}</b>;
   if (s.moySous == null) {
-    return `${region} compte ${total} habitants d'après le recensement RGPH3 de 2018.`;
+    return <>{region} compte {total} habitants d'après le recensement RGPH3 de 2018.</>;
   }
-  const moyenne = Math.round(s.moySous).toLocaleString("fr-FR");
-  return `${region} compte ${total} habitants d'après le recensement RGPH3 de 2018, soit en moyenne ${moyenne} habitants par ${UNITE_SOUS[s.sous] ?? "district"}.`;
+  const moyenne = <b>{Math.round(s.moySous).toLocaleString("fr-FR")}</b>;
+  return (
+    <>
+      {region} compte {total} habitants d'après le recensement RGPH3 de 2018, soit en moyenne {moyenne} habitants par {UNITE_SOUS[s.sous] ?? "district"}.
+    </>
+  );
 }
 
 /* ----- Détail de la région (dans le panneau) : chiffres, population, pauvreté, description ----- */
@@ -410,22 +414,27 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
     : null;
 
   const s = stats;
-  const cartes: { key: string; label: string; valeur: number | null; route: string; unite?: string; sous?: string; attente?: boolean }[] = [
-    { key: "districts", label: T.districts, valeur: s?.districts ?? null, route: `${BASE_TERRITORIALE}/developpement` },
-    { key: "communes", label: T.communes, valeur: s?.communes ?? null, route: `${BASE_TERRITORIALE}/developpement` },
+  const f = (n: number | null | undefined) => (n == null ? null : n.toLocaleString("fr-FR"));
+  const cartes: { key: string; label: string; valeur: string | null; route: string; sous?: string; attente?: boolean }[] = [
     {
-      key: "etablissements", label: T.etablissements, valeur: s?.etablissements ?? null, route: `${BASE_TERRITORIALE}/economie`,
-      sous: s?.marches != null ? `${s.marches.toLocaleString("fr-FR")} ${T.marches.toLowerCase()}` : undefined,
+      key: "districts", label: "District / Commune",
+      valeur: s?.districts != null && s?.communes != null ? `${f(s.districts)} / ${f(s.communes)}` : null,
+      route: `${BASE_TERRITORIALE}/developpement`,
     },
-    { key: "projets", label: T.projets, valeur: s?.projets ?? null, route: `${BASE_TERRITORIALE}/developpement` },
     {
-      key: "sante", label: T.sante, valeur: s?.sante ?? null, route: `${BASE_TERRITORIALE}/social`,
-      sous: s?.pharmacies != null ? `${s.pharmacies.toLocaleString("fr-FR")} ${T.pharmacies.toLowerCase()}` : undefined,
+      key: "etablissements", label: T.etablissements, valeur: f(s?.etablissements), route: `${BASE_TERRITORIALE}/economie`,
+      sous: s?.marches != null ? `${f(s.marches)} ${T.marches.toLowerCase()}` : undefined,
     },
-    { key: "education", label: T.education, valeur: s?.education ?? null, route: `${BASE_TERRITORIALE}/social` },
+    { key: "projets", label: T.projets, valeur: f(s?.projets), route: `${BASE_TERRITORIALE}/developpement` },
     {
-      key: "perte", label: "Perte de forêt 2015-2025", valeur: env.perteHa == null ? null : Math.round(env.perteHa),
-      route: `${BASE_TERRITORIALE}/environnement`, unite: " ha", sous: "Global Forest Watch",
+      key: "sante", label: T.sante, valeur: f(s?.sante), route: `${BASE_TERRITORIALE}/social`,
+      sous: s?.pharmacies != null ? `${f(s.pharmacies)} ${T.pharmacies.toLowerCase()}` : undefined,
+    },
+    { key: "education", label: T.education, valeur: f(s?.education), route: `${BASE_TERRITORIALE}/social` },
+    {
+      key: "perte", label: "Perte de forêt 2015-2025",
+      valeur: env.perteHa == null ? null : `${Math.round(env.perteHa).toLocaleString("fr-FR")} ha`,
+      route: `${BASE_TERRITORIALE}/environnement`, sous: "Global Forest Watch",
       attente: env.etat === "chargement",
     },
   ];
@@ -436,16 +445,18 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
       {phrase && <p className="decoupage">{phrase}</p>}
       {pop.chargement && <p className="muted">…</p>}
       {pop.erreur && <p className="muted">Population indisponible pour le moment.</p>}
-      {phrasePopulation(region, pop.stat) && <p className="decoupage">{phrasePopulation(region, pop.stat)}</p>}
+      {pop.stat && <p className="decoupage">{phrasePopulation(region, pop.stat)}</p>}
 
       {pv && pv.pauvrete != null && pauvrete && (
         <p className="decoupage">
           {region} se situe au <b>{pv.rang}{pv.rang === 1 ? "er" : "e"}</b> rang{pv.egalite ? " (ex æquo)" : ""} sur <b>{pauvrete.nbRangs}</b> régions
           pour la pauvreté : <b>{pv.pauvrete.toLocaleString("fr-FR")} %</b> de sa population vit sous le seuil de pauvreté,
           contre <b>{Math.round(pauvrete.moyenne)} %</b> en moyenne nationale (EPM 2021-2022).
-          {env.pluie != null && (
-            <> La précipitation moyenne annuelle de {region} est d'environ <b>{env.pluie.toLocaleString("fr-FR")} mm</b> (moyenne 2021-2025).</>
-          )}
+        </p>
+      )}
+      {env.pluie != null && (
+        <p className="decoupage">
+          La précipitation moyenne annuelle de {region} est d'environ <b>{env.pluie.toLocaleString("fr-FR")} mm</b> (moyenne 2021-2025).
         </p>
       )}
       {pv && (
@@ -476,7 +487,7 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
               aria-label={`${c.label} : ${ui.source}`}
             >
               <span>{c.label}</span>
-              <b>{c.valeur == null ? (c.attente ? "…" : T.na) : `${c.valeur.toLocaleString("fr-FR")}${c.unite ?? ""}`}</b>
+              <b>{c.valeur ?? (c.attente ? "…" : T.na)}</b>
               {c.sous && <span className="sous">{c.sous}</span>}
               <small>{ui.source} <ArrowUpRight aria-hidden="true" /></small>
             </Link>
@@ -690,7 +701,10 @@ export default function Home() {
     <div className={`home ${dark ? "dark" : ""}`}>
       <header className="topbar glass">
         <img className="logo" src={dark ? "/logo-paddi-sombre.svg" : "/logo-paddi.svg"} alt="SI.DDI" />
-        <h1>{t.title1} {t.title2}</h1>
+        <h1 className="titre-app">
+          <span className="titre-sigle">SI.DDI</span>
+          <span className="titre-sous">{t.title1} {t.title2}</span>
+        </h1>
         <div className="actions">
           <ThemeToggle compact />
           <div className="segmented lang" role="group" aria-label="Langue">
