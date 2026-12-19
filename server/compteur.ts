@@ -1,12 +1,20 @@
-// Fichier : server/compteur.ts  (version corrigée)
-// Appelé par le routeur : /api/import?type=compteur&action=visites | connexion | stats
+// Fichier : server/compteur.ts  (version finale : connexion via le système existant)
+// Appelé par le routeur : /api/import?type=compteur&action=visites | stats
 import { Redis } from "@upstash/redis";
-import { createHash, randomBytes, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
+
+/* ===================== ADMINISTRATEURS AUTORISÉS ===================== */
+// Seules ces adresses peuvent voir les statistiques. Leurs mots de passe restent
+// gérés par le système de connexion existant (api/auth.ts).
+const ADMINISTRATEURS = [
+  "zo.ravelonirina@giz.de",
+  "anjarampifohazana.toky@giz.de",
+  "joary.andriamiharimanana@giz.de",
+];
 
 /* ===================== REDIS (créé seulement au besoin) ===================== */
 
 let _redis: Redis | null = null;
-/** Crée la connexion Redis à la première utilisation, et signale clairement une configuration manquante. */
 function getRedis(): Redis {
   if (!_redis) {
     const url = process.env.KV_REST_API_URL;
@@ -17,6 +25,26 @@ function getRedis(): Redis {
     _redis = new Redis({ url, token });
   }
   return _redis;
+}
+
+/* ===================== JETON DE CONNEXION ===================== */
+
+/** Vérifie le jeton émis par api/auth.ts (même signature, même clé AUTH_SECRET). Renvoie l'adresse e-mail, ou null. */
+function verifierJeton(jeton: string): { e: string } | null {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || !jeton.includes(".")) return null;
+  const [payload, signature] = jeton.split(".");
+  const attendue = createHmac("sha256", secret).update(payload).digest("base64url");
+  const a = Buffer.from(signature);
+  const b = Buffer.from(attendue);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof data.exp !== "number" || data.exp < Date.now()) return null;
+    return { e: String(data.e ?? "").trim().toLowerCase() };
+  } catch {
+    return null;
+  }
 }
 
 /* ===================== DATES (heure de Madagascar) ===================== */
@@ -81,24 +109,9 @@ function periodes(p: Periode, now: Date): { cle: string; label: string }[] {
   }));
 }
 
-/* ===================== ADMINISTRATEURS ===================== */
-
-/** Lit ADMIN_ACCOUNTS : {"email":"empreinte SHA-256 du mot de passe"} */
-function comptesAdmin(): Record<string, string> {
-  const brut = process.env.ADMIN_ACCOUNTS;
-  if (!brut) throw new Error("Variable ADMIN_ACCOUNTS manquante dans Vercel.");
-  let o: Record<string, unknown>;
-  try {
-    o = JSON.parse(brut);
-  } catch {
-    throw new Error("Variable ADMIN_ACCOUNTS invalide : le JSON n'est pas correct.");
-  }
-  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k.trim().toLowerCase(), String(v)]));
-}
-
 /* ===================== ACTIONS ===================== */
 
-/** Compte une ouverture de l'application. */
+/** Compte une ouverture de l'application. Public. */
 async function visite(req: any, res: any) {
   if (req.method !== "POST") return res.status(405).end();
   const c = cles(new Date());
@@ -112,40 +125,20 @@ async function visite(req: any, res: any) {
   return res.status(204).end();
 }
 
-/** Vérifie l'e-mail et le mot de passe, et renvoie un jeton de session de 12 heures. */
-async function connexion(req: any, res: any) {
-  if (req.method !== "POST") return res.status(405).end();
-  const email = String(req.body?.email ?? "").trim().toLowerCase();
-  const motDePasse = String(req.body?.password ?? "");
-  const attendu = comptesAdmin()[email];
-  const recu = createHash("sha256").update(motDePasse).digest("hex");
-  const ok =
-    !!attendu &&
-    attendu.length === recu.length &&
-    timingSafeEqual(Buffer.from(attendu), Buffer.from(recu));
-
-  if (!ok) return res.status(401).json({ error: "non autorisé" });
-
-  const token = randomBytes(32).toString("hex");
-  await getRedis().set(`session:${token}`, email, { ex: 60 * 60 * 12 });
-  return res.status(200).json({ token });
-}
-
-/** Total et graphique, réservés aux administrateurs connectés. */
+/** Total et graphique : réservés aux trois administrateurs. */
 async function stats(req: any, res: any) {
   if (req.method !== "GET") return res.status(405).end();
+
   const jeton = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
-  const redis = getRedis();
-  const email = jeton ? await redis.get<string>(`session:${jeton}`) : null;
-  if (!email || !comptesAdmin()[email]) {
-    return res.status(401).json({ error: "session" });
-  }
+  const session = verifierJeton(jeton);
+  if (!session) return res.status(401).json({ error: "session" });
+  if (!ADMINISTRATEURS.includes(session.e)) return res.status(403).json({ error: "non autorisé" });
 
   const demandee = String(req.query?.periode ?? "jour") as Periode;
   const periode: Periode = PERIODES_VALIDES.includes(demandee) ? demandee : "jour";
   const liste = periodes(periode, new Date());
 
-  const valeurs = await redis.mget<(number | null)[]>("visites:total", ...liste.map((x) => x.cle));
+  const valeurs = await getRedis().mget<(number | null)[]>("visites:total", ...liste.map((x) => x.cle));
   const total = Number(valeurs[0] ?? 0);
   const serie = liste.map((x, i) => ({ label: x.label, valeur: Number(valeurs[i + 1] ?? 0) }));
 
@@ -160,15 +153,12 @@ export default async function handler(req: any, res: any) {
     switch (req.query?.action) {
       case "visites":
         return await visite(req, res);
-      case "connexion":
-        return await connexion(req, res);
       case "stats":
         return await stats(req, res);
       default:
         return res.status(404).json({ error: "Action inconnue." });
     }
   } catch (e: any) {
-    // Le message est écrit dans les journaux Vercel et renvoyé pour diagnostiquer la configuration
     console.error("[compteur]", e);
     return res.status(500).json({ error: e?.message ?? "erreur serveur" });
   }
