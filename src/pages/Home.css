@@ -171,12 +171,13 @@
 
 /* ===== Carte de Madagascar : dernière colonne ===== */
 .map-wrap {
-  grid-area: map;
+  grid-row: 2;
+  grid-column: 1 / -1;
   position: relative;
+  z-index: 0;
   min-height: 0;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid var(--line);
 }
 .map-el { position: absolute; inset: 0; background: var(--bg); }
 .home.dark .map-wrap.topo .leaflet-tile-pane {
@@ -410,22 +411,14 @@
   border-top: 1px solid var(--line);
 }
 
-/* ===== Fond Afrique : derrière le menu et la carte d'informations ===== */
-.home { isolation: isolate; }
-.fond-afrique {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.fond-afrique .leaflet-control-container { display: none; }
-
 /* Menu et carte d'informations presque transparents : l'Afrique se voit à travers */
 .rail,
 .panel {
-  background: color-mix(in srgb, var(--surface) 22%, transparent);
-  backdrop-filter: none;
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--surface) 30%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(2px);
   text-shadow: 0 0 4px var(--surface), 0 0 2px var(--surface);
 }
 .rail > *,
@@ -450,4 +443,18 @@
 @media (max-width: 700px) {
   .titre-sigle { font-size: 22px; }
   .titre-sous { font-size: 14px; }
+}
+
+/* En-tête et pied de page au-dessus de la carte */
+.topbar,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Échelle de la carte à côté de la carte d'informations, sur ordinateur */
+@media (min-width: 1280px) {
+  .home .leaflet-bottom.leaflet-left {
+    left: calc(var(--rail) + var(--texte) + 30px);
+  }
 }
