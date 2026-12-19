@@ -648,7 +648,17 @@ const regionsData = useMemo(() => {
     return { type: "FeatureCollection", features: filterByAntenne(actives, selectedAntenne) };
   }, [regionsData, selectedAntenne]);
 
-  const zoomGeo = selectedAntenne ? geoFiltered : (regionCible ?? geoFiltered);
+    // Région choisie à l'accueil : seule sa forme reste visible (ses voisins sont masqués).
+  // Si une antenne est aussi choisie, la région n'apparaît que si elle appartient à cette antenne.
+  const regionAffichee = useMemo(() => {
+    if (!regionCible) return geoFiltered;
+    if (!selectedAntenne) return regionCible;
+    const f = regionCible.features[0];
+    return {
+      type: "FeatureCollection",
+      features: f.properties?.antenne === selectedAntenne ? [f] : [],
+    };
+  }, [regionCible, geoFiltered, selectedAntenne]);
 
   const bureauFiltered = useMemo(() => {
     if (!bureauData?.features) return null;
@@ -669,7 +679,7 @@ const regionsData = useMemo(() => {
     });
   })();
 
-  const hasRegions = (geoFiltered?.features?.length ?? 0) > 0;
+  const hasRegions = (regionAffichee?.features?.length ?? 0) > 0;
 
   return (
     <div className="pd-page" style={styles.page}>
@@ -935,8 +945,8 @@ const regionsData = useMemo(() => {
               {hasRegions && (
                 <>
                   <RegionLayer
-                    key={`${selectedAntenne}-${geoFiltered?.features?.length}`}
-                    data={geoFiltered}
+                    key={`${selectedAntenne}-${regionAffichee?.features?.length}`}
+                    data={regionAffichee}
                   />
                   {(aireProtegeeFiltered?.features?.length ?? 0) > 0 && (
                     <AireProtegeeLayer
@@ -950,7 +960,7 @@ const regionsData = useMemo(() => {
                   )}
                 </>
               )}
-              <AutoZoom geoData={zoomGeo} />
+              <AutoZoom geoData={regionAffichee} />
               <LegendControl
                 antennes={antennes}
                 legendText={t.legend}
