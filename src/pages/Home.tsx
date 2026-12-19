@@ -646,6 +646,35 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   );
 }
 
+/* ===================== FOND AFRIQUE ===================== */
+
+/** Carte de l'Afrique en arrière-plan, non interactive. Le fond suit le thème (topographie clair, satellite sombre). */
+function FondAfrique({ dark }: { dark: boolean }) {
+  const elRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    const AFRIQUE: L.LatLngBoundsLiteral = [[-36, -18], [38, 53]];
+    const m = L.map(el, {
+      zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false,
+      doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, tap: false,
+    });
+    L.tileLayer(dark ? BASEMAPS.sat : BASEMAPS.topo, { maxZoom: 6 }).addTo(m);
+    const cadrer = () => {
+      m.invalidateSize();
+      m.fitBounds(AFRIQUE, { maxZoom: 5 });
+    };
+    cadrer();
+    const ro = new ResizeObserver(cadrer);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      m.remove();
+    };
+  }, [dark]);
+  return <div ref={elRef} className="fond-afrique" aria-hidden="true" />;
+}
+
 /* ===================== PAGE D'ACCUEIL ===================== */
 
 export default function Home() {
@@ -699,11 +728,12 @@ export default function Home() {
 
   return (
     <div className={`home ${dark ? "dark" : ""}`}>
+      <FondAfrique dark={dark} />
       <header className="topbar glass">
         <img className="logo" src={dark ? "/logo-paddi-sombre.svg" : "/logo-paddi.svg"} alt="SI.DDI" />
         <h1 className="titre-app">
           <span className="titre-sigle">SI.DDI</span>
-          <span className="titre-sous">{t.title1} {t.title2}</span>
+          <span className="titre-sous">({t.title1} {t.title2})</span>
         </h1>
         <div className="actions">
           <ThemeToggle compact />
