@@ -690,8 +690,8 @@ const nomEffectif = filtreTouche ? selectedAntenne : regionAccueil;
 const titreTableau = !nomEffectif
   ? t.title
   : REGIONS_DES_6.includes(normaliserNom(nomEffectif))
-    ? `TABLEAU DE BORD PADDI+ DE ${nomEffectif.toUpperCase()}`
-    : `TABLEAU DE BORD DE LA REGION DE ${nomEffectif.toUpperCase()}`;
+    ? `TABLEAU DE BORD PADDI+ ${nomEffectif.toUpperCase()}`
+    : `TABLEAU DE BORD DE LA RÉGION ${nomEffectif.toUpperCase()}`;
   
   const base = useGeoJSON("/data/Base_Indicateurs.geojson") as Base | null;
 
