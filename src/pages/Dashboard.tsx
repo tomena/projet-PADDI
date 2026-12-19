@@ -604,16 +604,6 @@ function AireProtegeeLayer({ data, selectedAntenne }: { data: any; selectedAnten
 
     const layer = L.geoJSON(data, {
       style: { color: "#fff", weight: 0.8, fillColor: "#22c55e", fillOpacity: 0.30 },
-      onEachFeature: (feature, lyr) => {
-        if (selectedAntenne && feature.properties?.nom_ap) {
-          lyr.bindTooltip(feature.properties.nom_ap, {
-            permanent: true,
-            direction: "center",
-            className: "ap-label",
-            sticky: false,
-          });
-        }
-      },
     }).addTo(map);
 
     return () => { layer.clearLayers(); map.removeLayer(layer); };
@@ -663,6 +653,23 @@ const regionsData = useMemo(() => {
   return { type: "FeatureCollection", features };
 }, [regionsBrut]);
 
+  const regionsActivesFeat = useMemo(
+      () => (regionsData?.features ?? []).filter((f: any) => f.properties?.actif),
+      [regionsData]
+    );
+
+// Chaque bureau reçoit son antenne : celle du fichier, sinon celle de la région qui le contient
+const bureauAvecAntenne = useMemo(() => {
+  if (!bureauData?.features) return null;
+  const features = bureauData.features.map((f: any) => {
+    if (f.properties?.antenne) return f;
+    const pt = f.geometry?.type === "Point" ? f.geometry.coordinates : null;
+    const r = pt ? regionsActivesFeat.find((z: any) => dansZone(pt[0], pt[1], z)) : null;
+    return { ...f, properties: { ...f.properties, antenne: r?.properties?.antenne ?? "" } };
+  });
+  return { type: "FeatureCollection", features };
+}, [bureauData, regionsActivesFeat]);
+
   const regionCible = useMemo(() => {
     if (!regionsData?.features || !regionAccueil) return null;
     const cle = normaliserNom(regionAccueil);
@@ -672,6 +679,17 @@ const regionsData = useMemo(() => {
 
   // Région de l'accueil sans antenne (ex. Analamanga) : toutes les données restent à zéro
 const zeroMode = !filtreTouche && !!regionAccueil && !ANTENNE_PAR_REGION[normaliserNom(regionAccueil)];
+
+const REGIONS_DES_6 = ["amoronimania", "vakinankaratra", "boeny", "diana", "atsimoatsinanana", "anosy"];
+
+// Région choisie à l'accueil, ou antenne choisie dans le filtre si celui-ci a été touché
+const nomEffectif = filtreTouche ? selectedAntenne : regionAccueil;
+
+const titreTableau = !nomEffectif
+  ? t.title
+  : REGIONS_DES_6.includes(normaliserNom(nomEffectif))
+    ? `TABLEAU DE BORD PADDI+ DE ${nomEffectif.toUpperCase()}`
+    : `TABLEAU DE BORD DE LA REGION DE ${nomEffectif.toUpperCase()}`;
   
   const bureauData = useGeoJSON("/data/localisation_bureau_paddi.geojson");
   const aireProtegeeData = useGeoJSON("/data/aire_protegee_paddi.geojson");
@@ -732,13 +750,15 @@ const zeroMode = !filtreTouche && !!regionAccueil && !ANTENNE_PAR_REGION[normali
     );
 
 const bureauFiltered = useMemo(() => {
-  if (!bureauData?.features) return null;
+  if (!bureauAvecAntenne?.features) return null;
   if (zeroMode) return { type: "FeatureCollection", features: [] };
   const features = selectedAntenne
-    ? bureauData.features.filter((f: any) => f.properties?.antenne === selectedAntenne)
-    : bureauData.features;
+    ? bureauAvecAntenne.features.filter(
+        (f: any) => normaliserNom(f.properties?.antenne) === normaliserNom(selectedAntenne)
+      )
+    : bureauAvecAntenne.features;
   return { type: "FeatureCollection", features };
-}, [bureauData, zeroMode, selectedAntenne]);
+}, [bureauAvecAntenne, zeroMode, selectedAntenne]);
 
 const aireProtegeeFiltered = useMemo(() => {
   if (!aireProtegeeData?.features) return null;
@@ -768,7 +788,7 @@ const aireProtegeeFiltered = useMemo(() => {
       <div className="pd-header" style={styles.header}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <IconeTableauBord size={40} />
-          <h1 className="pd-title" style={styles.title}>{t.title}</h1>
+          <h1 className="pd-title" style={styles.title}>{titreTableau}</h1>
         </div>
 
         <div className="pd-filters" style={styles.headerFilters}>
