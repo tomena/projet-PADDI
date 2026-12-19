@@ -1,8 +1,9 @@
-// Fichier : src/components/CompteurVisites.tsx  (remplace l'ancien)
-import { useEffect, useState, type FormEvent } from "react";
+// Fichier : src/components/CompteurVisites.tsx  (version finale)
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, X } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
+import LoginModal from "./LoginModal";
 
 type Periode = "jour" | "semaine" | "mois" | "annee";
 type Vue = "ferme" | "connexion" | "refus" | "stats";
@@ -13,17 +14,16 @@ const PERIODES: { key: Periode; label: string }[] = [
   { key: "mois", label: "Mois" },
   { key: "annee", label: "Année" },
 ];
-const CLE_SESSION = "paddi-session";
-// Adresse de votre routeur (celui qui contient la liste types).
-// Remplacez /api/import par l'adresse réelle de ce fichier.
+
+// Adresse du routeur api/import.ts (le même que pour les autres imports)
 const API = "/api/import";
 const url = (action: string, extra = "") => `${API}?type=compteur&action=${action}${extra}`;
 
+// Jeton de connexion fourni par le système existant (même clé que l'application)
+const CLE_JETON = "paddi-compteur-jeton";
+
 export default function CompteurVisites() {
   const [vue, setVue] = useState<Vue>("ferme");
-  const [email, setEmail] = useState("");
-  const [motDePasse, setMotDePasse] = useState("");
-  const [enCours, setEnCours] = useState(false);
   const [periode, setPeriode] = useState<Periode>("jour");
   const [total, setTotal] = useState<number | null>(null);
   const [serie, setSerie] = useState<{ label: string; valeur: number }[]>([]);
@@ -35,7 +35,7 @@ export default function CompteurVisites() {
   }, []);
 
   const chargerStats = async (p: Periode) => {
-    const jeton = localStorage.getItem(CLE_SESSION);
+    const jeton = localStorage.getItem(CLE_JETON);
     if (!jeton) {
       setVue("connexion");
       return;
@@ -46,9 +46,15 @@ export default function CompteurVisites() {
         headers: { Authorization: `Bearer ${jeton}` },
       });
       if (r.status === 401) {
-        // Session expirée : on redemande la connexion
-        localStorage.removeItem(CLE_SESSION);
+        // Connexion expirée : on redemande la connexion
+        localStorage.removeItem(CLE_JETON);
         setVue("connexion");
+        return;
+      }
+      if (r.status === 403) {
+        // Connecté, mais pas administrateur
+        localStorage.removeItem(CLE_JETON);
+        setVue("refus");
         return;
       }
       const d = await r.json();
@@ -68,7 +74,7 @@ export default function CompteurVisites() {
   }, [periode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ouvrir = () => {
-    if (localStorage.getItem(CLE_SESSION)) {
+    if (localStorage.getItem(CLE_JETON)) {
       setVue("stats");
       chargerStats(periode);
     } else {
@@ -76,40 +82,23 @@ export default function CompteurVisites() {
     }
   };
 
-  const connecter = async (e: FormEvent) => {
-    e.preventDefault();
-    setEnCours(true);
-    try {
-      const r = await fetch(url("connexion"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password: motDePasse }),
-      });
-      if (!r.ok) {
-        setVue("refus");
-        return;
-      }
-      const d = await r.json();
-      localStorage.setItem(CLE_SESSION, d.token);
-      setMotDePasse("");
-      setVue("stats");
-      chargerStats(periode);
-    } catch {
-      setVue("refus");
-    } finally {
-      setEnCours(false);
-    }
+  // Connexion réussie dans la fenêtre existante : on garde le jeton et on charge les statistiques
+  const apresConnexion = (_nom: string, jeton: string) => {
+    localStorage.setItem(CLE_JETON, jeton);
+    setVue("stats");
+    chargerStats(periode);
   };
 
   const fermer = () => setVue("ferme");
+
   const deconnecter = () => {
-    localStorage.removeItem(CLE_SESSION);
+    localStorage.removeItem(CLE_JETON);
     setTotal(null);
     setSerie([]);
     setVue("ferme");
   };
 
-  const modale = (
+  const fenetre = (
     <div className="adm-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) fermer(); }}>
       <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Visiteurs de l'application">
         {vue === "refus" && (
@@ -122,28 +111,6 @@ export default function CompteurVisites() {
           </>
         )}
 
-        {vue === "connexion" && (
-          <>
-            <div className="adm-head">
-              <h2>Connexion administrateur</h2>
-              <button type="button" className="adm-x" onClick={fermer} aria-label="Fermer"><X size={16} /></button>
-            </div>
-            <form className="adm-form" onSubmit={connecter}>
-              <label>
-                Adresse e-mail
-                <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              <label>
-                Mot de passe
-                <input type="password" required autoComplete="current-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
-              </label>
-              <button type="submit" className="adm-btn" disabled={enCours}>
-                {enCours ? "Vérification…" : "Se connecter"}
-              </button>
-            </form>
-          </>
-        )}
-
         {vue === "stats" && (
           <>
             <div className="adm-head">
@@ -151,7 +118,9 @@ export default function CompteurVisites() {
               <button type="button" className="adm-x" onClick={fermer} aria-label="Fermer"><X size={16} /></button>
             </div>
 
-            <div className="adm-total">{total == null ? "—" : total.toLocaleString("fr-FR")} <small>visites au total</small></div>
+            <div className="adm-total">
+              {total == null ? "—" : total.toLocaleString("fr-FR")} <small>visites au total</small>
+            </div>
 
             <div className="adm-tabs" role="group" aria-label="Période">
               {PERIODES.map((p) => (
@@ -199,7 +168,11 @@ export default function CompteurVisites() {
         <BarChart3 size={18} />
       </button>
 
-      {vue !== "ferme" && createPortal(modale, document.body)}
+      {/* Connexion : la fenêtre existante de l'application */}
+      {vue === "connexion" && <LoginModal onClose={fermer} onSuccess={apresConnexion} />}
+
+      {/* Refus et statistiques */}
+      {(vue === "refus" || vue === "stats") && createPortal(fenetre, document.body)}
 
       <style>{CSS}</style>
     </>
@@ -213,11 +186,6 @@ const CSS = `
 .adm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .adm-head h2{font-size:18px;margin:0}
 .adm-x{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
-.adm-form{display:flex;flex-direction:column;gap:12px}
-.adm-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
-.adm-form input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
-.adm-btn{padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
-.adm-btn:disabled{opacity:.6;cursor:default}
 .adm-refus{font-size:18px;font-weight:700;color:#b23a2e;padding:24px 0;text-align:center}
 .adm-total{font-size:30px;font-weight:700;margin:4px 0 12px}
 .adm-total small{font-size:13px;font-weight:600;color:var(--muted)}
