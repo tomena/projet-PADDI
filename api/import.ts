@@ -7,6 +7,7 @@ import osmTerritoire from "../server/osm-territoire.js";
 import zonesIntervention from "../server/zones-intervention.js";
 import firmsArchive from "../server/firms-archive.js";
 import coutsAcces from "../server/couts-acces.js";
+import compteur from "../server/compteur.js";
 
 type Handler = (req: any, res: any) => unknown;
 
@@ -20,6 +21,7 @@ const types: Record<string, Handler> = {
   zones: zonesIntervention,
   "firms-archive": firmsArchive,
   "couts-acces": coutsAcces,
+  compteur: compteur,
 };
 
 export default function handler(req: any, res: any) {
