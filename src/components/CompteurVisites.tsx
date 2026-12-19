@@ -7,6 +7,20 @@ import LoginModal from "./LoginModal";
 
 type Periode = "jour" | "semaine" | "mois" | "annee";
 type Vue = "ferme" | "connexion" | "refus" | "stats";
+type Point = { label: string; valeur: number | null };
+type Resume = {
+  totalPeriode: number;
+  moyenne: number;
+  libelleMoyenne: string;
+  pic: { label: string; valeur: number } | null;
+};
+
+const DESCRIPTIONS: Record<Periode, string> = {
+  jour: "Moyenne de visites par jour de la semaine, sur les 8 dernières semaines",
+  semaine: "Visites par semaine du mois en cours",
+  mois: "Visites par mois de l'année en cours",
+  annee: "Visites par année, sur les 5 dernières années",
+};
 
 const PERIODES: { key: Periode; label: string }[] = [
   { key: "jour", label: "Jour" },
@@ -26,7 +40,8 @@ export default function CompteurVisites() {
   const [vue, setVue] = useState<Vue>("ferme");
   const [periode, setPeriode] = useState<Periode>("jour");
   const [total, setTotal] = useState<number | null>(null);
-  const [serie, setSerie] = useState<{ label: string; valeur: number }[]>([]);
+  const [serie, setSerie] = useState<Point[]>([]);
+  const [resume, setResume] = useState<Resume | null>(null);
   const [chargement, setChargement] = useState(false);
 
   // Compte chaque ouverture de l'application
@@ -60,6 +75,7 @@ export default function CompteurVisites() {
       const d = await r.json();
       setTotal(d.total ?? null);
       setSerie(d.serie ?? []);
+      setResume(d.resume ?? null);
     } catch {
       setTotal(null);
       setSerie([]);
@@ -95,6 +111,7 @@ export default function CompteurVisites() {
     localStorage.removeItem(CLE_JETON);
     setTotal(null);
     setSerie([]);
+    setResume(null);
     setVue("ferme");
   };
 
@@ -122,6 +139,23 @@ export default function CompteurVisites() {
               {total == null ? "—" : total.toLocaleString("fr-FR")} <small>visites au total</small>
             </div>
 
+            {resume && (
+              <div className="adm-resume">
+                <div>
+                  <span>Total de la période</span>
+                  <b>{resume.totalPeriode.toLocaleString("fr-FR")}</b>
+                </div>
+                <div>
+                  <span>{resume.libelleMoyenne}</span>
+                  <b>{resume.moyenne.toLocaleString("fr-FR")}</b>
+                </div>
+                <div>
+                  <span>Pic</span>
+                  <b>{resume.pic ? `${resume.pic.label} (${resume.pic.valeur.toLocaleString("fr-FR")})` : "—"}</b>
+                </div>
+              </div>
+            )}
+
             <div className="adm-tabs" role="group" aria-label="Période">
               {PERIODES.map((p) => (
                 <button key={p.key} type="button" aria-pressed={periode === p.key} onClick={() => setPeriode(p.key)}>
@@ -129,6 +163,8 @@ export default function CompteurVisites() {
                 </button>
               ))}
             </div>
+
+            <p className="adm-desc">{DESCRIPTIONS[periode]}</p>
 
             <div style={{ width: "100%", height: 260 }}>
               {chargement && serie.length === 0 ? (
@@ -138,7 +174,7 @@ export default function CompteurVisites() {
                   <LineChart data={serie} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--muted)" }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted)" }} />
+                    <YAxis allowDecimals={periode === "jour"} tick={{ fontSize: 11, fill: "var(--muted)" }} />
                     <Tooltip />
                     <Line type="monotone" dataKey="valeur" name="Visites" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3 }} />
                   </LineChart>
@@ -195,4 +231,10 @@ const CSS = `
 .adm-note{color:var(--muted);padding:24px 0;text-align:center}
 .adm-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
 .adm-link{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
+.adm-resume{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.adm-resume div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:2px;min-width:0}
+.adm-resume span{font-size:11px;color:var(--muted)}
+.adm-resume b{font-size:15px;overflow-wrap:anywhere}
+.adm-desc{font-size:12px;color:var(--muted);margin:0 0 8px}
+@media (max-width:520px){.adm-resume{grid-template-columns:1fr}}
 `;
