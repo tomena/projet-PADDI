@@ -12,6 +12,8 @@ import { calculerTableau, couleurPct, fmtNombre, type Base, type Code, type Filt
 import IconeTableauBord from "../components/IconeTableauBord";
 import LoginModal from "../components/LoginModal";
 import UpdateIndicateursModal from "../components/UpdateIndicateursModal";
+import { useLocation } from "react-router-dom";
+import { lireRegion } from "../lib/regionChoisie";
 
 /* ================= TRADUCTIONS =================
    `fr` sert de modèle : TypeScript impose que en / mg / de contiennent
@@ -570,6 +572,9 @@ function AireProtegeeLayer({ data, selectedAntenne }: { data: any; selectedAnten
 
 export default function Dashboard(_props: { data?: unknown }) {
   const { lang } = useLanguage();
+  const { state } = useLocation();
+  const regionAccueil: string =
+    (state as { region?: string } | null)?.region ?? lireRegion() ?? "";
   const t = dashboardTxt[lang as string] ?? dashboardTxt.fr;
 
   const [selectedAntenne, setSelectedAntenne] = useState("");
@@ -596,6 +601,13 @@ const regionsData = useMemo(() => {
     features.filter((f: any) => f.properties.actif).length, "actives");
   return { type: "FeatureCollection", features };
 }, [regionsBrut]);
+
+  const regionCible = useMemo(() => {
+    if (!regionsData?.features || !regionAccueil) return null;
+    const cle = normaliserNom(regionAccueil);
+    const f = regionsData.features.find((x: any) => normaliserNom(x.properties?.name) === cle);
+    return f ? { type: "FeatureCollection", features: [f] } : null;
+  }, [regionsData, regionAccueil]);
   const bureauData = useGeoJSON("/data/localisation_bureau_paddi.geojson");
   const aireProtegeeData = useGeoJSON("/data/aire_protegee_paddi.geojson");
   const base = useGeoJSON("/data/Base_Indicateurs.geojson") as Base | null;
@@ -635,6 +647,8 @@ const regionsData = useMemo(() => {
     const actives = regionsData.features.filter((f: any) => f.properties?.actif);
     return { type: "FeatureCollection", features: filterByAntenne(actives, selectedAntenne) };
   }, [regionsData, selectedAntenne]);
+
+  const zoomGeo = selectedAntenne ? geoFiltered : (regionCible ?? geoFiltered);
 
   const bureauFiltered = useMemo(() => {
     if (!bureauData?.features) return null;
@@ -934,10 +948,9 @@ const regionsData = useMemo(() => {
                   {(bureauFiltered?.features?.length ?? 0) > 0 && (
                     <BureauLayer key={selectedAntenne || "all-bureau"} data={bureauFiltered} />
                   )}
-                  <AutoZoom geoData={geoFiltered} />
                 </>
               )}
-
+              <AutoZoom geoData={zoomGeo} />
               <LegendControl
                 antennes={antennes}
                 legendText={t.legend}
