@@ -638,6 +638,8 @@ export default function Dashboard(_props: { data?: unknown }) {
   }, [regionAccueil, filtreTouche]);
 
   const regionsBrut = useGeoJSON("/data/24_Region_114_district_Mada.geojson");
+  const bureauData = useGeoJSON("/data/localisation_bureau_paddi.geojson");
+  const aireProtegeeData = useGeoJSON("/data/aire_protegee_paddi.geojson");
 
 // Ne garde que les régions et recrée les propriétés `antenne` et `actif` que le reste du code attend.
 const regionsData = useMemo(() => {
@@ -691,8 +693,6 @@ const titreTableau = !nomEffectif
     ? `TABLEAU DE BORD PADDI+ DE ${nomEffectif.toUpperCase()}`
     : `TABLEAU DE BORD DE LA REGION DE ${nomEffectif.toUpperCase()}`;
   
-  const bureauData = useGeoJSON("/data/localisation_bureau_paddi.geojson");
-  const aireProtegeeData = useGeoJSON("/data/aire_protegee_paddi.geojson");
   const base = useGeoJSON("/data/Base_Indicateurs.geojson") as Base | null;
 
   const chargerDate = () =>
