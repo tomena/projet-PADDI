@@ -14,6 +14,10 @@ const PERIODES: { key: Periode; label: string }[] = [
   { key: "annee", label: "Année" },
 ];
 const CLE_SESSION = "paddi-session";
+// Adresse de votre routeur (celui qui contient la liste types).
+// Remplacez /api/import par l'adresse réelle de ce fichier.
+const API = "/api/import";
+const url = (action: string, extra = "") => `${API}?type=compteur&action=${action}${extra}`;
 
 export default function CompteurVisites() {
   const [vue, setVue] = useState<Vue>("ferme");
@@ -27,7 +31,7 @@ export default function CompteurVisites() {
 
   // Compte chaque ouverture de l'application
   useEffect(() => {
-    fetch("/api/visites", { method: "POST" }).catch(() => {});
+    fetch(url("visites"), { method: "POST" }).catch(() => {});
   }, []);
 
   const chargerStats = async (p: Periode) => {
@@ -38,7 +42,7 @@ export default function CompteurVisites() {
     }
     setChargement(true);
     try {
-      const r = await fetch(`/api/visites-stats?periode=${p}`, {
+      const r = await fetch(url("stats", `&periode=${p}`), {
         headers: { Authorization: `Bearer ${jeton}` },
       });
       if (r.status === 401) {
@@ -76,7 +80,7 @@ export default function CompteurVisites() {
     e.preventDefault();
     setEnCours(true);
     try {
-      const r = await fetch("/api/admin-login", {
+      const r = await fetch(url("connexion"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password: motDePasse }),
