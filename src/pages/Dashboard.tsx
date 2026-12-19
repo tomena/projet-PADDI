@@ -639,6 +639,13 @@ export default function Dashboard(_props: { data?: unknown }) {
   const [showUpdate, setShowUpdate] = useState(false);
   const [userName, setUserName] = useState("");
   const [token, setToken] = useState("");
+  const [filtreTouche, setFiltreTouche] = useState(false);
+
+  // Tant que le filtre n'a pas été touché, l'antenne suit la région de l'accueil
+  useEffect(() => {
+    if (filtreTouche) return;
+    setSelectedAntenne(ANTENNE_PAR_REGION[normaliserNom(regionAccueil)] ?? "");
+  }, [regionAccueil, filtreTouche]);
 
   const regionsBrut = useGeoJSON("/data/24_Region_114_district_Mada.geojson");
 
@@ -662,6 +669,10 @@ const regionsData = useMemo(() => {
     const f = regionsData.features.find((x: any) => normaliserNom(x.properties?.name) === cle);
     return f ? { type: "FeatureCollection", features: [f] } : null;
   }, [regionsData, regionAccueil]);
+
+  // Région de l'accueil sans antenne (ex. Analamanga) : toutes les données restent à zéro
+const zeroMode = !filtreTouche && !!regionAccueil && !ANTENNE_PAR_REGION[normaliserNom(regionAccueil)];
+  
   const bureauData = useGeoJSON("/data/localisation_bureau_paddi.geojson");
   const aireProtegeeData = useGeoJSON("/data/aire_protegee_paddi.geojson");
   const base = useGeoJSON("/data/Base_Indicateurs.geojson") as Base | null;
@@ -682,9 +693,9 @@ const regionsData = useMemo(() => {
   }, [regionsData]);
 
   const tab = useMemo(
-    () => calculerTableau(base, annee, semestre, selectedAntenne || "Toutes"),
-    [base, annee, semestre, selectedAntenne]
-  );
+      () => calculerTableau(base, annee, semestre, zeroMode ? "Aucune" : (selectedAntenne || "Toutes")),
+      [base, annee, semestre, selectedAntenne, zeroMode]
+    );
   const ind = tab.indicateurs;
 
   const cibleTexte = (code: Code, unite: string) =>
@@ -705,15 +716,12 @@ const regionsData = useMemo(() => {
     // Région choisie à l'accueil : seule sa forme reste visible (ses voisins sont masqués).
   // Si une antenne est aussi choisie, la région n'apparaît que si elle appartient à cette antenne.
   const regionAffichee = useMemo(() => {
-      const base = geoFiltered?.features ?? [];
-      if (!regionCible) return { type: "FeatureCollection", features: base };
-      const f = regionCible.features[0];
-      if (!selectedAntenne) return { type: "FeatureCollection", features: [f] };
-      // Antenne choisie : la région de l'accueil reste seule si elle appartient à cette antenne,
-      // sinon on affiche les régions de l'antenne choisie.
-      const dansAntenne = base.some((x: any) => x.properties?.name === f.properties?.name);
-      return { type: "FeatureCollection", features: dansAntenne ? [f] : base };
-    }, [geoFiltered, regionCible, selectedAntenne]);
+      if (regionCible && !filtreTouche) return regionCible;
+      return { type: "FeatureCollection", features: geoFiltered?.features ?? [] };
+    }, [regionCible, filtreTouche, geoFiltered]);
+    
+    // Cadrage : « Toutes les antennes » ou aucune région choisie = toute la carte de Madagascar
+    const zoomCible = (!regionCible || filtreTouche) && !selectedAntenne ? regionsData : regionAffichee;
 
   const legendeItems = useMemo(
       () => (regionAffichee?.features ?? []).map((f: any) => ({
@@ -723,16 +731,14 @@ const regionsData = useMemo(() => {
       [regionAffichee]
     );
 
-  const antenneVisible = selectedAntenne || (regionCible?.features[0]?.properties?.antenne ?? "");
-
 const bureauFiltered = useMemo(() => {
   if (!bureauData?.features) return null;
-  // Pas de région ni d'antenne choisie : tous les bureaux. Sinon : les bureaux de l'antenne visible.
-  const features = !regionCible && !selectedAntenne
-    ? bureauData.features
-    : bureauData.features.filter((f: any) => antenneVisible && f.properties?.antenne === antenneVisible);
+  if (zeroMode) return { type: "FeatureCollection", features: [] };
+  const features = selectedAntenne
+    ? bureauData.features.filter((f: any) => f.properties?.antenne === selectedAntenne)
+    : bureauData.features;
   return { type: "FeatureCollection", features };
-}, [bureauData, regionCible, selectedAntenne, antenneVisible]);
+}, [bureauData, zeroMode, selectedAntenne]);
 
 const aireProtegeeFiltered = useMemo(() => {
   if (!aireProtegeeData?.features) return null;
@@ -772,7 +778,7 @@ const aireProtegeeFiltered = useMemo(() => {
               className="pd-select"
               style={styles.select}
               value={selectedAntenne}
-              onChange={(e) => setSelectedAntenne(e.target.value)}
+              onChange={(e) => { setSelectedAntenne(e.target.value); setFiltreTouche(true); }}
             >
               <option value="">{t.allAntennas}</option>
               {antennes.map((a) => (
@@ -1033,7 +1039,7 @@ const aireProtegeeFiltered = useMemo(() => {
                   )}
                 </>
               )}
-              <AutoZoom geoData={regionAffichee} />
+              <AutoZoom geoData={zoomCible} />
               <LegendControl
                 items={legendeItems}
                 showOffice={(bureauFiltered?.features?.length ?? 0) > 0}
