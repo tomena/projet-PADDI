@@ -115,23 +115,19 @@ async function calculer(p: Periode, now: Date): Promise<{ serie: Point[]; resume
   const [y, m, j] = ymd(now).split("-").map(Number);
 
   if (p === "jour") {
-    // 7 jours de la semaine : moyenne par jour sur les 8 dernières semaines (56 jours)
-    const dates = Array.from({ length: 56 }, (_, k) => new Date(now.getTime() - (55 - k) * JOUR));
+    // 7 derniers jours : nombre réel de visites de chaque jour, aujourd'hui inclus
+    const dates = Array.from({ length: 7 }, (_, k) => new Date(now.getTime() - (6 - k) * JOUR));
     const vals = await redis.mget<(number | null)[]>(...dates.map((d) => `visites:jour:${ymd(d)}`));
-    const somme = Array(7).fill(0);
-    const nb = Array(7).fill(0);
-    dates.forEach((d, i) => {
-      const w = indexJourSemaine(d);
-      somme[w] += Number(vals[i] ?? 0);
-      nb[w] += 1;
+    const serie: Point[] = dates.map((d, i) => {
+      const [, mo, jo] = ymd(d).split("-").map(Number);
+      return { label: `${NOMS_JOURS[indexJourSemaine(d)]} ${pad(jo)}/${pad(mo)}`, valeur: Number(vals[i] ?? 0) };
     });
-    const serie = NOMS_JOURS.map((label, w) => ({ label, valeur: nb[w] ? arrondi(somme[w] / nb[w]) : 0 }));
-    const totalPeriode = somme.reduce((a, b) => a + b, 0);
+    const totalPeriode = serie.reduce((a, p) => a + (p.valeur ?? 0), 0);
     return {
       serie,
       resume: {
         totalPeriode,
-        moyenne: arrondi(totalPeriode / 56),
+        moyenne: arrondi(totalPeriode / 7),
         libelleMoyenne: "visites par jour en moyenne",
         pic: pic(serie),
       },
