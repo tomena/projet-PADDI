@@ -19,7 +19,7 @@ import { usePopulation, type Stat } from "./Population";
 import { cleRegion, indexerPauvrete, URL_PAUVRETE, type DonneesPauvrete, type IndexPauvrete } from "../lib/pauvrete";
 import CompteurVisites from "../components/CompteurVisites";
 import "./Home.css";
-import RegionPression from "../pages/RegionPression";
+import { useAiresFeux, ROUTE_PRESSION } from "./RegionPression";
 
 // Contenu du panneau de texte selon la région choisie.
 // Les clés doivent être identiques au champ "name" du GeoJSON.
@@ -311,16 +311,33 @@ const WIKI_DOMAINE: Record<string, string> = { fr: "fr", en: "en", de: "de", mg:
 const INFO_LABEL: Record<string, string> = { fr: "Informations", en: "Information", de: "Informationen", mg: "Vaovao" };
 type WikiPage = { title: string; extract?: string };
 
+type Carte = { key: string; label: string; valeur: string | null; route?: string; sous?: string; attente?: boolean };
+
+function CarteChiffre({ c, region, ui, na }: { c: Carte; region: string; ui: { source: string }; na: string }) {
+  const classe = `region-stat${c.valeur == null && !c.attente ? " region-stat-na" : ""}`;
+  const contenu = (
+    <>
+      <span>{c.label}</span>
+      <b>{c.valeur ?? (c.attente ? "…" : na)}</b>
+      {c.sous && <span className="sous">{c.sous}</span>}
+      {c.route && <small>{ui.source} <ArrowUpRight aria-hidden="true" /></small>}
+    </>
+  );
+  return c.route
+    ? <Link to={c.route} state={{ region }} className={classe} aria-label={`${c.label} : ${ui.source}`}>{contenu}</Link>
+    : <div className={classe}>{contenu}</div>;
+}
+
 function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: string; ui: { source: string }; pauvrete: IndexPauvrete | null }) {
   const pv = pauvrete?.index.get(cleRegion(region));
   const [stats, setStats] = useState<Stats | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
   const [etatDesc, setEtatDesc] = useState<"chargement" | "ok" | "erreur">("chargement");
-  // Population RGPH3 : même hook que le panneau Social
   const pop = usePopulation({ region, district: null, commune: null });
   const T = STAT_LABELS[lang] ?? STAT_LABELS.fr;
+  const aires = useAiresFeux(region);
 
-  // Environnement : perte de forêt 2015-2025 (Global Forest Watch) et précipitation moyenne 2021-2025
+  // Environnement : perte de forêt 2015-2025 et précipitation moyenne 2021-2025
   const [env, setEnv] = useState<{ perteHa: number | null; pluie: number | null; etat: "chargement" | "ok" | "erreur" }>(
     { perteHa: null, pluie: null, etat: "chargement" });
   useEffect(() => {
@@ -417,27 +434,60 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
 
   const s = stats;
   const f = (n: number | null | undefined) => (n == null ? null : n.toLocaleString("fr-FR"));
-  const cartes: { key: string; label: string; valeur: string | null; route: string; sous?: string; attente?: boolean }[] = [
+  const sante = s?.sante;
+  const edu = s?.education;
+
+  const cartes: Carte[] = [
     {
       key: "districts", label: "District / Commune",
       valeur: s?.districts != null && s?.communes != null ? `${f(s.districts)} / ${f(s.communes)}` : null,
-      route: `${BASE_TERRITORIALE}/developpement`,
+      route: `${BASE_TERRITORIALE}/developpement`, attente: !stats,
     },
     {
-      key: "etablissements", label: T.etablissements, valeur: f(s?.etablissements), route: `${BASE_TERRITORIALE}/economie`,
+      key: "pauvrete", label: "Taux de pauvreté",
+      valeur: pv?.pauvrete != null ? `${pv.pauvrete.toLocaleString("fr-FR")} %` : null,
+      sous: "EPM 2021-2022", attente: !pauvrete,
+    },
+    {
+      key: "croissance", label: "Croissance démographique",
+      valeur: pv?.croissance != null ? `${pv.croissance.toLocaleString("fr-FR")} %/an` : null,
+      sous: "TCAM 1993-2018", attente: !pauvrete,
+    },
+    {
+      key: "sante-ecoles", label: "Hôpitaux et établissements scolaires",
+      valeur: sante != null && edu != null ? f(sante + edu) : null,
+      sous: sante != null && edu != null ? `${f(sante)} santé · ${f(edu)} écoles` : undefined,
+      route: `${BASE_TERRITORIALE}/social`, attente: !stats,
+    },
+    {
+      key: "etablissements", label: T.etablissements,
+      valeur: f(s?.etablissements),
       sous: s?.marches != null ? `${f(s.marches)} ${T.marches.toLowerCase()}` : undefined,
+      route: `${BASE_TERRITORIALE}/economie`, attente: !stats,
     },
-    { key: "projets", label: T.projets, valeur: f(s?.projets), route: `${BASE_TERRITORIALE}/developpement` },
     {
-      key: "sante", label: T.sante, valeur: f(s?.sante), route: `${BASE_TERRITORIALE}/social`,
-      sous: s?.pharmacies != null ? `${f(s.pharmacies)} ${T.pharmacies.toLowerCase()}` : undefined,
+      key: "projets", label: T.projets, valeur: f(s?.projets),
+      route: `${BASE_TERRITORIALE}/developpement`, attente: !stats,
     },
-    { key: "education", label: T.education, valeur: f(s?.education), route: `${BASE_TERRITORIALE}/social` },
+    {
+      key: "aires", label: "Aires protégées",
+      valeur: aires.aires ? String(aires.aires.length) : null,
+      sous: aires.aires?.length
+        ? aires.aires.slice(0, 2).join(", ") + (aires.aires.length > 2 ? " …" : "")
+        : undefined,
+      route: ROUTE_PRESSION, attente: aires.chargement,
+    },
+    {
+      key: "feux", label: "Feux actifs (72 h)",
+      valeur: aires.feux72 != null ? f(aires.feux72) : null,
+      sous: aires.feux24 != null ? `dont ${f(aires.feux24)} dans les 24 h` : undefined,
+      route: ROUTE_PRESSION, attente: aires.chargement,
+    },
     {
       key: "perte", label: "Perte de forêt 2015-2025",
       valeur: env.perteHa == null ? null : `${Math.round(env.perteHa).toLocaleString("fr-FR")} ha`,
-      route: `${BASE_TERRITORIALE}/environnement`, sous: "Global Forest Watch",
-      attente: env.etat === "chargement",
+      sous: "Global Forest Watch",
+      route: `${BASE_TERRITORIALE}/environnement`, attente: env.etat === "chargement",
     },
   ];
 
@@ -461,42 +511,14 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
           La précipitation moyenne annuelle de {region} est d'environ <b>{env.pluie.toLocaleString("fr-FR")} mm</b> (moyenne 2021-2025).
         </p>
       )}
-      {pv && (
-        <div className="region-stats-grid region-stats-2">
-          <div className="region-stat">
-            <span>Taux de pauvreté</span>
-            <b>{pv.pauvrete != null ? `${pv.pauvrete.toLocaleString("fr-FR")} %` : "Non disponible"}</b>
-            <small className="src-texte">EPM 2021-2022</small>
-          </div>
-          <div className="region-stat">
-            <span>Croissance démographique</span>
-            <b>{pv.croissance != null ? `${pv.croissance.toLocaleString("fr-FR")} %/an` : "Non disponible"}</b>
-            <small className="src-texte">TCAM 1993-2018</small>
-          </div>
-        </div>
-      )}
 
       <h3>{T.titre}</h3>
-      {!stats && <p className="muted">…</p>}
-      {stats && (
-        <div className="region-stats-grid">
-          {cartes.map((c) => (
-            <Link
-              key={c.key}
-              to={c.route}
-              state={{ region }}
-              className={`region-stat${c.valeur == null ? " region-stat-na" : ""}`}
-              aria-label={`${c.label} : ${ui.source}`}
-            >
-              <span>{c.label}</span>
-              <b>{c.valeur ?? (c.attente ? "…" : T.na)}</b>
-              {c.sous && <span className="sous">{c.sous}</span>}
-              <small>{ui.source} <ArrowUpRight aria-hidden="true" /></small>
-            </Link>
-          ))}
-        </div>
-      )}
-        <RegionPression region={region} lang={lang} />
+      <div className="region-stats-grid">
+        {cartes.map((c) => (
+          <CarteChiffre key={c.key} c={c} region={region} ui={ui} na={T.na} />
+        ))}
+      </div>
+
       <h3>{INFO_LABEL[lang] ?? INFO_LABEL.fr}</h3>
       {etatDesc === "chargement" && <p className="muted">…</p>}
       {etatDesc === "erreur" && <p className="muted">Informations indisponibles pour le moment.</p>}
@@ -504,7 +526,6 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
     </>
   );
 }
-
 /* ===================== CARTE ===================== */
 
 const BASEMAPS = {
