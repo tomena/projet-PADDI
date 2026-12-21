@@ -78,58 +78,75 @@ function cles(d: Date) {
 type Periode = "jour" | "semaine" | "mois" | "annee";
 const PERIODES_VALIDES: Periode[] = ["jour", "semaine", "mois", "annee"];
 
-const JOUR = 86400000;
+/** Première année affichée dans le graphe « Année ». */
+const ANNEE_DEBUT = 2024;
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const NOMS_JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const NOMS_MOIS = ["Jan", "Fév", "Mars", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
-type Point = { label: string; valeur: number | null };
+type Ligne = { nom: string; valeurs: (number | null)[] };
 type Resume = {
   totalPeriode: number;
   moyenne: number;
   libelleMoyenne: string;
   pic: { label: string; valeur: number } | null;
 };
+type Resultat = { labels: string[]; lignes: Ligne[]; resume: Resume };
 
-/** Jour de la semaine : 0 = lundi ... 6 = dimanche. */
-function indexJourSemaine(d: Date): number {
-  const [y, m, j] = ymd(d).split("-").map(Number);
-  return (new Date(Date.UTC(y, m - 1, j)).getUTCDay() + 6) % 7;
-}
+const arrondi = (n: number) => Math.round(n * 10) / 10;
 
-function pic(serie: Point[]): { label: string; valeur: number } | null {
+/** Pic : la valeur la plus haute parmi toutes les lignes. */
+function pic(labels: string[], lignes: Ligne[]): { label: string; valeur: number } | null {
   let meilleur: { label: string; valeur: number } | null = null;
-  for (const p of serie) {
-    if (p.valeur != null && p.valeur > 0 && (!meilleur || p.valeur > meilleur.valeur)) {
-      meilleur = { label: p.label, valeur: p.valeur };
+  for (const ligne of lignes) {
+    for (let i = 0; i < ligne.valeurs.length; i++) {
+      const v = ligne.valeurs[i];
+      if (v != null && v > 0 && (!meilleur || v > meilleur.valeur)) {
+        meilleur = {
+          label: lignes.length > 1 ? `${labels[i]} ${ligne.nom}` : labels[i],
+          valeur: v,
+        };
+      }
     }
   }
   return meilleur;
 }
 
-const arrondi = (n: number) => Math.round(n * 10) / 10;
-
-/** Calcule la série du graphique et son résumé statistique pour une période. */
-async function calculer(p: Periode, now: Date): Promise<{ serie: Point[]; resume: Resume }> {
+/** Calcule le graphique et le résumé pour une période. `mois` au format AAAA-MM (utilisé pour « jour »). */
+async function calculer(p: Periode, now: Date, mois: string): Promise<Resultat> {
   const redis = getRedis();
   const [y, m, j] = ymd(now).split("-").map(Number);
+  const aujourdhui = ymd(now);
 
   if (p === "jour") {
-    // 7 derniers jours : nombre réel de visites de chaque jour, aujourd'hui inclus
-    const dates = Array.from({ length: 7 }, (_, k) => new Date(now.getTime() - (6 - k) * JOUR));
-    const vals = await redis.mget<(number | null)[]>(...dates.map((d) => `visites:jour:${ymd(d)}`));
-    const serie: Point[] = dates.map((d, i) => {
-      const [, mo, jo] = ymd(d).split("-").map(Number);
-      return { label: `${NOMS_JOURS[indexJourSemaine(d)]} ${pad(jo)}/${pad(mo)}`, valeur: Number(vals[i] ?? 0) };
+    // Un jour du mois choisi : une courbe par semaine du mois (S1 à S4, S5 si le mois dépasse 28 jours)
+    const [ay, am] = mois.split("-").map(Number);
+    const dernierJour = new Date(Date.UTC(ay, am, 0)).getUTCDate();
+    const jours = Array.from({ length: dernierJour }, (_, k) => `${ay}-${pad(am)}-${pad(k + 1)}`);
+    const vals = await redis.mget<(number | null)[]>(...jours.map((d) => `visites:jour:${d}`));
+    const nbSemaines = dernierJour > 28 ? 5 : 4;
+    const grille: (number | null)[][] = Array.from({ length: nbSemaines }, () => Array(7).fill(null));
+    let total = 0;
+    let joursEcoules = 0;
+    jours.forEach((d, k) => {
+      if (d > aujourdhui) return; // jours à venir : pas de point
+      const jourDuMois = k + 1;
+      const wd = (new Date(Date.UTC(ay, am - 1, jourDuMois)).getUTCDay() + 6) % 7; // 0 = lundi
+      const v = Number(vals[k] ?? 0);
+      grille[Math.floor(k / 7)][wd] = v;
+      total += v;
+      joursEcoules += 1;
     });
-    const totalPeriode = serie.reduce((a, p) => a + (p.valeur ?? 0), 0);
+    const lignes: Ligne[] = grille.map((valeurs, i) => ({ nom: `S${i + 1}`, valeurs }));
     return {
-      serie,
+      labels: NOMS_JOURS,
+      lignes,
       resume: {
-        totalPeriode,
-        moyenne: arrondi(totalPeriode / 7),
+        totalPeriode: total,
+        moyenne: joursEcoules ? arrondi(total / joursEcoules) : 0,
         libelleMoyenne: "visites par jour en moyenne",
-        pic: pic(serie),
+        pic: pic(NOMS_JOURS, lignes),
       },
     };
   }
@@ -137,26 +154,26 @@ async function calculer(p: Periode, now: Date): Promise<{ serie: Point[]; resume
   if (p === "semaine") {
     // Semaines du mois en cours : S1 à S4, S5 si le mois dépasse 28 jours
     const dernierJour = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    const cles = Array.from({ length: dernierJour }, (_, k) => `visites:jour:${y}-${pad(m)}-${pad(k + 1)}`);
-    const vals = await redis.mget<(number | null)[]>(...cles);
+    const clesJours = Array.from({ length: dernierJour }, (_, k) => `visites:jour:${y}-${pad(m)}-${pad(k + 1)}`);
+    const vals = await redis.mget<(number | null)[]>(...clesJours);
     const nbSemaines = dernierJour > 28 ? 5 : 4;
-    const somme = Array(nbSemaines).fill(0);
+    const somme: number[] = Array(nbSemaines).fill(0);
     vals.forEach((v, k) => {
       somme[Math.min(Math.floor(k / 7), nbSemaines - 1)] += Number(v ?? 0);
     });
     const semaineActuelle = Math.min(Math.floor((j - 1) / 7), nbSemaines - 1);
-    const serie: Point[] = somme.map((v, i) => ({
-      label: `S${i + 1}`,
-      valeur: i > semaineActuelle ? null : v,
-    }));
+    const labels = somme.map((_, i) => `S${i + 1}`);
+    const valeurs = somme.map((v, i) => (i > semaineActuelle ? null : v));
+    const lignes: Ligne[] = [{ nom: "Visites", valeurs }];
     const totalPeriode = somme.reduce((a, b) => a + b, 0);
     return {
-      serie,
+      labels,
+      lignes,
       resume: {
         totalPeriode,
         moyenne: arrondi(totalPeriode / (semaineActuelle + 1)),
         libelleMoyenne: "visites par semaine en moyenne",
-        pic: pic(serie),
+        pic: pic(labels, lignes),
       },
     };
   }
@@ -166,34 +183,36 @@ async function calculer(p: Periode, now: Date): Promise<{ serie: Point[]; resume
     const vals = await redis.mget<(number | null)[]>(
       ...Array.from({ length: 12 }, (_, i) => `visites:mois:${y}-${pad(i + 1)}`)
     );
-    const serie: Point[] = NOMS_MOIS.map((label, i) => ({
-      label,
-      valeur: i + 1 > m ? null : Number(vals[i] ?? 0),
-    }));
-    const totalPeriode = serie.reduce((a, p) => a + (p.valeur ?? 0), 0);
+    const valeurs = NOMS_MOIS.map((_, i) => (i + 1 > m ? null : Number(vals[i] ?? 0)));
+    const lignes: Ligne[] = [{ nom: "Visites", valeurs }];
+    const totalPeriode = valeurs.reduce<number>((a, v) => a + (v ?? 0), 0);
     return {
-      serie,
+      labels: NOMS_MOIS,
+      lignes,
       resume: {
         totalPeriode,
         moyenne: arrondi(totalPeriode / m),
         libelleMoyenne: "visites par mois en moyenne",
-        pic: pic(serie),
+        pic: pic(NOMS_MOIS, lignes),
       },
     };
   }
 
-  // Années : les 5 dernières années
-  const annees = Array.from({ length: 5 }, (_, k) => y - (4 - k));
+  // Années : de 2024 jusqu'à l'année en cours
+  const annees = Array.from({ length: Math.max(1, y - ANNEE_DEBUT + 1) }, (_, k) => ANNEE_DEBUT + k);
   const vals = await redis.mget<(number | null)[]>(...annees.map((a) => `visites:annee:${a}`));
-  const serie: Point[] = annees.map((a, i) => ({ label: String(a), valeur: Number(vals[i] ?? 0) }));
-  const totalPeriode = serie.reduce((a, p) => a + (p.valeur ?? 0), 0);
+  const valeurs = annees.map((_, i) => Number(vals[i] ?? 0));
+  const labels = annees.map(String);
+  const lignes: Ligne[] = [{ nom: "Visites", valeurs }];
+  const totalPeriode = valeurs.reduce((a, v) => a + v, 0);
   return {
-    serie,
+    labels,
+    lignes,
     resume: {
       totalPeriode,
-      moyenne: arrondi(totalPeriode / 5),
+      moyenne: arrondi(totalPeriode / annees.length),
       libelleMoyenne: "visites par an en moyenne",
-      pic: pic(serie),
+      pic: pic(labels, lignes),
     },
   };
 }
@@ -226,10 +245,15 @@ async function stats(req: any, res: any) {
   const demandee = String(req.query?.periode ?? "jour") as Periode;
   const periode: Periode = PERIODES_VALIDES.includes(demandee) ? demandee : "jour";
 
-  const total = Number((await getRedis().get<number>("visites:total")) ?? 0);
-  const { serie, resume } = await calculer(periode, new Date());
+  // Mois choisi (AAAA-MM) pour la période « jour » ; mois en cours par défaut
+  const moisDemande = String(req.query?.mois ?? "");
+  const moisValide = /^\d{4}-(0[1-9]|1[0-2])$/.test(moisDemande);
+  const mois = moisValide ? moisDemande : ymd(new Date()).slice(0, 7);
 
-  return res.status(200).json({ total, periode, serie, resume });
+  const total = Number((await getRedis().get<number>("visites:total")) ?? 0);
+  const { labels, lignes, resume } = await calculer(periode, new Date(), mois);
+
+  return res.status(200).json({ total, periode, mois, labels, lignes, resume });
 }
 
 /* ===================== POINT D'ENTRÉE ===================== */
