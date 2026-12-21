@@ -1,4 +1,4 @@
-// Fichier : src/components/CompteurVisites.tsx  (version finale)
+// Fichier : src/components/CompteurVisites.tsx  (version finale, sans moyenne)
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, X } from "lucide-react";
@@ -10,13 +10,11 @@ type Vue = "ferme" | "connexion" | "refus" | "stats";
 type Point = { label: string; valeur: number | null };
 type Resume = {
   totalPeriode: number;
-  moyenne: number;
-  libelleMoyenne: string;
   pic: { label: string; valeur: number } | null;
 };
 
 const DESCRIPTIONS: Record<Periode, string> = {
-  jour: "Moyenne de visites par jour de la semaine, sur les 8 dernières semaines",
+  jour: "Visites réelles par jour, sur les 8 dernières semaines",
   semaine: "Visites par semaine du mois en cours",
   mois: "Visites par mois de l'année en cours",
   annee: "Visites par année, sur les 5 dernières années",
@@ -146,10 +144,6 @@ export default function CompteurVisites() {
                   <b>{resume.totalPeriode.toLocaleString("fr-FR")}</b>
                 </div>
                 <div>
-                  <span>{resume.libelleMoyenne}</span>
-                  <b>{resume.moyenne.toLocaleString("fr-FR")}</b>
-                </div>
-                <div>
                   <span>Pic</span>
                   <b>{resume.pic ? `${resume.pic.label} (${resume.pic.valeur.toLocaleString("fr-FR")})` : "—"}</b>
                 </div>
@@ -174,7 +168,7 @@ export default function CompteurVisites() {
                   <LineChart data={serie} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--muted)" }} />
-                    <YAxis allowDecimals={periode === "jour"} tick={{ fontSize: 11, fill: "var(--muted)" }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted)" }} />
                     <Tooltip />
                     <Line type="monotone" dataKey="valeur" name="Visites" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3 }} />
                   </LineChart>
@@ -231,7 +225,7 @@ const CSS = `
 .adm-note{color:var(--muted);padding:24px 0;text-align:center}
 .adm-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
 .adm-link{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
-.adm-resume{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.adm-resume{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .adm-resume div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:2px;min-width:0}
 .adm-resume span{font-size:11px;color:var(--muted)}
 .adm-resume b{font-size:15px;overflow-wrap:anywhere}
