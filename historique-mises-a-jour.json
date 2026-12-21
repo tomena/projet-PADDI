@@ -1,6 +1,738 @@
 {
   "entries": [
     {
+      "id": "1797849417083-f2r743",
+      "date": "2026-12-21T10:36:57.083Z",
+      "utilisateur": "Joary",
+      "identifiant": "Joary",
+      "annee": 2026,
+      "mois": "Import annuel (janvier-décembre)",
+      "uc": "UCT",
+      "nombreColonnesModifiees": 90,
+      "changements": [
+        {
+          "colonne": "Octobre — D (EUR)",
+          "ancienneValeur": 852426.4289965986,
+          "nouvelleValeur": 811116.4289965986,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — TAC",
+          "ancienneValeur": 0.48790935206719627,
+          "nouvelleValeur": 0.46426445480888245,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — D C1 (EUR)",
+          "ancienneValeur": 64330.22066326531,
+          "nouvelleValeur": 23020.220663265307,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — TAC C1",
+          "ancienneValeur": 0.3663452201780485,
+          "nouvelleValeur": 0.13109465070196644,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — DF (EUR)",
+          "ancienneValeur": 41310,
+          "nouvelleValeur": 0,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — TAC F",
+          "ancienneValeur": 0.38179297597042516,
+          "nouvelleValeur": 0,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Novembre — D (EUR)",
+          "ancienneValeur": 1189319.143282313,
+          "nouvelleValeur": 1148009.143282313,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC",
+          "ancienneValeur": 0.6807390208244021,
+          "nouvelleValeur": 0.6570941235660883,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — D C1 (EUR)",
+          "ancienneValeur": 65030.17984693878,
+          "nouvelleValeur": 23720.179846938776,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C1",
+          "ancienneValeur": 0.85,
+          "nouvelleValeur": 0.13508075083678117,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C2",
+          "ancienneValeur": 0.77,
+          "nouvelleValeur": 0.5976595420815437,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C3",
+          "ancienneValeur": 0.6,
+          "nouvelleValeur": 0.7847546574096359,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C4",
+          "ancienneValeur": 0.56,
+          "nouvelleValeur": 0.16958367346938777,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — DF (EUR)",
+          "ancienneValeur": 41310,
+          "nouvelleValeur": 0,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC F",
+          "ancienneValeur": 0.38179297597042516,
+          "nouvelleValeur": 0,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Décembre — D (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1716179.306547619,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1747100,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.9823017037076406,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C1 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 128260.3431122449,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C1 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 175600,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C1",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.7304119767212124,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C2 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 338215.53486394556,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C2 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 565900,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C2",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.5976595420815437,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C3 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1248855.5102040817,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C3 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1000600,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C3",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1.248106646216352,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C4 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 847.9183673469388,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C4 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 5000,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C4",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.16958367346938777,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DF (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 104328,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAF (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 108200,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC F",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.9642144177449168,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DA (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 17928.357142857145,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAA (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 76200,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC A",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.23528027746531685,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DC (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1581459.5,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAC (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1479500,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1.0689148360932748,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DMI (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 12355.74107142857,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAMI (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 66700,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC MI",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.18524349432426643,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DMP (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 107.70833333333333,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAMP (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 16500,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC MP",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.006527777777777777,
+          "uc": "UCT",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Octobre — D (EUR)",
+          "ancienneValeur": 1010940.0057005626,
+          "nouvelleValeur": 969630.0057005626,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — TAC",
+          "ancienneValeur": 0.4917640917684292,
+          "nouvelleValeur": 0.4716691558509649,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — D C1 (EUR)",
+          "ancienneValeur": 122322.71485402774,
+          "nouvelleValeur": 81012.71485402773,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — TAC C1",
+          "ancienneValeur": 0.41916775991671135,
+          "nouvelleValeur": 0.2776092588417232,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — DF (EUR)",
+          "ancienneValeur": 45562.00080580177,
+          "nouvelleValeur": 4252.000805801773,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Octobre — TAC F",
+          "ancienneValeur": 0.36095932696085176,
+          "nouvelleValeur": 0.03368595149367912,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Octobre"
+        },
+        {
+          "colonne": "Novembre — D (EUR)",
+          "ancienneValeur": 1370332.9458646476,
+          "nouvelleValeur": 1329022.9458646476,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC",
+          "ancienneValeur": 0.6665880593740059,
+          "nouvelleValeur": 0.6464931234565416,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — D C1 (EUR)",
+          "ancienneValeur": 128819.62718321476,
+          "nouvelleValeur": 87509.62718321473,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C1",
+          "ancienneValeur": 0.6716666666666667,
+          "nouvelleValeur": 0.2998724680146916,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C2",
+          "ancienneValeur": 0.8300000000000001,
+          "nouvelleValeur": 0.6141809176715183,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C3",
+          "ancienneValeur": 0.7683333333333332,
+          "nouvelleValeur": 0.7688041293147523,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC C4",
+          "ancienneValeur": 0.63,
+          "nouvelleValeur": 0.2082567104108746,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — DF (EUR)",
+          "ancienneValeur": 45562.00080580177,
+          "nouvelleValeur": 4252.000805801773,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Novembre — TAC F",
+          "ancienneValeur": 0.36095932696085176,
+          "nouvelleValeur": 0.03368595149367912,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Novembre"
+        },
+        {
+          "colonne": "Décembre — D (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1716179.306547619,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1747100,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.9823017037076406,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C1 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 128260.3431122449,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C1 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 175600,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C1",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.7304119767212124,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C2 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 338215.53486394556,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C2 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 565900,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C2",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.5976595420815437,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C3 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1248855.5102040817,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C3 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1000600,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C3",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1.248106646216352,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — D C4 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 847.9183673469388,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PA C4 (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 5000,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C4",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.16958367346938777,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DF (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 104328,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAF (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 108200,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC F",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.9642144177449168,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DA (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 17928.357142857145,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAA (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 76200,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC A",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.23528027746531685,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DC (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1581459.5,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAC (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1479500,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC C",
+          "ancienneValeur": null,
+          "nouvelleValeur": 1.0689148360932748,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DMI (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 12355.74107142857,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAMI (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 66700,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC MI",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.18524349432426643,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — DMP (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 107.70833333333333,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — PAMP (EUR)",
+          "ancienneValeur": null,
+          "nouvelleValeur": 16500,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        },
+        {
+          "colonne": "Décembre — TAC MP",
+          "ancienneValeur": null,
+          "nouvelleValeur": 0.006527777777777777,
+          "uc": "Tous",
+          "annee": 2026,
+          "mois": "Décembre"
+        }
+      ]
+    },
+    {
       "id": "1796043735694-nf7lyy",
       "date": "2026-11-30T13:02:15.694Z",
       "utilisateur": "Zo",
