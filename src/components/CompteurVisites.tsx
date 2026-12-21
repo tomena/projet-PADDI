@@ -1,4 +1,4 @@
-// Fichier : src/components/CompteurVisites.tsx  (version finale, sans moyenne)
+// Fichier : src/components/CompteurVisites.tsx  (version finale)
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, X } from "lucide-react";
@@ -10,6 +10,8 @@ type Vue = "ferme" | "connexion" | "refus" | "stats";
 type Point = { label: string; valeur: number | null };
 type Resume = {
   totalPeriode: number;
+  moyenne: number;
+  libelleMoyenne: string;
   pic: { label: string; valeur: number } | null;
 };
 
@@ -144,6 +146,10 @@ export default function CompteurVisites() {
                   <b>{resume.totalPeriode.toLocaleString("fr-FR")}</b>
                 </div>
                 <div>
+                  <span>{resume.libelleMoyenne}</span>
+                  <b>{resume.moyenne.toLocaleString("fr-FR")}</b>
+                </div>
+                <div>
                   <span>Pic</span>
                   <b>{resume.pic ? `${resume.pic.label} (${resume.pic.valeur.toLocaleString("fr-FR")})` : "—"}</b>
                 </div>
@@ -225,7 +231,7 @@ const CSS = `
 .adm-note{color:var(--muted);padding:24px 0;text-align:center}
 .adm-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
 .adm-link{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
-.adm-resume{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.adm-resume{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .adm-resume div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:2px;min-width:0}
 .adm-resume span{font-size:11px;color:var(--muted)}
 .adm-resume b{font-size:15px;overflow-wrap:anywhere}
