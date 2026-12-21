@@ -19,6 +19,7 @@ import { usePopulation, type Stat } from "./Population";
 import { cleRegion, indexerPauvrete, URL_PAUVRETE, type DonneesPauvrete, type IndexPauvrete } from "../lib/pauvrete";
 import CompteurVisites from "../components/CompteurVisites";
 import "./Home.css";
+import RegionPression from "../pages/RegionPression";
 
 // Contenu du panneau de texte selon la région choisie.
 // Les clés doivent être identiques au champ "name" du GeoJSON.
@@ -495,7 +496,7 @@ function RegionDetail({ region, lang, ui, pauvrete }: { region: string; lang: st
           ))}
         </div>
       )}
-
+        <RegionPression region={region} lang={lang} />
       <h3>{INFO_LABEL[lang] ?? INFO_LABEL.fr}</h3>
       {etatDesc === "chargement" && <p className="muted">…</p>}
       {etatDesc === "erreur" && <p className="muted">Informations indisponibles pour le moment.</p>}
