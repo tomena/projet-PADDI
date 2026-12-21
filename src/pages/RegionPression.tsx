@@ -1,59 +1,20 @@
 // Fichier : src/pages/RegionPression.tsx
-// Deux cartes pour le détail d'une région sur la page d'accueil :
+// Hook pour les Chiffres clés de la page d'accueil :
 //  - nombre d'aires protégées de la région (avec leurs noms) ;
 //  - nombre de feux actifs sur 72 h (dont 24 h) dans la région.
 // Réutilise les mêmes fichiers et la même route /api/firms que la page Pression.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
 import { norm } from "../lib/alias";
 
 // À adapter : chemin de la page Zones de pression
-const ROUTE_PRESSION = "/dashboard/pression";
+export const ROUTE_PRESSION = "/dashboard/pression";
+
 const FICHIER_AP = "/data/ap_terrestre_madagascar.geojson";
 const FICHIER_REGIONS = "/data/24_Region_114_district_Mada.geojson";
 const FICHIER_FEUX = "/api/firms";
 
 type Feat = { properties: Record<string, any> | null; geometry: any };
 type Resultat = { aires: string[] | null; feux72: number | null; feux24: number | null };
-
-const TEXTES: Record<
-  string,
-  { titre: string; aires: string; feux: string; dont24: (n: number) => string; source: string; na: string }
-> = {
-  fr: {
-    titre: "Pression sur la région",
-    aires: "Aires protégées",
-    feux: "Feux actifs (72 h)",
-    dont24: (n) => `dont ${n} dans les dernières 24 h`,
-    source: "Zones de pression",
-    na: "Non disponible",
-  },
-  en: {
-    titre: "Pressure on the region",
-    aires: "Protected areas",
-    feux: "Active fires (72 h)",
-    dont24: (n) => `${n} in the last 24 h`,
-    source: "Pressure zones",
-    na: "Not available",
-  },
-  de: {
-    titre: "Druck auf die Region",
-    aires: "Schutzgebiete",
-    feux: "Aktive Brände (72 Std.)",
-    dont24: (n) => `davon ${n} in den letzten 24 Std.`,
-    source: "Druckzonen",
-    na: "Nicht verfügbar",
-  },
-  mg: {
-    titre: "Tsindry eo amin’ny faritra",
-    aires: "Faritra arovana",
-    feux: "Doro mavitrika (72 ora)",
-    dont24: (n) => `${n} amin’ny 24 ora farany`,
-    source: "Faritra iharan’ny tsindry",
-    na: "Tsy misy angona",
-  },
-};
 
 /* ----- Géométrie ----- */
 
@@ -162,10 +123,10 @@ async function calculer(region: string): Promise<Resultat> {
   return { aires, feux72, feux24 };
 }
 
-/* ----- Composant ----- */
+/* ----- Hook ----- */
 
-export default function RegionPression({ region, lang }: { region: string; lang: string }) {
-  const T = TEXTES[lang] ?? TEXTES.fr;
+/** Aires protégées et feux 72 h de la région. `chargement` reste vrai tant que le calcul n'est pas fini. */
+export function useAiresFeux(region: string) {
   const [res, setRes] = useState<Resultat | null>(null);
 
   useEffect(() => {
@@ -179,50 +140,10 @@ export default function RegionPression({ region, lang }: { region: string; lang:
     };
   }, [region]);
 
-  const aires = res?.aires ?? null;
-  const premieres = aires?.slice(0, 3) ?? [];
-  const reste = aires && aires.length > 3 ? aires.length - 3 : 0;
-
-  return (
-    <>
-      <h3>{T.titre}</h3>
-      {!res && <p className="muted">…</p>}
-      {res && (
-        <div className="region-stats-grid">
-          <Link
-            to={ROUTE_PRESSION}
-            state={{ region }}
-            className={`region-stat${aires == null ? " region-stat-na" : ""}`}
-            aria-label={`${T.aires} : ${T.source}`}
-          >
-            <span>{T.aires}</span>
-            <b>{aires == null ? T.na : aires.length}</b>
-            {premieres.length > 0 && (
-              <span className="sous">
-                {premieres.join(", ")}
-                {reste ? ` +${reste}` : ""}
-              </span>
-            )}
-            <small>
-              {T.source} <ArrowUpRight aria-hidden="true" />
-            </small>
-          </Link>
-
-          <Link
-            to={ROUTE_PRESSION}
-            state={{ region }}
-            className={`region-stat${res.feux72 == null ? " region-stat-na" : ""}`}
-            aria-label={`${T.feux} : ${T.source}`}
-          >
-            <span>{T.feux}</span>
-            <b>{res.feux72 == null ? T.na : res.feux72}</b>
-            {res.feux24 != null && <span className="sous">{T.dont24(res.feux24)}</span>}
-            <small>
-              {T.source} <ArrowUpRight aria-hidden="true" />
-            </small>
-          </Link>
-        </div>
-      )}
-    </>
-  );
+  return {
+    chargement: res === null,
+    aires: res?.aires ?? null,
+    feux72: res?.feux72 ?? null,
+    feux24: res?.feux24 ?? null,
+  };
 }
