@@ -19,6 +19,11 @@
       "salt": "f51c0e43edce4b5911526a97512be055",
       "hash": "a8cf63bfb7bb205e267e7c7c81d2181950aaaea3e1f011f32f4f06b4fa77e0f231bb6e56f05ebde88915d5b0adf4e557e5c01a9093ebac8de1ded3e21172c167",
       "maj": "2026-12-03T12:47:29.430Z"
+    },
+    "joary.andriamiharimanana@giz.de": {
+      "salt": "c6dcc9bcd1528eab5c41714193ab67eb",
+      "hash": "d2cf9220d48f5339d3b7d71cdc2159713f638e246bb261bd19e251c95541f1bf7260c6703f7a829cd2033bd2137e70811d6f3411240038fa8275a249cf907a93",
+      "maj": "2026-12-21T10:33:02.091Z"
     }
   }
 }
