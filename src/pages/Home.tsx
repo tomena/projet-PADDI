@@ -21,6 +21,7 @@ import CompteurVisites from "../components/CompteurVisites";
 import "./Home.css";
 import { useAiresFeux, ROUTE_PRESSION } from "./RegionPression";
 import ReseauRegions from "./ReseauRegions";
+import RoutesNationales from "./RoutesNationales";
 
 // Contenu du panneau de texte selon la région choisie.
 // Les clés doivent être identiques au champ "name" du GeoJSON.
@@ -669,6 +670,7 @@ function MadagascarMap({ region, recadrage, onSelect, onNames, basemap, dark, co
   return (
     <>
       <div ref={elRef} className="map-el" role="region" aria-label="Carte de Madagascar" />
+      <RoutesNationales mapRef={mapRef} pret={ready} dark={dark} />
       <ReseauRegions mapRef={mapRef} pret={ready} regionsRef={layersRef} region={region} />
       {error && <div className="map-error" role="alert">Carte des régions indisponible : {error}.</div>}
     </>
