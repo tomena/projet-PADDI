@@ -9,11 +9,6 @@ type ChefLieu = {
   province?: boolean;
 };
 
-/**
- * Chef-lieu de chaque région.
- * Les clés doivent être identiques au champ "name" du GeoJSON des régions.
- * Coordonnées approximatives : à vérifier avant mise en production.
- */
 export const CHEFS_LIEUX: Record<string, ChefLieu> = {
   "Analamanga": { ville: "Antananarivo", lat: -18.8792, lng: 47.5079, province: true },
   "Vakinankaratra": { ville: "Antsirabe", lat: -19.8659, lng: 47.0333 },
