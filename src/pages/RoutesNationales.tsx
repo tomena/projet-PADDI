@@ -8,48 +8,46 @@ const URL_ROUTES = "/data/RN.geojson";
 /** Numéros des routes nationales affichées */
 const ROUTES_RETENUES = ["2", "4", "6", "7"];
 
+const COULEUR_ROUTE = "#dc2626"; // rouge
 const EPAISSEUR = 2.5;
 const EPAISSEUR_SURVOL = 4.5;
 
 type ProprietesRoute = {
   ref?: string;
-  name?: string;
-  from?: string;
-  to?: string;
 };
 
 type Props = {
   mapRef: RefObject<L.Map | null>;
   pret: boolean;
-  dark: boolean;
 };
 
 // Le fichier n'est lu qu'une seule fois, même si le composant est recréé
 let cacheRoutes: Promise<FeatureCollection> | null = null;
 const chargerRoutes = (): Promise<FeatureCollection> => {
   if (!cacheRoutes) {
-    cacheRoutes = fetch(URL_ROUTES)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<FeatureCollection>;
-      });
+    cacheRoutes = fetch(URL_ROUTES).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json() as Promise<FeatureCollection>;
+    });
     cacheRoutes.catch(() => (cacheRoutes = null));
   }
   return cacheRoutes;
 };
 
-/** Vrai si la référence (ex. « RN 2 », « RN 7;RN 7a ») contient une route retenue. */
-const estRetenue = (ref?: string): boolean =>
-  (ref ?? "").split(";").some((morceau) => {
+/** Numéro de la route retenue (« 2 », « 4 », « 6 », « 7 »), ou null si elle n'est pas retenue. */
+const numeroRetenu = (ref?: string): string | null => {
+  for (const morceau of (ref ?? "").split(";")) {
     const m = morceau.trim().match(/^RN\s*(\d+)[ab]?$/i);
-    return !!m && ROUTES_RETENUES.includes(m[1]);
-  });
+    if (m && ROUTES_RETENUES.includes(m[1])) return m[1];
+  }
+  return null;
+};
 
 /**
  * Routes nationales dessinées par Leaflet, sous le canevas des chefs-lieux.
- * Au survol, la route s'épaissit et affiche son numéro et ses extrémités.
+ * Tracé rouge ; au survol, la route s'épaissit et affiche seulement son numéro (« RN 7 »).
  */
-export default function RoutesNationales({ mapRef, pret, dark }: Props) {
+export default function RoutesNationales({ mapRef, pret }: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!pret || !map) return;
@@ -57,27 +55,22 @@ export default function RoutesNationales({ mapRef, pret, dark }: Props) {
     let annule = false;
     let couche: L.GeoJSON | null = null;
 
-    // Couleur du thème : encre foncée en clair, claire en sombre
-    const couleur =
-      getComputedStyle(map.getContainer()).getPropertyValue("--ink").trim() ||
-      (dark ? "#e3edf2" : "#13232e");
-
     // Mention obligatoire des données OpenStreetMap (licence ODbL)
-    map.attributionControl?.addAttribution("© OpenStreetMap contributors");
+    const attribution = "© OpenStreetMap contributors";
+    map.attributionControl?.addAttribution(attribution);
 
     chargerRoutes()
       .then((data) => {
         if (annule) return;
-        const features = (data.features as Feature[]).filter((f) =>
-          estRetenue((f.properties as ProprietesRoute | null)?.ref),
+        const features = (data.features as Feature[]).filter(
+          (f) => numeroRetenu((f.properties as ProprietesRoute | null)?.ref) !== null,
         );
 
         couche = L.geoJSON({ type: "FeatureCollection", features } as FeatureCollection, {
-          style: { color: couleur, weight: EPAISSEUR, opacity: 0.85 },
+          style: { color: COULEUR_ROUTE, weight: EPAISSEUR, opacity: 0.9 },
           onEachFeature: (f, layer) => {
-            const p = (f.properties ?? {}) as ProprietesRoute;
-            const trajet = p.from || p.to ? ` : ${p.from ?? "?"} → ${p.to ?? "?"}` : "";
-            layer.bindTooltip(`${p.ref ?? "Route nationale"}${trajet}`, {
+            const numero = numeroRetenu((f.properties as ProprietesRoute | null)?.ref);
+            layer.bindTooltip(`RN ${numero ?? ""}`.trim(), {
               sticky: true,
               className: "region-tip",
             });
@@ -93,9 +86,9 @@ export default function RoutesNationales({ mapRef, pret, dark }: Props) {
     return () => {
       annule = true;
       couche?.remove();
-      map.attributionControl?.removeAttribution("© OpenStreetMap contributors");
+      map.attributionControl?.removeAttribution(attribution);
     };
-  }, [pret, mapRef, dark]);
+  }, [pret, mapRef]);
 
   return null;
 }
