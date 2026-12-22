@@ -35,8 +35,9 @@ export const CHEFS_LIEUX: Record<string, ChefLieu> = {
   "Ihorombe": { ville: "Ihosy", lat: -22.4, lng: 46.1167 },
 };
 
+const COULEUR_CHOISIE = "#dc2626"; // rouge : point et nom du chef-lieu de la région choisie
 const DUREE_ECLAT_MS = 700; // durée de l'anneau au survol
-const PERIODE_CLIGNOTEMENT_MS = 1000; // période du clignotement de la région choisie
+const PERIODE_CLIGNOTEMENT_MS = 1000; // période du clignotement
 
 type Eclat = { origine: number; debut: number };
 
@@ -72,9 +73,9 @@ function dansAnneau(p: L.LatLng, anneau: L.LatLng[]): boolean {
 
 /**
  * Chefs-lieux dessinés sur un canevas posé par-dessus la carte.
- * - Au repos : simples points, sans liaison ni clignotement.
- * - Région choisie : son chef-lieu clignote avec une forte amplitude.
- * - Survol d'une région : anneau d'éclat et nom du chef-lieu affiché.
+ * - Tous les chefs-lieux clignotent en permanence (vert, faible amplitude).
+ * - Région choisie : son chef-lieu clignote en rouge, forte amplitude, et son nom s'affiche sans fond.
+ * - Survol d'une région : anneau d'éclat et nom du chef-lieu dans une étiquette.
  */
 export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Props) {
   const regionRef = useRef(region);
@@ -111,6 +112,7 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
     let survol = -1;
     let rafId = 0;
 
+    /** Étiquette avec fond, pour le survol. */
     const dessinerEtiquette = (texte: string, x: number, y: number, couleurFond: string, couleurTexte: string, couleurBord: string) => {
       ctx.font = "600 13px 'IBM Plex Sans', system-ui, sans-serif";
       const largeur = ctx.measureText(texte).width + 14;
@@ -125,6 +127,19 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
       ctx.fillStyle = couleurTexte;
       ctx.textBaseline = "middle";
       ctx.fillText(texte, x + 7, y);
+    };
+
+    /** Texte sans fond, avec un halo de la couleur de surface, comme le nom de région. */
+    const dessinerTexteNu = (texte: string, x: number, y: number, couleurTexte: string, couleurHalo: string) => {
+      ctx.font = "700 14px 'IBM Plex Sans', system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.globalAlpha = 1;
+      ctx.shadowColor = couleurHalo;
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = couleurTexte;
+      ctx.fillText(texte, x, y);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
     };
 
     const dessiner = (t: number) => {
@@ -161,29 +176,40 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
         ctx.stroke();
       }
 
-      // Points des chefs-lieux
+      // Chefs-lieux : clignotement permanent, rouge et plus ample pour la région choisie
       ecran.forEach((p, i) => {
-        if (i === selection) {
-          // Clignotement de la région choisie, grande amplitude
-          const phase = (Math.sin((t / PERIODE_CLIGNOTEMENT_MS) * Math.PI * 2) + 1) / 2;
-          ctx.globalAlpha = 0.25 + 0.75 * phase;
-          ctx.fillStyle = couleurSel;
+        const phase = (Math.sin(((t / PERIODE_CLIGNOTEMENT_MS) + i * 0.13) * Math.PI * 2) + 1) / 2;
+        const estChoisi = i === selection;
+        if (estChoisi) {
+          ctx.globalAlpha = 0.2 + 0.8 * phase;
+          ctx.fillStyle = COULEUR_CHOISIE;
           ctx.beginPath();
           ctx.arc(p.x, p.y, 4 + 12 * phase, 0, Math.PI * 2);
           ctx.fill();
+        } else {
+          ctx.globalAlpha = 0.35 + 0.65 * phase;
+          ctx.fillStyle = couleurVert;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3 + 2 * phase, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.globalAlpha = 1;
-        ctx.fillStyle = i === selection ? couleurSel : couleurVert;
+        ctx.fillStyle = estChoisi ? COULEUR_CHOISIE : couleurVert;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, i === selection ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, estChoisi ? 5 : 3.5, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Nom du chef-lieu au survol
+      // Nom du chef-lieu de la région choisie : sans fond, couleur rouge
+      if (selection >= 0) {
+        const p = ecran[selection];
+        dessinerTexteNu(CHEFS_LIEUX[noms[selection]].ville, p.x + 10, p.y + 14, COULEUR_CHOISIE, couleurSurface);
+      }
+
+      // Nom du chef-lieu au survol : étiquette avec fond
       if (survol >= 0) {
         const p = ecran[survol];
-        const ville = CHEFS_LIEUX[noms[survol]].ville;
-        dessinerEtiquette(ville, p.x + 10, p.y - 12, couleurSurface, couleurInk, couleurLigne);
+        dessinerEtiquette(CHEFS_LIEUX[noms[survol]].ville, p.x + 10, p.y - 14, couleurSurface, couleurInk, couleurLigne);
       }
       ctx.globalAlpha = 1;
     };
