@@ -5,10 +5,15 @@ type ChefLieu = {
   ville: string;
   lat: number;
   lng: number;
-  /** Chef-lieu de province : affiché en carré et plus grand */
+  /** Chef-lieu de province : affiché en carré, plus grand, avec son nom en permanence */
   province?: boolean;
 };
 
+/**
+ * Chef-lieu de chaque région.
+ * Les clés doivent être identiques au champ "name" du GeoJSON des régions.
+ * Coordonnées approximatives : à vérifier avant mise en production.
+ */
 export const CHEFS_LIEUX: Record<string, ChefLieu> = {
   "Analamanga": { ville: "Antananarivo", lat: -18.8792, lng: 47.5079, province: true },
   "Vakinankaratra": { ville: "Antsirabe", lat: -19.8659, lng: 47.0333 },
@@ -76,7 +81,7 @@ function dansAnneau(p: L.LatLng, anneau: L.LatLng[]): boolean {
 /**
  * Chefs-lieux dessinés sur un canevas posé par-dessus la carte.
  * - Chefs-lieux de région : cercles or, clignotement permanent, faible amplitude.
- * - Chefs-lieux de province : carrés or plus grands, avec un contour blanc.
+ * - Chefs-lieux de province : carrés or plus grands, avec un contour blanc, et leur nom affiché en permanence.
  * - Région choisie : son chef-lieu clignote en bleu, forte amplitude, et son nom s'affiche sans fond.
  * - Survol d'une région : anneau d'éclat et nom du chef-lieu, sans cadre ni fond.
  */
@@ -203,6 +208,12 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
         }
       });
 
+      // Noms permanents des chefs-lieux de province (sauf si la province est déjà choisie)
+      ecran.forEach((p, i) => {
+        if (!CHEFS_LIEUX[noms[i]].province || i === selection) return;
+        dessinerTexteNu(CHEFS_LIEUX[noms[i]].ville, p.x + 10, p.y - 14, couleurInk, couleurSurface);
+      });
+
       // Nom du chef-lieu de la région choisie : sans fond, bleu
       if (selection >= 0) {
         const p = ecran[selection];
@@ -210,7 +221,7 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
       }
 
       // Nom du chef-lieu au survol : sans cadre ni fond
-      if (survol >= 0) {
+      if (survol >= 0 && survol !== selection) {
         const p = ecran[survol];
         dessinerTexteNu(CHEFS_LIEUX[noms[survol]].ville, p.x + 10, p.y - 14, couleurInk, couleurSurface);
       }
