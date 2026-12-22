@@ -1,7 +1,13 @@
 import { useEffect, useRef, type RefObject } from "react";
 import L from "leaflet";
 
-type ChefLieu = { ville: string; lat: number; lng: number };
+type ChefLieu = {
+  ville: string;
+  lat: number;
+  lng: number;
+  /** Chef-lieu de province : affiché plus grand */
+  province?: boolean;
+};
 
 /**
  * Chef-lieu de chaque région.
@@ -9,27 +15,28 @@ type ChefLieu = { ville: string; lat: number; lng: number };
  * Coordonnées approximatives : à vérifier avant mise en production.
  */
 export const CHEFS_LIEUX: Record<string, ChefLieu> = {
-  "Analamanga": { ville: "Antananarivo", lat: -18.8792, lng: 47.5079 },
+  "Analamanga": { ville: "Antananarivo", lat: -18.8792, lng: 47.5079, province: true },
   "Vakinankaratra": { ville: "Antsirabe", lat: -19.8659, lng: 47.0333 },
   "Itasy": { ville: "Miarinarivo", lat: -18.95, lng: 46.9 },
   "Bongolava": { ville: "Tsiroanomandidy", lat: -18.7667, lng: 46.05 },
-  "Haute Matsiatra": { ville: "Fianarantsoa", lat: -21.4536, lng: 47.0857 },
+  "Haute Matsiatra": { ville: "Fianarantsoa", lat: -21.4536, lng: 47.0857, province: true },
+  "Matsiatra Ambony": { ville: "Fianarantsoa", lat: -21.4536, lng: 47.0857, province: true },
   "Amoron'i Mania": { ville: "Ambositra", lat: -20.5333, lng: 47.25 },
   "Vatovavy": { ville: "Mananjary", lat: -21.2167, lng: 48.3333 },
   "Fitovinany": { ville: "Manakara", lat: -22.1333, lng: 48.0167 },
   "Atsimo-Atsinanana": { ville: "Farafangana", lat: -22.8167, lng: 47.8333 },
-  "Atsinanana": { ville: "Toamasina", lat: -18.1496, lng: 49.4023 },
+  "Atsinanana": { ville: "Toamasina", lat: -18.1496, lng: 49.4023, province: true },
   "Alaotra-Mangoro": { ville: "Ambatondrazaka", lat: -17.8333, lng: 48.4167 },
   "Analanjirofo": { ville: "Fenoarivo Atsinanana", lat: -17.3667, lng: 49.4 },
   "Ambatosoa": { ville: "Maroantsetra", lat: -15.4333, lng: 49.7333 },
   "Sava": { ville: "Sambava", lat: -14.2667, lng: 50.1667 },
-  "Diana": { ville: "Antsiranana", lat: -12.2787, lng: 49.2917 },
+  "Diana": { ville: "Diego-Suarez", lat: -12.2787, lng: 49.2917, province: true },
   "Sofia": { ville: "Antsohihy", lat: -14.8833, lng: 47.9833 },
-  "Boeny": { ville: "Mahajanga", lat: -15.7167, lng: 46.3167 },
+  "Boeny": { ville: "Mahajanga", lat: -15.7167, lng: 46.3167, province: true },
   "Betsiboka": { ville: "Maevatanana", lat: -16.95, lng: 46.8167 },
   "Melaky": { ville: "Maintirano", lat: -18.0667, lng: 44.0333 },
   "Menabe": { ville: "Morondava", lat: -20.2833, lng: 44.2833 },
-  "Atsimo-Andrefana": { ville: "Toliara", lat: -23.35, lng: 43.6833 },
+  "Atsimo-Andrefana": { ville: "Toliara", lat: -23.35, lng: 43.6833, province: true },
   "Androy": { ville: "Ambovombe", lat: -25.1667, lng: 46.0833 },
   "Anosy": { ville: "Tolagnaro", lat: -25.0322, lng: 46.9833 },
   "Ihorombe": { ville: "Ihosy", lat: -22.4, lng: 46.1167 },
@@ -73,7 +80,8 @@ function dansAnneau(p: L.LatLng, anneau: L.LatLng[]): boolean {
 
 /**
  * Chefs-lieux dessinés sur un canevas posé par-dessus la carte.
- * - Tous les chefs-lieux clignotent en permanence (vert, faible amplitude).
+ * - Tous les chefs-lieux clignotent en or en permanence, faible amplitude, phases décalées.
+ * - Les chefs-lieux de province sont plus grands, avec un contour blanc.
  * - Région choisie : son chef-lieu clignote en rouge, forte amplitude, et son nom s'affiche sans fond.
  * - Survol d'une région : anneau d'éclat et nom du chef-lieu dans une étiquette.
  */
@@ -154,8 +162,7 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
 
       // Couleurs du thème (définies dans .home et .home.dark)
       const style = getComputedStyle(canvas);
-      const couleurVert = style.getPropertyValue("--vert").trim() || "#1f6b47";
-      const couleurSel = style.getPropertyValue("--sel").trim() || "#e8a317";
+      const couleurOr = style.getPropertyValue("--sel").trim() || "#e8a317";
       const couleurSurface = style.getPropertyValue("--surface").trim() || "#ffffff";
       const couleurInk = style.getPropertyValue("--ink").trim() || "#13232e";
       const couleurLigne = style.getPropertyValue("--line").trim() || "#d5dee3";
@@ -169,35 +176,61 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
         const avancement = (t - e.debut) / DUREE_ECLAT_MS;
         const p = ecran[e.origine];
         ctx.globalAlpha = 1 - avancement;
-        ctx.strokeStyle = couleurSel;
+        ctx.strokeStyle = couleurOr;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 4 + avancement * 26, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Chefs-lieux : clignotement permanent, rouge et plus ample pour la région choisie
+      // Chefs-lieux : clignotement permanent en or, agrandi pour les provinces, rouge si région choisie
       ecran.forEach((p, i) => {
+        const chef = CHEFS_LIEUX[noms[i]];
         const phase = (Math.sin(((t / PERIODE_CLIGNOTEMENT_MS) + i * 0.13) * Math.PI * 2) + 1) / 2;
         const estChoisi = i === selection;
+        const estProvince = chef.province === true;
+
         if (estChoisi) {
+          // Clignotement rouge, forte amplitude
           ctx.globalAlpha = 0.2 + 0.8 * phase;
           ctx.fillStyle = COULEUR_CHOISIE;
           ctx.beginPath();
           ctx.arc(p.x, p.y, 4 + 12 * phase, 0, Math.PI * 2);
           ctx.fill();
         } else {
+          // Clignotement or, faible amplitude ; plus grand pour les provinces
+          const rayon = estProvince ? 6 + 3 * phase : 3 + 1.5 * phase;
           ctx.globalAlpha = 0.35 + 0.65 * phase;
-          ctx.fillStyle = couleurVert;
+          ctx.fillStyle = couleurOr;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 3 + 2 * phase, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, rayon, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // Point fixe au centre
         ctx.globalAlpha = 1;
-        ctx.fillStyle = estChoisi ? COULEUR_CHOISIE : couleurVert;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, estChoisi ? 5 : 3.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (estChoisi) {
+          ctx.fillStyle = COULEUR_CHOISIE;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (estProvince) {
+          // Contour blanc pour distinguer les chefs-lieux de province
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = couleurOr;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = couleurOr;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       });
 
       // Nom du chef-lieu de la région choisie : sans fond, couleur rouge
