@@ -5,7 +5,7 @@ type ChefLieu = {
   ville: string;
   lat: number;
   lng: number;
-  /** Chef-lieu de province : affiché plus grand */
+  /** Chef-lieu de province : affiché en carré et plus grand */
   province?: boolean;
 };
 
@@ -42,7 +42,7 @@ export const CHEFS_LIEUX: Record<string, ChefLieu> = {
   "Ihorombe": { ville: "Ihosy", lat: -22.4, lng: 46.1167 },
 };
 
-const COULEUR_CHOISIE = "#dc2626"; // rouge : point et nom du chef-lieu de la région choisie
+const COULEUR_CHOISIE = "#2563eb"; // bleu : point et nom du chef-lieu de la région choisie
 const DUREE_ECLAT_MS = 700; // durée de l'anneau au survol
 const PERIODE_CLIGNOTEMENT_MS = 1000; // période du clignotement
 
@@ -80,10 +80,10 @@ function dansAnneau(p: L.LatLng, anneau: L.LatLng[]): boolean {
 
 /**
  * Chefs-lieux dessinés sur un canevas posé par-dessus la carte.
- * - Tous les chefs-lieux clignotent en or en permanence, faible amplitude, phases décalées.
- * - Les chefs-lieux de province sont plus grands, avec un contour blanc.
- * - Région choisie : son chef-lieu clignote en rouge, forte amplitude, et son nom s'affiche sans fond.
- * - Survol d'une région : anneau d'éclat et nom du chef-lieu dans une étiquette.
+ * - Chefs-lieux de région : cercles or, clignotement permanent, faible amplitude.
+ * - Chefs-lieux de province : carrés or plus grands, avec un contour blanc.
+ * - Région choisie : son chef-lieu clignote en bleu, forte amplitude, et son nom s'affiche sans fond.
+ * - Survol d'une région : anneau d'éclat et nom du chef-lieu, sans cadre ni fond.
  */
 export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Props) {
   const regionRef = useRef(region);
@@ -120,24 +120,19 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
     let survol = -1;
     let rafId = 0;
 
-    /** Étiquette avec fond, pour le survol. */
-    const dessinerEtiquette = (texte: string, x: number, y: number, couleurFond: string, couleurTexte: string, couleurBord: string) => {
-      ctx.font = "600 13px 'IBM Plex Sans', system-ui, sans-serif";
-      const largeur = ctx.measureText(texte).width + 14;
-      const hauteur = 22;
-      ctx.globalAlpha = 0.95;
-      ctx.fillStyle = couleurFond;
-      ctx.fillRect(x, y - hauteur / 2, largeur, hauteur);
-      ctx.strokeStyle = couleurBord;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y - hauteur / 2 + 0.5, largeur - 1, hauteur - 1);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = couleurTexte;
-      ctx.textBaseline = "middle";
-      ctx.fillText(texte, x + 7, y);
+    /** Dessine un carré (province) ou un cercle (région) centré sur (x, y). */
+    const forme = (x: number, y: number, taille: number, carre: boolean, couleur: string) => {
+      ctx.fillStyle = couleur;
+      ctx.beginPath();
+      if (carre) {
+        ctx.rect(x - taille, y - taille, taille * 2, taille * 2);
+      } else {
+        ctx.arc(x, y, taille, 0, Math.PI * 2);
+      }
+      ctx.fill();
     };
 
-    /** Texte sans fond, avec un halo de la couleur de surface, comme le nom de région. */
+    /** Texte sans fond ni cadre, avec un halo de la couleur de surface, comme le nom de région. */
     const dessinerTexteNu = (texte: string, x: number, y: number, couleurTexte: string, couleurHalo: string) => {
       ctx.font = "700 14px 'IBM Plex Sans', system-ui, sans-serif";
       ctx.textBaseline = "middle";
@@ -165,7 +160,6 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
       const couleurOr = style.getPropertyValue("--sel").trim() || "#e8a317";
       const couleurSurface = style.getPropertyValue("--surface").trim() || "#ffffff";
       const couleurInk = style.getPropertyValue("--ink").trim() || "#13232e";
-      const couleurLigne = style.getPropertyValue("--line").trim() || "#d5dee3";
 
       const ecran = points.map((p) => map.latLngToContainerPoint(p));
       const selection = regionRef.current ? index.get(regionRef.current) ?? -1 : -1;
@@ -183,7 +177,7 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
         ctx.stroke();
       }
 
-      // Chefs-lieux : clignotement permanent en or, agrandi pour les provinces, rouge si région choisie
+      // Chefs-lieux
       ecran.forEach((p, i) => {
         const chef = CHEFS_LIEUX[noms[i]];
         const phase = (Math.sin(((t / PERIODE_CLIGNOTEMENT_MS) + i * 0.13) * Math.PI * 2) + 1) / 2;
@@ -191,58 +185,39 @@ export default function ReseauRegions({ mapRef, pret, regionsRef, region }: Prop
         const estProvince = chef.province === true;
 
         if (estChoisi) {
-          // Clignotement rouge, forte amplitude
+          // Clignotement bleu, forte amplitude
           ctx.globalAlpha = 0.2 + 0.8 * phase;
-          ctx.fillStyle = COULEUR_CHOISIE;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 4 + 12 * phase, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Clignotement or, faible amplitude ; plus grand pour les provinces
-          const rayon = estProvince ? 6 + 3 * phase : 3 + 1.5 * phase;
-          ctx.globalAlpha = 0.35 + 0.65 * phase;
-          ctx.fillStyle = couleurOr;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, rayon, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Point fixe au centre
-        ctx.globalAlpha = 1;
-        if (estChoisi) {
-          ctx.fillStyle = COULEUR_CHOISIE;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-          ctx.fill();
+          forme(p.x, p.y, 4 + 12 * phase, estProvince, COULEUR_CHOISIE);
+          ctx.globalAlpha = 1;
+          forme(p.x, p.y, 5, estProvince, COULEUR_CHOISIE);
         } else if (estProvince) {
-          // Contour blanc pour distinguer les chefs-lieux de province
+          // Carré or plus grand, faible amplitude, contour blanc
+          ctx.globalAlpha = 0.35 + 0.65 * phase;
+          forme(p.x, p.y, 6 + 3 * phase, true, couleurOr);
+          ctx.globalAlpha = 1;
           ctx.strokeStyle = "#ffffff";
           ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.fillStyle = couleurOr;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.strokeRect(p.x - 4.5, p.y - 4.5, 9, 9);
+          forme(p.x, p.y, 4.5, true, couleurOr);
         } else {
-          ctx.fillStyle = couleurOr;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-          ctx.fill();
+          // Cercle or, faible amplitude
+          ctx.globalAlpha = 0.35 + 0.65 * phase;
+          forme(p.x, p.y, 3 + 1.5 * phase, false, couleurOr);
+          ctx.globalAlpha = 1;
+          forme(p.x, p.y, 3.5, false, couleurOr);
         }
       });
 
-      // Nom du chef-lieu de la région choisie : sans fond, couleur rouge
+      // Nom du chef-lieu de la région choisie : sans fond, bleu
       if (selection >= 0) {
         const p = ecran[selection];
         dessinerTexteNu(CHEFS_LIEUX[noms[selection]].ville, p.x + 10, p.y + 14, COULEUR_CHOISIE, couleurSurface);
       }
 
-      // Nom du chef-lieu au survol : étiquette avec fond
+      // Nom du chef-lieu au survol : sans cadre ni fond
       if (survol >= 0) {
         const p = ecran[survol];
-        dessinerEtiquette(CHEFS_LIEUX[noms[survol]].ville, p.x + 10, p.y - 14, couleurSurface, couleurInk, couleurLigne);
+        dessinerTexteNu(CHEFS_LIEUX[noms[survol]].ville, p.x + 10, p.y - 14, couleurInk, couleurSurface);
       }
       ctx.globalAlpha = 1;
     };
